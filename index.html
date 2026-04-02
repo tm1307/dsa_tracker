@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeVault — DSA Tracker & Study Hub</title>
+<meta name="description" content="Premium DSA problem tracker with concept revision, streak tracking, and core subject roadmaps">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="top-progress" id="topProgress" style="width:0%"></div>
+
+<!-- ═══ NAVIGATION ═══ -->
+<nav class="main-nav">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="brand-icon">CV</div>
+      <div>
+        <h1>CodeVault</h1>
+        <p class="brand-sub">DSA · CONCEPTS · MASTERY</p>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="tracker" id="tab-btn-tracker">DSA Tracker</button>
+      <button class="nav-tab" data-tab="revision" id="tab-btn-revision">Revision</button>
+      <button class="nav-tab" data-tab="companies" id="tab-btn-companies">Companies</button>
+      <button class="nav-tab" data-tab="subjects" id="tab-btn-subjects">Subjects</button>
+      <button class="nav-tab" data-tab="streak" id="tab-btn-streak">Streak</button>
+    </div>
+    <div class="nav-right">
+      <div class="nav-streak-badge" id="navStreakBadge">
+        <span class="streak-icon">STR</span>
+        <span class="count" id="navStreakCount">0</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme" onclick="toggleTheme()">◐</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: DSA TRACKER                           -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-tracker">
+  <div class="tracker-header">
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="num" id="solvedCount">0</div><div class="label">Solved</div></div>
+      <div class="stat-card"><div class="num" id="totalCount">0</div><div class="label">Total</div></div>
+      <div class="stat-card easy-c"><div class="num" id="easyCount">0</div><div class="label">Easy</div></div>
+      <div class="stat-card med-c"><div class="num" id="medCount">0</div><div class="label">Medium</div></div>
+      <div class="stat-card hard-c"><div class="num" id="hardCount">0</div><div class="label">Hard</div></div>
+      <div class="stat-card ring">
+        <div class="ring-svg">
+          <svg width="64" height="64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
+            <circle id="ringCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#ringGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/>
+            <defs><linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div class="ring-info"><div class="pct" id="ringPct">0%</div><div class="label">Progress</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input class="search-box" type="text" id="searchInput" placeholder="Search problems...">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" data-filter="unsolved" onclick="setFilter('unsolved',this)">Unsolved</button>
+    <button class="filter-btn" data-filter="solved" onclick="setFilter('solved',this)">Solved</button>
+    <button class="filter-btn diff-easy" data-filter="easy" onclick="setFilter('easy',this)">Easy</button>
+    <button class="filter-btn diff-medium" data-filter="medium" onclick="setFilter('medium',this)">Medium</button>
+    <button class="filter-btn diff-hard" data-filter="hard" onclick="setFilter('hard',this)">Hard</button>
+    <span style="width:1px;height:20px;background:var(--border);margin:0 4px"></span>
+    <button class="filter-btn tag-filter" onclick="setTagFilter('revisit',this)">Revisit</button>
+    <button class="filter-btn tag-filter" onclick="setTagFilter('tricky',this)">Tricky</button>
+    <button class="filter-btn tag-filter" onclick="setTagFilter('key',this)">Key</button>
+    <button class="filter-btn tag-filter" onclick="setTagFilter('important',this)">Important</button>
+    <button class="filter-btn reset" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="main">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: COMPANY QUESTIONS                     -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content" id="tab-companies">
+  <div class="companies-container">
+    <div class="companies-hero">
+      <h2>Company Questions</h2>
+      <p>LeetCode problems frequently asked at top tech companies</p>
+    </div>
+    <div class="company-group-tabs" id="companyGroupTabs"></div>
+    <div class="company-search-row">
+      <input class="search-box" type="text" id="companySearchInput" placeholder="Search companies...">
+    </div>
+    <div class="company-cards" id="companyCards"></div>
+    <div class="company-detail" id="companyDetail"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: CONCEPT REVISION                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content" id="tab-revision">
+  <div class="revision-container">
+    <div class="revision-hero">
+      <h2>Concept Revision</h2>
+      <p>Master the fundamental patterns behind every DSA problem. Click a pattern to explore in detail.</p>
+    </div>
+    <div class="topic-selector" id="topicSelector"></div>
+    <div class="patterns-grid" id="patternsGrid"></div>
+    <div class="pattern-detail" id="patternDetail"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: CORE SUBJECTS                         -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content" id="tab-subjects">
+  <div class="subjects-container">
+    <div class="subjects-hero">
+      <h2>Core Subjects</h2>
+      <p>Interactive roadmaps for comprehensive interview preparation</p>
+    </div>
+    <div class="subject-tabs" id="subjectTabs"></div>
+    <div class="roadmap-container" id="roadmapContainer"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: STREAK                                -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content" id="tab-streak">
+  <div class="streak-container">
+    <div class="streak-hero">
+      <span class="big-count" id="bigStreakCount">0</span>
+      <span class="big-label">Day Streak</span>
+    </div>
+
+    <div class="daily-goal-section">
+      <h3>Daily Goal</h3>
+      <div class="goal-row">
+        <div class="goal-bar"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
+        <div class="goal-text" id="goalText">0 / 3</div>
+      </div>
+      <div class="goal-setting">
+        <label>Problems per day:</label>
+        <input type="number" class="goal-input" id="goalInput" min="1" max="50" value="3">
+      </div>
+    </div>
+
+    <div class="streak-stats-row">
+      <div class="streak-stat"><div class="ss-num" id="currentStreak">0</div><div class="ss-label">Current Streak</div></div>
+      <div class="streak-stat"><div class="ss-num" id="longestStreak">0</div><div class="ss-label">Longest Streak</div></div>
+      <div class="streak-stat"><div class="ss-num" id="totalSolvedStat">0</div><div class="ss-label">Total Solved</div></div>
+      <div class="streak-stat"><div class="ss-num" id="activeDays">0</div><div class="ss-label">Active Days</div></div>
+    </div>
+
+    <div class="calendar-section">
+      <h3>Activity — Last 91 Days</h3>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="milestones-section">
+      <h3>Milestones</h3>
+      <div class="milestones-grid" id="milestonesGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CODE MODAL ═══ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="modalSection"></div>
+      </div>
+      <div class="modal-meta">
+        <span class="diff-badge" id="modalDiff"></span>
+        <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      </div>
+    </div>
+    <div class="modal-links" id="modalLinks"></div>
+    <div class="code-wrapper"><pre id="modalCode"></pre></div>
+  </div>
+</div>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script src="companies.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
