@@ -2,6 +2,27 @@
 // CodeVault — Application Logic
 // ═══════════════════════════════════════════════
 
+// ═══ LANDING PAGE TRANSITION ═══
+function enterDashboard() {
+  const landing = document.getElementById('landing-page');
+  const dashboard = document.getElementById('app-dashboard');
+  
+  landing.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+  landing.style.opacity = '0';
+  landing.style.transform = 'scale(0.98)';
+  
+  setTimeout(() => {
+    landing.style.display = 'none';
+    dashboard.style.display = 'block';
+    
+    // allow paint, then fade in
+    requestAnimationFrame(() => {
+      dashboard.style.opacity = '1';
+    });
+  }, 400);
+}
+
+
 // ═══ CONCEPT REVISION PATTERNS DATA ═══
 const PATTERNS = {
   "Arrays": [
@@ -163,6 +184,28 @@ const SUBJECTS = [
   ]}
 ];
 
+// ═══ DEV PLANNER CURRICULUM ═══
+const DEV_SUBJECTS = [
+  {id:'webd',icon:'🌐',name:'Web Development Bootcamp',nodes:[
+    {title:'HTML & CSS Foundations',desc:'Semantic HTML5 tags, CSS3 selectors, Box Model, Typography.',topics:['HTML5','CSS3','Attributes','Forms','Box Model'],questions:['What are semantic tags?','Explain the CSS Box Model.','How do block and inline elements differ?','What is specificity?','How to create a multi-page site?']},
+    {title:'Modern Layouts & Frameworks',desc:'Flexbox, CSS Grid, Responsive Design, and Bootstrap.',topics:['Flexbox','CSS Grid','Media Queries','Mobile-First','Bootstrap'],questions:['Flexbox vs Grid?','How do media queries work?','What is mobile-first design?','How to use a CSS framework?','Explain the 12-column grid system.']},
+    {title:'JavaScript Core language',desc:'Variables, Control Flow, Functions, Arrays, Objects, and DOM.',topics:['Variables','Functions','Arrays','Objects','DOM Manipulation'],questions:['let vs var vs const?','How do arrays and objects differ?','Explain DOM manipulation.','What are event listeners?','How to handle form submission?']},
+    {title:'Advanced JavaScript',desc:'Async JS, Promises, APIs, fetch, and ES6+ features.',topics:['Async/Await','Promises','AJAX/Fetch','APIs','ES6+'],questions:['What is a Promise?','How does async/await work?','Explain the event loop.','What is JSON?','How to make an API request?']},
+    {title:'Backend with NodeJS & Express',desc:'Servers, HTTP request/response, routing, and middleware.',topics:['NodeJS','NPM','Express','Routing','Middleware'],questions:['What is NodeJS?','How does HTTP work?','What is middleware in Express?','RESTful routing?','Templates with EJS?']},
+    {title:'Databases & MongoDB',desc:'NoSQL databases, Mongoose ODM, CRUD operations.',topics:['MongoDB','Mongoose ODM','NoSQL','Schemas','CRUD'],questions:['SQL vs NoSQL?','What is an ODM (Mongoose)?','How to perform a find query?','Updating documents in MongoDB?','Data associations?']},
+    {title:'Authentication & Deployment',desc:'Sessions, Cookies, User Auth (Passport), and deploying apps.',topics:['Cookies','Sessions','Bcrypt','Auth','Deployment'],questions:['What is a cookie vs session?','How does password hashing work?','What is Passport.js?','Securing routes?','Deploying to Render or Heroku?']}
+  ]},
+  {id:'ai',icon:'🤖',name:'Full Stack AI & GenAI',nodes:[
+    {title:'Python Fundamentals',desc:'Python syntax, Dictionaries, Functions, and OOPs for AI.',topics:['Syntax','Data Structures','Functions','OOPs','Modules'],questions:['List vs Tuple?','How to write a Python function?','What is a class in Python?','Difference between break and continue?','Importing external packages?']},
+    {title:'Version Control & Environment',desc:'Git, GitHub, requirement.txt, and setup for ML projects.',topics:['Git','GitHub','Virtual Env','pip','Requirements'],questions:['Why use a virtual environment?','Git commit vs push?','How to install packages via pip?','Managing requirements.txt?','Forking a repo?']},
+    {title:'Understanding LLMs',desc:'Transformers, Embeddings, Attention mechanism, and Prompts.',topics:['Transformers','Tokenization','Embeddings','Attention','Context Window'],questions:['What is an embedding?','How do transformers work?','What is tokenization?','What is a context window?','API keys and billing?']},
+    {title:'Prompt Engineering',desc:'Zero-shot, Few-shot, Chain-of-thought, Persona-based prompting.',topics:['Zero-shot','Few-shot','CoT','Persona','System Prompts'],questions:['What is Chain-of-Thought?','Few-shot vs Zero-shot?','Role of a system prompt?','Formatting outputs (JSON)?','Mitigating hallucinations?']},
+    {title:'RAG (Retrieval-Augmented Generation)',desc:'Vector databases, indexing, and LangChain integration.',topics:['RAG','Vector DBs','Pinecone/Chroma','LangChain','Retrieval'],questions:['What is RAG?','Why use a Vector DB?','How does LangChain orchestrate?','Chunking strategies?','Similarity search?']},
+    {title:'Agentic AI & LangGraph',desc:'Creating stateful AI agents, nodes, edges, checkpointing.',topics:['Agents','LangGraph','Stateful AI','Tools','ReAct Pattern'],questions:['What makes an AI "agentic"?','How does LangGraph track state?','Nodes vs Edges?','What is the ReAct pattern?','Giving tools to LLMs?']},
+    {title:'Deployment & Advanced Systems',desc:'Docker, APIs (FastAPI), Model Context Protocol (MCP).',topics:['Docker','FastAPI','MCP Server','Pydantic','Cloud Deploy'],questions:['Why containerize with Docker?','How to create an API with FastAPI?','What is MCP?','Validating data with Pydantic?','Scaling AI backends?']}
+  ]}
+];
+
 // ═══ TAG DEFINITIONS ═══
 const TAG_TYPES = [
   { key: 'revisit', label: 'R', title: 'Revisit' },
@@ -189,6 +232,9 @@ function saveStreak() { localStorage.setItem('cv_streak', JSON.stringify(streakD
 let subjectProgress = JSON.parse(localStorage.getItem('cv_subjects') || '{}');
 function saveSubjectProgress() { localStorage.setItem('cv_subjects', JSON.stringify(subjectProgress)); }
 
+let devSubjectProgress = JSON.parse(localStorage.getItem('cv_dev_subjects') || '{}');
+function saveDevSubjectProgress() { localStorage.setItem('cv_dev_subjects', JSON.stringify(devSubjectProgress)); }
+
 // ═══════════════════════════════════════════════
 // TAB SWITCHING
 // ═══════════════════════════════════════════════
@@ -202,6 +248,8 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
     if (btn.dataset.tab === 'companies') renderCompaniesTab();
     if (btn.dataset.tab === 'subjects') renderSubjectsTab();
     if (btn.dataset.tab === 'streak') renderStreakTab();
+    if (btn.dataset.tab === 'planner') renderPlannerTab();
+    if (btn.dataset.tab === 'devplanner') renderDevPlannerTab();
   });
 });
 
@@ -664,6 +712,80 @@ function toggleSubjectQ(sid, ni, qi, el) {
 }
 
 // ═══════════════════════════════════════════════
+// DEV PLANNER
+// ═══════════════════════════════════════════════
+let currentDevSubject = 'webd';
+
+function renderDevPlannerTab() {
+  document.getElementById('devSubjectTabs').innerHTML = DEV_SUBJECTS.map(s =>
+    `<div class="subject-tab ${s.id===currentDevSubject?'active':''}" onclick="selectDevSubject('${s.id}')">
+      <div class="st-icon">${s.icon}</div><div class="st-name">${s.name}</div>
+      <div class="st-prog">${getDevSubjectProgress(s.id)}%</div></div>`
+  ).join('');
+  renderDevRoadmap();
+}
+
+function selectDevSubject(id) { currentDevSubject = id; renderDevPlannerTab(); }
+
+function getDevSubjectProgress(sid) {
+  const s = DEV_SUBJECTS.find(s => s.id === sid);
+  if (!s) return 0;
+  const done = s.nodes.filter((_, i) => devSubjectProgress[sid+'-'+i]).length;
+  return s.nodes.length ? Math.round(done / s.nodes.length * 100) : 0;
+}
+
+function renderDevRoadmap() {
+  const subject = DEV_SUBJECTS.find(s => s.id === currentDevSubject);
+  if (!subject) return;
+  document.getElementById('devRoadmapContainer').innerHTML = `<div class="roadmap-flow">${subject.nodes.map((node, i) => {
+    const key = currentDevSubject+'-'+i;
+    const completed = !!devSubjectProgress[key];
+    const qKey = currentDevSubject+'-q-'+i;
+    const qData = devSubjectProgress[qKey] || {};
+    const isLast = i === subject.nodes.length - 1;
+    return `<div class="roadmap-node">
+      <div class="rm-marker"><div class="rm-dot ${completed?'completed':''}" onclick="toggleDevSubjectNode('${key}')" title="Mark complete"></div>
+      ${!isLast?`<div class="rm-line ${completed?'completed':''}"></div>`:''}</div>
+      <div class="rm-card ${completed?'completed':''}" onclick="toggleDevRoadmapQuestions(this)">
+        <h4>${node.title} ${completed?'<span style="color:var(--easy);font-size:12px">✓</span>':''}</h4>
+        <p>${node.desc}</p>
+        <div class="rm-topics">${node.topics.map(t=>`<span class="rm-topic">${t}</span>`).join('')}</div>
+        <div class="rm-questions">
+          <h5>Key Interview Questions</h5>
+          ${node.questions.map((q, qi) => {
+            const dqKey = qKey+'-'+qi;
+            const qDone = !!qData[dqKey];
+            return `<div class="rm-q-item">
+              <div class="rm-q-check ${qDone?'done':''}" onclick="event.stopPropagation(); toggleDevSubjectQuestion('${qKey}', '${dqKey}', this)"></div>${escapeHtml(q)}
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function toggleDevRoadmapQuestions(el) {
+  const qSection = el.querySelector('.rm-questions');
+  if (qSection) qSection.classList.toggle('open');
+}
+
+function toggleDevSubjectNode(key) {
+  event.stopPropagation();
+  devSubjectProgress[key] = !devSubjectProgress[key];
+  saveDevSubjectProgress();
+  renderDevRoadmap();
+  renderDevPlannerTab();
+}
+
+function toggleDevSubjectQuestion(groupKey, qKey, el) {
+  if (!devSubjectProgress[groupKey]) devSubjectProgress[groupKey] = {};
+  devSubjectProgress[groupKey][qKey] = !devSubjectProgress[groupKey][qKey];
+  el.classList.toggle('done');
+  saveDevSubjectProgress();
+}
+
+// ═══════════════════════════════════════════════
 // COMPANY QUESTIONS
 // ═══════════════════════════════════════════════
 let currentCompanyGroup = 'All';
@@ -788,3 +910,375 @@ updateStats();
 logStreak();
 updateStreakBadge();
 
+// ═══════════════════════════════════════════════
+// LEETCODE DAILY CHALLENGE BAR
+// ═══════════════════════════════════════════════
+(function initLCDailyBar() {
+  const dateEl = document.getElementById('lcDailyDate');
+  if (dateEl) {
+    const today = new Date();
+    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+    dateEl.textContent = today.toLocaleDateString('en-US', options);
+  }
+})();
+
+// ═══════════════════════════════════════════════
+// STUDY PLANNER
+// ═══════════════════════════════════════════════
+let plannerData = JSON.parse(localStorage.getItem('cv_planner') || '{}');
+function savePlanner() { localStorage.setItem('cv_planner', JSON.stringify(plannerData)); }
+
+// ═══ INTERVIEW FREQUENCY MAP ═══
+// Build a map of problem name → number of companies that ask it
+const _interviewFreqMap = (function() {
+  const freq = {};
+  if (typeof COMPANY_PROBLEMS !== 'undefined') {
+    for (const company in COMPANY_PROBLEMS) {
+      const probs = COMPANY_PROBLEMS[company];
+      probs.forEach(p => {
+        const key = p.t.toLowerCase().trim();
+        freq[key] = (freq[key] || 0) + 1;
+      });
+    }
+  }
+  return freq;
+})();
+
+function getInterviewFrequency(problemName) {
+  const key = problemName.toLowerCase().trim();
+  return _interviewFreqMap[key] || 0;
+}
+
+// ═══ PRIORITY SCORING (Phase-based + Interview Frequency) ═══
+function calculatePriority(problem) {
+  let score = 0;
+  const pTags = tags[problem.id] || [];
+
+  // 1. INTERVIEW FREQUENCY (dominant factor — placement oriented)
+  const freq = getInterviewFrequency(problem.name);
+  score += freq * 10; // Each company adds 10 pts — most asked = top priority
+
+  // 2. TAG-BASED PRIORITY (user-marked importance)
+  if (pTags.includes('important')) score += 30;
+  if (pTags.includes('key')) score += 25;
+  if (pTags.includes('tricky')) score += 15;
+  if (pTags.includes('revisit')) score += 10;
+
+  // 3. DIFFICULTY SCORING — all difficulties always included
+  // Base scores ensure Easy, Medium, Hard all appear in every phase
+  if (problem.difficulty === 'Easy') score += 20;
+  else if (problem.difficulty === 'Medium') score += 25;
+  else score += 22; // Hard slightly below Medium base — but freq boosts them
+
+  // 4. PHASE-BASED MILD BIAS (subtle shift, not a filter)
+  const daysSinceStart = getDaysSinceStart();
+  const totalDays = plannerData.days || 30;
+  const progressRatio = Math.min(1, daysSinceStart / totalDays);
+
+  if (progressRatio < 0.4) {
+    // Core Concepts: slight boost to Easy for building confidence
+    if (problem.difficulty === 'Easy') score += 8;
+    else if (problem.difficulty === 'Medium') score += 4;
+  } else if (progressRatio < 0.75) {
+    // Interview Prep: slight boost to Medium (most common in interviews)
+    if (problem.difficulty === 'Medium') score += 10;
+    else if (problem.difficulty === 'Hard') score += 5;
+  } else {
+    // Placement Ready: slight boost to Hard (final push)
+    if (problem.difficulty === 'Hard') score += 12;
+    else if (problem.difficulty === 'Medium') score += 6;
+  }
+
+  // 5. SECTION ORDER — follow curriculum progression
+  const sections = Object.keys(groupProblems());
+  const secIdx = sections.indexOf(problem.section);
+  if (progressRatio < 0.4) {
+    score += Math.max(0, (sections.length - secIdx)) * 2;
+  } else {
+    score += Math.max(0, secIdx) * 1;
+  }
+
+  // 6. Bonus for having external links
+  if (problem.lc) score += 3;
+  if (problem.gfg) score += 2;
+
+  return score;
+}
+
+function getPrioritizedQueue() {
+  const unsolved = PROBLEMS.filter(p => !solved[p.id]);
+  return unsolved.map(p => ({
+    ...p,
+    priorityScore: calculatePriority(p),
+    interviewFreq: getInterviewFrequency(p.name)
+  })).sort((a, b) => b.priorityScore - a.priorityScore);
+}
+
+function getPriorityLabel(score) {
+  if (score >= 80) return { text: 'CRITICAL', cls: 'critical' };
+  if (score >= 45) return { text: 'HIGH', cls: 'high' };
+  return { text: 'NORMAL', cls: 'normal' };
+}
+
+function getPhaseLabel() {
+  const daysSinceStart = getDaysSinceStart();
+  const totalDays = plannerData.days || 30;
+  const ratio = Math.min(1, daysSinceStart / totalDays);
+  if (ratio < 0.4) return { name: 'Core Concepts', emoji: '📚', desc: 'Placement fundamentals' };
+  if (ratio < 0.75) return { name: 'Interview Prep', emoji: '🎯', desc: 'Frequently asked in interviews' };
+  return { name: 'Placement Ready', emoji: '🚀', desc: 'Top company level problems' };
+}
+
+// ═══ PLANNER GOAL ═══
+function savePlannerGoal() {
+  const totalQ = Math.max(1, Math.min(500, parseInt(document.getElementById('plannerTotalQ').value) || 100));
+  const days = Math.max(1, Math.min(365, parseInt(document.getElementById('plannerDays').value) || 30));
+  const hours = Math.max(0.5, Math.min(16, parseFloat(document.getElementById('plannerHours').value) || 2));
+
+  // Always reset start date when user saves a new goal
+  plannerData.totalQ = totalQ;
+  plannerData.days = days;
+  plannerData.hoursPerDay = hours;
+  plannerData.startDate = getToday();
+  plannerData.qPerDay = Math.ceil(totalQ / days);
+
+  // Estimate time per question based on hours
+  const estimatedMinPerQ = Math.round((hours * 60) / plannerData.qPerDay);
+  plannerData.minPerQ = estimatedMinPerQ;
+
+  // Sync input fields to clamped values
+  document.getElementById('plannerTotalQ').value = totalQ;
+  document.getElementById('plannerDays').value = days;
+  document.getElementById('plannerHours').value = hours;
+
+  savePlanner();
+  renderPlannerTab();
+}
+
+function resetPlannerGoal() {
+  localStorage.removeItem('cv_planner');
+  plannerData = {};
+  document.getElementById('plannerTotalQ').value = 100;
+  document.getElementById('plannerDays').value = 30;
+  document.getElementById('plannerHours').value = 2;
+  renderPlannerTab();
+}
+
+function getDaysSinceStart() {
+  if (!plannerData.startDate) return 0;
+  const start = new Date(plannerData.startDate);
+  const now = new Date(getToday());
+  return Math.floor((now - start) / 86400000);
+}
+
+// ═══ RENDER PLANNER TAB ═══
+function renderPlannerTab() {
+  // Only populate form with saved values on initial load, not after save
+  if (plannerData.totalQ && !document.getElementById('plannerTotalQ')._userEdited) {
+    document.getElementById('plannerTotalQ').value = plannerData.totalQ;
+    document.getElementById('plannerDays').value = plannerData.days;
+    document.getElementById('plannerHours').value = plannerData.hoursPerDay;
+  }
+
+  const hasGoal = plannerData.totalQ && plannerData.days;
+
+  // Render summary
+  renderPlannerSummary(hasGoal);
+
+  // Render today's plan
+  renderTodaysPlan(hasGoal);
+
+  // Render progress
+  renderPlannerProgress(hasGoal);
+
+  // Render priority queue
+  renderPriorityQueue(hasGoal);
+}
+
+function renderPlannerSummary(hasGoal) {
+  const summary = document.getElementById('pgsSummary');
+  if (!hasGoal) { summary.classList.remove('active'); return; }
+
+  const qPerDay = plannerData.qPerDay;
+  const minPerQ = plannerData.minPerQ;
+  const totalDays = plannerData.days;
+  const deadline = new Date(plannerData.startDate);
+  deadline.setDate(deadline.getDate() + totalDays);
+  const deadlineStr = deadline.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  const phase = getPhaseLabel();
+  summary.innerHTML = `
+    <div class="pgs-stat"><span class="pgs-stat-num">${qPerDay}</span><span class="pgs-stat-label">Questions/Day</span></div>
+    <div class="pgs-stat"><span class="pgs-stat-num">${minPerQ}m</span><span class="pgs-stat-label">Per Question</span></div>
+    <div class="pgs-stat"><span class="pgs-stat-num">${plannerData.hoursPerDay}h</span><span class="pgs-stat-label">Daily Hours</span></div>
+    <div class="pgs-stat"><span class="pgs-stat-num">${phase.emoji} ${phase.name}</span><span class="pgs-stat-label">${phase.desc}</span></div>
+    <div class="pgs-stat"><span class="pgs-stat-num">${deadlineStr}</span><span class="pgs-stat-label">Deadline</span></div>
+  `;
+  summary.classList.add('active');
+}
+
+function renderTodaysPlan(hasGoal) {
+  const container = document.getElementById('plannerToday');
+  if (!hasGoal) { container.classList.remove('active'); return; }
+
+  container.classList.add('active');
+  const queue = getPrioritizedQueue();
+  const qPerDay = plannerData.qPerDay;
+  const todaysQuestions = queue.slice(0, qPerDay);
+
+  const metaEl = document.getElementById('ptMeta');
+  const solvedToday = getTodaySolvedCount();
+  const phase = getPhaseLabel();
+  metaEl.innerHTML = `
+    <span>${solvedToday} / ${qPerDay} done today</span>
+    <span>~${plannerData.minPerQ} min each</span>
+    <span>${phase.emoji} ${phase.name} Phase</span>
+  `;
+
+  const listEl = document.getElementById('ptList');
+  if (todaysQuestions.length === 0) {
+    listEl.innerHTML = `<div class="pt-empty"><span>🎉</span>All questions solved! You're done!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = todaysQuestions.map((p, i) => {
+    const isSolved = solved[p.id];
+    const priority = getPriorityLabel(p.priorityScore);
+    let links = '';
+    if (p.lc) links += `<a href="${p.lc}" target="_blank" class="link-btn link-lc" onclick="event.stopPropagation()">LC</a>`;
+    if (p.gfg) links += `<a href="${p.gfg}" target="_blank" class="link-btn link-gfg" onclick="event.stopPropagation()">GFG</a>`;
+
+    const freqBadge = p.interviewFreq > 0 ? `<span class="pq-score" title="Asked by ${p.interviewFreq} companies">${p.interviewFreq}🏢</span>` : '';
+    return `<div class="pt-item ${isSolved ? 'done' : ''}" onclick="openModal(${p.id})">
+      <div class="pt-rank">${i + 1}</div>
+      <span class="diff-badge diff-${p.difficulty}">${p.difficulty}</span>
+      <span class="pt-name">${p.name}</span>
+      <span class="pt-section">${p.section}</span>
+      ${freqBadge}
+      <div class="pt-links">${links}</div>
+      <span class="pt-priority ${priority.cls}">${priority.text}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPlannerProgress(hasGoal) {
+  const container = document.getElementById('plannerProgress');
+  if (!hasGoal) { container.classList.remove('active'); return; }
+
+  container.classList.add('active');
+  const daysSinceStart = getDaysSinceStart();
+  const totalSolved = Object.keys(solved).length;
+  const expected = Math.min(plannerData.totalQ, daysSinceStart * plannerData.qPerDay);
+  const diff = totalSolved - expected;
+  const daysLeft = Math.max(0, plannerData.days - daysSinceStart);
+  const remainingQ = Math.max(0, plannerData.totalQ - totalSolved);
+  const newQPerDay = daysLeft > 0 ? Math.ceil(remainingQ / daysLeft) : remainingQ;
+
+  // Stats
+  const statsEl = document.getElementById('ppStats');
+  const diffClass = diff >= 0 ? (diff > 0 ? 'ahead' : 'on-track') : 'behind';
+  const diffText = diff >= 0 ? `+${diff}` : `${diff}`;
+  statsEl.innerHTML = `
+    <div class="pp-stat-card"><span class="pp-stat-num on-track">${totalSolved}</span><span class="pp-stat-label">Total Solved</span></div>
+    <div class="pp-stat-card"><span class="pp-stat-num">${expected}</span><span class="pp-stat-label">Expected by Now</span></div>
+    <div class="pp-stat-card"><span class="pp-stat-num ${diffClass}">${diffText}</span><span class="pp-stat-label">vs Expected</span></div>
+    <div class="pp-stat-card"><span class="pp-stat-num">${daysLeft}</span><span class="pp-stat-label">Days Left</span></div>
+    <div class="pp-stat-card"><span class="pp-stat-num">${newQPerDay}</span><span class="pp-stat-label">Adjusted Q/Day</span></div>
+  `;
+
+  // Progress bar
+  const pct = plannerData.totalQ > 0 ? Math.min(100, Math.round(totalSolved / plannerData.totalQ * 100)) : 0;
+  const expectedPct = plannerData.totalQ > 0 ? Math.min(100, Math.round(expected / plannerData.totalQ * 100)) : 0;
+
+  document.getElementById('ppBarFill').style.width = pct + '%';
+  document.getElementById('ppBarExpected').style.left = expectedPct + '%';
+  document.getElementById('ppBarTotal').textContent = plannerData.totalQ;
+
+  // Pace message
+  const paceEl = document.getElementById('ppPace');
+  let paceIcon, paceText, paceDetail;
+  if (diff > 5) {
+    paceIcon = '🚀'; paceText = 'Ahead of schedule!'; paceDetail = `You're ${diff} questions ahead. Keep it up!`;
+  } else if (diff >= 0) {
+    paceIcon = '✅'; paceText = 'On track!'; paceDetail = `You're right on pace. Solve ${newQPerDay} questions today.`;
+  } else if (diff > -10) {
+    paceIcon = '⚠️'; paceText = 'Slightly behind'; paceDetail = `You need to solve ${newQPerDay} questions/day to catch up.`;
+  } else {
+    paceIcon = '🔥'; paceText = 'Behind schedule'; paceDetail = `Increase your pace to ${newQPerDay} questions/day to meet your goal.`;
+  }
+  paceEl.innerHTML = `<span class="pace-icon">${paceIcon}</span><span class="pace-text">${paceText}</span><span class="pace-detail">${paceDetail}</span>`;
+}
+
+function renderPriorityQueue(hasGoal) {
+  const container = document.getElementById('plannerQueue');
+  if (!hasGoal) { container.classList.remove('active'); return; }
+
+  container.classList.add('active');
+  const queue = getPrioritizedQueue();
+
+  const listEl = document.getElementById('pqList');
+  if (queue.length === 0) {
+    listEl.innerHTML = `<div class="pt-empty"><span>🏆</span>All questions solved!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = queue.map((p, i) => {
+    const priority = getPriorityLabel(p.priorityScore);
+    const freqLabel = p.interviewFreq > 0 ? `${p.interviewFreq}🏢` : '';
+    return `<div class="pq-item" onclick="openModal(${p.id})">
+      <span class="pq-rank">${i + 1}</span>
+      <span class="diff-badge diff-${p.difficulty}">${p.difficulty}</span>
+      <span class="pq-name">${p.name}</span>
+      <span class="pq-section">${p.section}</span>
+      ${freqLabel ? `<span class="pq-score" title="Asked by ${p.interviewFreq} companies">${freqLabel}</span>` : ''}
+      <span class="pq-score">${p.priorityScore}pts</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// VISUAL ENHANCEMENTS — Reveal, Counters
+// ═══════════════════════════════════════════════
+
+// ═══ SCROLL REVEAL ═══
+(function initScrollReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal, .reveal-left, .reveal-scale').forEach(el => {
+    observer.observe(el);
+  });
+
+  // Re-observe when tabs switch (new content becomes visible)
+  const _origSwitchTab = window.switchTab;
+  if (typeof _origSwitchTab === 'function') {
+    window.switchTab = function(tab) {
+      _origSwitchTab(tab);
+      setTimeout(() => {
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-scale').forEach(el => {
+          observer.observe(el);
+        });
+      }, 100);
+    };
+  }
+})();
+
+// ═══ ANIMATED COUNTERS ═══
+function animateCounter(el, target, duration = 800) {
+  const start = parseInt(el.textContent) || 0;
+  if (start === target) return;
+  const startTime = performance.now();
+  function step(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+    el.textContent = Math.round(start + (target - start) * eased);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
