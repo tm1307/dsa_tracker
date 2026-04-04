@@ -783,7 +783,7 @@ pre{margin:0;padding:20px;font-family:var(--mono);font-size:13px;line-height:1.7
   text-align: center;
 }
 
-.section-title {
+.landing-features-wrapper .section-title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 42px;
   font-weight: 700;
@@ -791,7 +791,7 @@ pre{margin:0;padding:20px;font-family:var(--mono);font-size:13px;line-height:1.7
   margin-bottom: 16px;
 }
 
-.section-subtitle {
+.landing-features-wrapper .section-subtitle {
   color: var(--text2);
   font-size: 18px;
   max-width: 600px;
