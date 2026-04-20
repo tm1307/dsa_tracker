@@ -13,12 +13,19 @@ function enterDashboard() {
     dashboard.style.display = 'block';
 
 
-    requestAnimationFrame(() => {
-      dashboard.style.opacity = '1';
     });
   }, 400);
 }
 
+function exitDashboard() {
+  localStorage.setItem('has_entered_dashboard', 'false');
+  const dashboard = document.getElementById('app-dashboard');
+  dashboard.style.transition = 'opacity 0.4s ease';
+  dashboard.style.opacity = '0';
+  setTimeout(() => {
+    window.location.reload();
+  }, 400);
+}
 
 const PATTERNS = {
   "Arrays": [

@@ -92,7 +92,7 @@
 <!-- ═══ NAVIGATION ═══ -->
 <nav class="main-nav">
   <div class="nav-inner">
-    <div class="nav-brand">
+    <div class="nav-brand" onclick="exitDashboard()" style="cursor: pointer;">
       <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)"/>
         <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)"/>
@@ -113,6 +113,7 @@
       <button class="nav-tab" data-tab="companies" id="tab-btn-companies">Companies</button>
       <button class="nav-tab" data-tab="subjects" id="tab-btn-subjects">Subjects</button>
       <button class="nav-tab" data-tab="planner" id="tab-btn-planner">Planner</button>
+      <button class="nav-tab" data-tab="cp" id="tab-btn-cp">CP</button>
       <button class="nav-tab" data-tab="devplanner" id="tab-btn-devplanner">Dev Planner</button>
       <button class="nav-tab" data-tab="streak" id="tab-btn-streak">Streak</button>
     </div>
@@ -360,6 +361,88 @@
       <h3>Milestones</h3>
       <div class="milestones-grid" id="milestonesGrid"></div>
     </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB: CP HUB                                -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="tab-content" id="tab-cp">
+  <div class="tracker-header" style="margin-bottom: 32px;">
+    <div>
+      <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: var(--text);">Competitive Programming Hub</h2>
+      <p style="color: var(--muted); margin-top: 4px;">Codeforces tips, roadmaps, and ladders to level up your CP game.</p>
+    </div>
+  </div>
+
+  <div class="cp-tips-grid">
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 1</div>
+        <h4>Solve Problems at Your Level</h4>
+        <p>Stick to problems near your rating (±200) and aim for 10/day.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 2</div>
+        <h4>Avoid Advanced Topics</h4>
+        <p>Don't waste time on complex data structures too early.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 3</div>
+        <h4>Focus on DP</h4>
+        <p>Learn and practice dynamic programming—it's key to leveling up.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 4</div>
+        <h4>Use Free Topic Videos</h4>
+        <p>Watch Shayan's topic streams to learn key concepts.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 5</div>
+        <h4>Use Editorials Smartly</h4>
+        <p>Think first, then use hints/editorials when stuck.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 6</div>
+        <h4>Learn by Solving</h4>
+        <p>Don't pre-study—solve problems and learn from others' code.</p>
+    </div>
+    <div class="cp-tip-card">
+        <div class="cp-tip-num">Tip 7</div>
+        <h4>Join Contests Regularly</h4>
+        <p>Never skip contests, and always upsolve problems after.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 48px; margin-bottom: 24px; font-size: 20px; font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.5px;">Essential Resources</h3>
+  <div class="rs-grid">
+    <a href="https://c2-ladders-juol.onrender.com" target="_blank" class="rs-card">
+        <span class="rs-icon">📈</span>
+        <div class="rs-content">
+            <h4>C2 Ladders</h4>
+            <p>Targeted problem sets by rating</p>
+        </div>
+    </a>
+    <a href="https://takeuforward.org/interview-experience/strivers-cp-sheet" target="_blank" class="rs-card">
+        <span class="rs-icon">🔥</span>
+        <div class="rs-content">
+            <h4>Striver's CP Sheet</h4>
+            <p>Comprehensive competitive programming sheet</p>
+        </div>
+    </a>
+    <a href="https://docs.google.com/spreadsheets/d/1KWa_8CAaHg96j1FolJMwZ2t0lFtZ9HTtPY55rETeDw4/edit?gid=0#gid=0" target="_blank" class="rs-card">
+        <span class="rs-icon">📊</span>
+        <div class="rs-content">
+            <h4>Practice Spreadsheet</h4>
+            <p>Track your CP progress accurately</p>
+        </div>
+    </a>
+    <a href="https://repovive.com/roadmaps" target="_blank" class="rs-card">
+        <span class="rs-icon">🗺️</span>
+        <div class="rs-content">
+            <h4>RepoVive Roadmaps</h4>
+            <p>Structured roadmaps for developers</p>
+        </div>
+    </a>
   </div>
 </div>
 
