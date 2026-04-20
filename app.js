@@ -343,12 +343,36 @@ function scrollToSection(id, el) {
 function toggleSection(header) { header.parentElement.classList.toggle('collapsed'); }
 
 function toggleSolved(id, el) {
-  const row = el.closest('.problem-row');
-  if (solved[id]) { delete solved[id]; row.classList.remove('solved'); }
-  else { solved[id] = true; row.classList.add('solved'); }
+  const probRow = el.closest('.problem-row');
+  const ptRow = el.closest('.pt-item');
+  
+  if (solved[id]) { 
+    delete solved[id]; 
+    if (probRow) probRow.classList.remove('solved'); 
+    if (ptRow) ptRow.classList.remove('done', 'solved'); 
+  }
+  else { 
+    solved[id] = new Date().getTime(); 
+    if (probRow) probRow.classList.add('solved'); 
+    if (ptRow) ptRow.classList.add('done', 'solved'); 
+  }
+  
   localStorage.setItem('a2z_solved', JSON.stringify(solved));
   updateStats();
   logStreak();
+
+  // Update planner progress dynamically if in planner view
+  const metaEl = document.getElementById('ptMeta');
+  if (metaEl && typeof plannerData !== 'undefined' && plannerData.qPerDay) {
+    const solvedToday = getTodaySolvedCount();
+    const phase = getPhaseLabel();
+    metaEl.innerHTML = `
+      <span>${solvedToday} / ${plannerData.qPerDay} done today</span>
+      <span>~${plannerData.minPerQ} min each</span>
+      <span>${phase.emoji} ${phase.name} Phase</span>
+    `;
+    renderPlannerProgress(true);
+  }
 }
 
 function toggleTag(id, tagKey, el) {
@@ -834,6 +858,23 @@ document.getElementById('companySearchInput').addEventListener('input', function
   if (!currentCompany) renderCompaniesTab();
 });
 
+let companySolved = JSON.parse(localStorage.getItem('cv_company_solved') || '{}');
+
+function toggleCompanySolved(company, pTitle, el) {
+  if (!companySolved[company]) companySolved[company] = {};
+  
+  if (companySolved[company][pTitle]) {
+    delete companySolved[company][pTitle];
+    el.closest('.cd-prob-row').classList.remove('solved');
+  } else {
+    companySolved[company][pTitle] = new Date().getTime();
+    el.closest('.cd-prob-row').classList.add('solved');
+  }
+  localStorage.setItem('cv_company_solved', JSON.stringify(companySolved));
+  
+  // Optional: Update stats or streak if needed, but per the request keeping it separated initially.
+}
+
 function openCompanyDetail(company) {
   currentCompany = company;
   const probs = COMPANY_PROBLEMS[company] || [];
@@ -847,6 +888,8 @@ function openCompanyDetail(company) {
   const detail = document.getElementById('companyDetail');
   detail.classList.add('active');
 
+  const comEscaped = company.replace(/'/g, "\\'");
+
   detail.innerHTML = `
     <div class="cd-header">
       <h3>${company}</h3>
@@ -859,11 +902,16 @@ function openCompanyDetail(company) {
       <span class="cd-stat hC">${hC} Hard</span>
     </div>
     <div class="cd-problems-list">
-      ${probs.map((p, i) => `<div class="cd-prob-row">
-        <span class="cd-prob-num">${i + 1}</span>
-        <span class="diff-badge diff-${p.d}">${p.d}</span>
-        <a href="${p.l}" target="_blank" class="cd-prob-link">${p.t}</a>
-      </div>`).join('')}
+      ${probs.map((p, i) => {
+        const isSolved = companySolved[company] && companySolved[company][p.t];
+        const titleEscaped = p.t.replace(/'/g, "\\'");
+        return `<div class="cd-prob-row ${isSolved ? 'solved' : ''}">
+          <div class="check-btn" onclick="toggleCompanySolved('${comEscaped}', '${titleEscaped}', this)"></div>
+          <span class="cd-prob-num">${i + 1}</span>
+          <span class="diff-badge diff-${p.d}">${p.d}</span>
+          <a href="${p.l}" target="_blank" class="cd-prob-link">${p.t}</a>
+        </div>`;
+      }).join('')}
     </div>`;
 }
 
@@ -1139,8 +1187,9 @@ function renderTodaysPlan(hasGoal) {
     if (p.lc) links += `<a href="${p.lc}" target="_blank" class="link-btn link-lc" onclick="event.stopPropagation()">LC</a>`;
     if (p.gfg) links += `<a href="${p.gfg}" target="_blank" class="link-btn link-gfg" onclick="event.stopPropagation()">GFG</a>`;
 
-    const freqBadge = p.interviewFreq > 0 ? `<span class="pq-score" title="Asked by ${p.interviewFreq} companies">${p.interviewFreq}🏢</span>` : '';
+      const freqBadge = p.interviewFreq > 0 ? `<span class="pq-score" title="Asked by ${p.interviewFreq} companies">${p.interviewFreq}🏢</span>` : '';
     return `<div class="pt-item ${isSolved ? 'done' : ''}" onclick="openModal(${p.id})">
+      <div class="check-btn" onclick="event.stopPropagation(); toggleSolved(${p.id}, this)"></div>
       <div class="pt-rank">${i + 1}</div>
       <span class="diff-badge diff-${p.difficulty}">${p.difficulty}</span>
       <span class="pt-name">${p.name}</span>

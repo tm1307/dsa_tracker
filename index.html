@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>
+  if (localStorage.getItem('has_entered_dashboard') === 'true') {
+    document.write('<style>#landing-page { display: none !important; } #app-dashboard { display: block !important; opacity: 1 !important; }</style>');
+  }
+</script>
 </head>
 <body>
 
