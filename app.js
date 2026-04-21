@@ -12,7 +12,8 @@ function enterDashboard() {
     landing.style.display = 'none';
     dashboard.style.display = 'block';
 
-
+    requestAnimationFrame(() => {
+      dashboard.style.opacity = '1';
     });
   }, 400);
 }
@@ -263,6 +264,7 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
     if (btn.dataset.tab === 'streak') renderStreakTab();
     if (btn.dataset.tab === 'planner') renderPlannerTab();
     if (btn.dataset.tab === 'devplanner') renderDevPlannerTab();
+    if (btn.dataset.tab === 'cp') renderCPTab();
   });
 });
 
@@ -1328,4 +1330,120 @@ function animateCounter(el, target, duration = 800) {
     if (progress < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
+}
+
+// ═══ CP TRACKER ═══
+let cpSolved = JSON.parse(localStorage.getItem('cv_cp_solved') || '{}');
+let currentCPBand = '800';
+
+function saveCPSolved() {
+  localStorage.setItem('cv_cp_solved', JSON.stringify(cpSolved));
+}
+
+function toggleCPSolved(id, el) {
+  if (cpSolved[id]) {
+    delete cpSolved[id];
+    el.closest('.cd-prob-row').classList.remove('solved');
+  } else {
+    cpSolved[id] = Date.now();
+    el.closest('.cd-prob-row').classList.add('solved');
+  }
+  saveCPSolved();
+  // Update band tab progress badge
+  renderCPBandTabs();
+  renderCPOverallProgress();
+  updateCPLocalProgress();
+}
+
+function updateCPLocalProgress() {
+  const textEl = document.getElementById('cpLocalProgressText');
+  const barEl = document.getElementById('cpLocalProgressBar');
+  if (!textEl || !barEl) return;
+  const probs = CP_PROBLEMS[currentCPBand] || [];
+  const done = probs.filter(p => cpSolved[p.id]).length;
+  const pct = probs.length ? Math.round((done / probs.length) * 100) : 0;
+  textEl.innerHTML = `${done} of ${probs.length} solved · ${pct}%`;
+  barEl.style.width = `${pct}%`;
+}
+
+function renderCPOverallProgress() {
+  const el = document.getElementById('cpOverallProgress');
+  if (!el) return;
+  let total = 0, done = 0;
+  Object.values(CP_PROBLEMS).forEach(arr => {
+    total += arr.length;
+    arr.forEach(p => { if (cpSolved[p.id]) done++; });
+  });
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <span style="font-size:14px;color:var(--text);font-weight:500;">Overall Progress</span>
+      <span style="font-size:13px;font-weight:700;color:var(--text);">${done} / ${total} <span style="color:var(--muted);font-weight:400;">solved</span></span>
+    </div>
+    <div style="height:6px;background:var(--border);border-radius:99px;overflow:hidden;">
+      <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:99px;transition:width 0.5s;"></div>
+    </div>`;
+}
+
+function renderCPBandTabs() {
+  const el = document.getElementById('cpBandTabs');
+  if (!el) return;
+  el.innerHTML = Object.keys(CP_PROBLEMS).map(band => {
+    const probs = CP_PROBLEMS[band];
+    const done = probs.filter(p => cpSolved[p.id]).length;
+    const isActive = band === currentCPBand;
+    return `<button class="cp-band-btn${isActive ? ' active' : ''}" onclick="selectCPBand('${band}')">
+      <span class="cb-label">${band}</span>
+      <span class="cb-prog">${done}/${probs.length}</span>
+    </button>`;
+  }).join('');
+}
+
+function selectCPBand(band) {
+  currentCPBand = band;
+  renderCPBandTabs();
+  renderCPProblemList();
+}
+
+function renderCPProblemList() {
+  const el = document.getElementById('cpProblemList');
+  if (!el) return;
+  const probs = CP_PROBLEMS[currentCPBand] || [];
+  const done = probs.filter(p => cpSolved[p.id]).length;
+  const pct = probs.length ? Math.round((done / probs.length) * 100) : 0;
+  const label = (typeof CP_BAND_LABELS !== 'undefined' && CP_BAND_LABELS[currentCPBand]) || `Rating ${currentCPBand}`;
+
+  el.innerHTML = `
+    <div class="cd-header" style="align-items: flex-end; margin-bottom: 20px;">
+      <div>
+        <h3 style="margin-bottom: 4px;">${label}</h3>
+        <span id="cpLocalProgressText" style="font-size:13px;color:var(--muted);">${done} of ${probs.length} solved · ${pct}%</span>
+      </div>
+      <div style="width:160px; height:6px; background:var(--border); border-radius:99px; overflow:hidden; margin-bottom: 4px;">
+        <div id="cpLocalProgressBar" style="height:100%; width:${pct}%; background:var(--accent); border-radius:99px; transition:width 0.4s;"></div>
+      </div>
+    </div>
+    <div class="cd-problems-list">
+      ${probs.map((p, i) => {
+        const isSolved = !!cpSolved[p.id];
+        const idEscaped = p.id.replace(/'/g, "\\'");
+        return `<div class="cd-prob-row${isSolved ? ' solved' : ''}">
+          <div class="check-btn" onclick="toggleCPSolved('${idEscaped}', this)"></div>
+          <span class="cd-prob-num">${i + 1}</span>
+          <a href="${p.l}" target="_blank" class="cd-prob-link">${p.t}</a>
+          <a href="${p.l}" target="_blank" class="cp-cf-badge" title="Open on Codeforces">CF ↗</a>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderCPTab() {
+  renderCPOverallProgress();
+  renderCPBandTabs();
+  renderCPProblemList();
+}
+
+// Auto-init if cp tab is already active on load
+if (document.getElementById('tab-cp') && document.getElementById('tab-cp').classList.contains('active')) {
+  renderCPTab();
 }

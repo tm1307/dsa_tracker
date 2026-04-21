@@ -1,475 +1,494 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AlgoNova — DSA Tracker & Study Hub</title>
-<meta name="description" content="Premium DSA problem tracker with concept revision, streak tracking, and core subject roadmaps">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<script>
-  if (localStorage.getItem('has_entered_dashboard') === 'true') {
-    document.write('<style>#landing-page { display: none !important; } #app-dashboard { display: block !important; opacity: 1 !important; }</style>');
-  }
-</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlgoNova — DSA Tracker & Study Hub</title>
+  <meta name="description"
+    content="Premium DSA problem tracker with concept revision, streak tracking, and core subject roadmaps">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    if (localStorage.getItem('has_entered_dashboard') === 'true') {
+      document.write('<style>#landing-page { display: none !important; } #app-dashboard { display: block !important; opacity: 1 !important; }</style>');
+    }
+  </script>
 </head>
+
 <body>
 
-<div class="bg-mesh"></div>
-<div class="top-progress" id="topProgress" style="width:0%"></div>
+  <div class="bg-mesh"></div>
+  <div class="top-progress" id="topProgress" style="width:0%"></div>
 
-<!-- ═══ LANDING PAGE ═══ -->
-<div id="landing-page" class="landing-page">
-  <div class="landing-nav">
-    <div class="landing-brand">
-      <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)"/>
-        <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)"/>
-        <defs>
-          <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#A080FF"/><stop offset="1" stop-color="#7B4DFC"/>
-          </linearGradient>
-          <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#7dd3fc"/><stop offset="1" stop-color="#0ea5e9"/>
-          </linearGradient>
-        </defs>
-      </svg>
-      <div class="brand-text">AlgoNova</div>
+  <!-- ═══ LANDING PAGE ═══ -->
+  <div id="landing-page" class="landing-page">
+    <div class="landing-nav">
+      <div class="landing-brand">
+        <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none"
+          xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)" />
+          <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)" />
+          <defs>
+            <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#A080FF" />
+              <stop offset="1" stop-color="#7B4DFC" />
+            </linearGradient>
+            <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#7dd3fc" />
+              <stop offset="1" stop-color="#0ea5e9" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="brand-text">AlgoNova</div>
+      </div>
+    </div>
+
+    <div class="landing-hero-wrapper">
+      <div class="landing-hero glass-card">
+        <div class="hero-tag">Data-Driven Roadmap & Interview Practice</div>
+        <h1 class="hero-title">Master Your Engineering<br>Skills & Interviews</h1>
+        <p class="hero-subtitle">
+          Get placement-ready with our data-driven platform. Practice highly-frequent DSA questions, track web
+          development & AI learning paths, receive curated feedback, and improve performance at your own pace.
+        </p>
+        <div class="hero-cta-group">
+          <button class="hero-btn-primary" onclick="enterDashboard()">
+            Start Practicing Now <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-features-wrapper">
+      <h2 class="section-title">Why Choose AlgoNova</h2>
+      <p class="section-subtitle">Our platform helps you prepare for interviews with structured roadmaps and real-world
+        placement tracking.</p>
+
+      <div class="features-grid">
+        <div class="feature-card glass-card">
+          <div class="feature-icon">📊</div>
+          <h3>Curated Priority Queue</h3>
+          <p>Tackle high-frequency coding problems and system design questions. Stop grinding randomly, start preparing
+            smartly.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon">🚀</div>
+          <h3>Full-Stack & AI Planner</h3>
+          <p>Track your Web Development and Generative AI masterclasses with comprehensive, interactive learning
+            roadmaps.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon">🔄</div>
+          <h3>Concept Revision</h3>
+          <p>Spaced repetition tracking ensures you never forget critical data structures and algorithms right before an
+            interview.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon">🔥</div>
+          <h3>Track Progress & Streaks</h3>
+          <p>Monitor your improvement over time with detailed analytics, daily streaks, and performance metrics.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align: center; padding: 40px; color: var(--text2); font-family: 'DM Sans', sans-serif;">
+      <p>Created by Tanvi | <a href="https://github.com/tm1307" target="_blank"
+          style="color: #a080ff; text-decoration: none; font-weight: bold;">GitHub</a></p>
     </div>
   </div>
 
-  <div class="landing-hero-wrapper">
-    <div class="landing-hero glass-card">
-      <div class="hero-tag">Data-Driven Roadmap & Interview Practice</div>
-      <h1 class="hero-title">Master Your Engineering<br>Skills & Interviews</h1>
-      <p class="hero-subtitle">
-        Get placement-ready with our data-driven platform. Practice highly-frequent DSA questions, track web development & AI learning paths, receive curated feedback, and improve performance at your own pace.
-      </p>
-      <div class="hero-cta-group">
-        <button class="hero-btn-primary" onclick="enterDashboard()">
-          Start Practicing Now <span class="arrow">→</span>
-        </button>
-      </div>
-    </div>
-  </div>
+  <div id="app-dashboard" style="display: none; opacity: 0; transition: opacity 0.5s ease; width: 100%; height: 100%;">
 
-  <div class="landing-features-wrapper">
-    <h2 class="section-title">Why Choose AlgoNova</h2>
-    <p class="section-subtitle">Our platform helps you prepare for interviews with structured roadmaps and real-world placement tracking.</p>
-    
-    <div class="features-grid">
-      <div class="feature-card glass-card">
-        <div class="feature-icon">📊</div>
-        <h3>Curated Priority Queue</h3>
-        <p>Tackle high-frequency coding problems and system design questions. Stop grinding randomly, start preparing smartly.</p>
-      </div>
-      <div class="feature-card glass-card">
-        <div class="feature-icon">🚀</div>
-        <h3>Full-Stack & AI Planner</h3>
-        <p>Track your Web Development and Generative AI masterclasses with comprehensive, interactive learning roadmaps.</p>
-      </div>
-      <div class="feature-card glass-card">
-        <div class="feature-icon">🔄</div>
-        <h3>Concept Revision</h3>
-        <p>Spaced repetition tracking ensures you never forget critical data structures and algorithms right before an interview.</p>
-      </div>
-      <div class="feature-card glass-card">
-        <div class="feature-icon">🔥</div>
-        <h3>Track Progress & Streaks</h3>
-        <p>Monitor your improvement over time with detailed analytics, daily streaks, and performance metrics.</p>
-      </div>
-    </div>
-  </div>
-
-  <div style="text-align: center; padding: 40px; color: var(--text2); font-family: 'DM Sans', sans-serif;">
-    <p>Created by Tanvi | <a href="https://github.com/tm1307" target="_blank" style="color: #a080ff; text-decoration: none; font-weight: bold;">GitHub</a></p>
-  </div>
-</div>
-
-<div id="app-dashboard" style="display: none; opacity: 0; transition: opacity 0.5s ease; width: 100%; height: 100%;">
-
-<!-- ═══ NAVIGATION ═══ -->
-<nav class="main-nav">
-  <div class="nav-inner">
-    <div class="nav-brand" onclick="exitDashboard()" style="cursor: pointer;">
-      <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)"/>
-        <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)"/>
-        <defs>
-          <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#A080FF"/><stop offset="1" stop-color="#7B4DFC"/>
-          </linearGradient>
-          <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#7dd3fc"/><stop offset="1" stop-color="#0ea5e9"/>
-          </linearGradient>
-        </defs>
-      </svg>
-      <div class="brand-text" style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;color:var(--text);margin-left: 10px;">AlgoNova</div>
-    </div>
-    <div class="nav-tabs">
-      <button class="nav-tab active" data-tab="tracker" id="tab-btn-tracker">DSA Tracker</button>
-      <button class="nav-tab" data-tab="revision" id="tab-btn-revision">Revision</button>
-      <button class="nav-tab" data-tab="companies" id="tab-btn-companies">Companies</button>
-      <button class="nav-tab" data-tab="subjects" id="tab-btn-subjects">Subjects</button>
-      <button class="nav-tab" data-tab="planner" id="tab-btn-planner">Planner</button>
-      <button class="nav-tab" data-tab="cp" id="tab-btn-cp">CP</button>
-      <button class="nav-tab" data-tab="devplanner" id="tab-btn-devplanner">Dev Planner</button>
-      <button class="nav-tab" data-tab="streak" id="tab-btn-streak">Streak</button>
-    </div>
-    <div class="nav-right">
-      <div class="nav-streak-badge" id="navStreakBadge">
-        <span class="streak-icon">STR</span>
-        <span class="count" id="navStreakCount">0</span>
-      </div>
-      <button class="theme-toggle" id="themeToggle" title="Toggle theme" onclick="toggleTheme()">◐</button>
-    </div>
-  </div>
-</nav>
-
-<!-- ═══ LEETCODE DAILY CHALLENGE BAR ═══ -->
-<div class="lc-daily-bar" id="lcDailyBar">
-  <div class="lc-daily-inner">
-    <div class="lc-daily-left">
-      <span class="lc-daily-icon">⚡</span>
-      <span class="lc-daily-label">LeetCode Daily Challenge</span>
-      <span class="lc-daily-date" id="lcDailyDate"></span>
-    </div>
-    <a href="https://leetcode.com/problemset/" target="_blank" class="lc-daily-cta" id="lcDailyCta">
-      Solve Today's Challenge →
-    </a>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: DSA TRACKER                           -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content active" id="tab-tracker">
-  <div class="tracker-header perspective-root">
-    <div class="stats-grid stagger-children">
-      <div class="stat-card accent"><div class="num" id="solvedCount">0</div><div class="label">Solved</div></div>
-      <div class="stat-card"><div class="num" id="totalCount">0</div><div class="label">Total</div></div>
-      <div class="stat-card easy-c"><div class="num" id="easyCount">0</div><div class="label">Easy</div></div>
-      <div class="stat-card med-c"><div class="num" id="medCount">0</div><div class="label">Medium</div></div>
-      <div class="stat-card hard-c"><div class="num" id="hardCount">0</div><div class="label">Hard</div></div>
-      <div class="stat-card ring">
-        <div class="ring-svg">
-          <svg width="64" height="64">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
-            <circle id="ringCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#ringGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/>
-            <defs><linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
+    <!-- ═══ NAVIGATION ═══ -->
+    <nav class="main-nav">
+      <div class="nav-inner">
+        <div class="nav-brand" onclick="exitDashboard()" style="cursor: pointer;">
+          <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none"
+            xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)" />
+            <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)" />
+            <defs>
+              <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#A080FF" />
+                <stop offset="1" stop-color="#7B4DFC" />
+              </linearGradient>
+              <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7dd3fc" />
+                <stop offset="1" stop-color="#0ea5e9" />
+              </linearGradient>
+            </defs>
           </svg>
+          <div class="brand-text"
+            style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;color:var(--text);margin-left: 10px;">
+            AlgoNova</div>
         </div>
-        <div class="ring-info"><div class="pct" id="ringPct">0%</div><div class="label">Progress</div></div>
+        <div class="nav-tabs">
+          <button class="nav-tab active" data-tab="tracker" id="tab-btn-tracker">DSA Tracker</button>
+          <button class="nav-tab" data-tab="revision" id="tab-btn-revision">Revision</button>
+          <button class="nav-tab" data-tab="companies" id="tab-btn-companies">Companies</button>
+          <button class="nav-tab" data-tab="subjects" id="tab-btn-subjects">Subjects</button>
+          <button class="nav-tab" data-tab="planner" id="tab-btn-planner">Planner</button>
+          <button class="nav-tab" data-tab="cp" id="tab-btn-cp">CP</button>
+          <button class="nav-tab" data-tab="devplanner" id="tab-btn-devplanner">Dev Planner</button>
+          <button class="nav-tab" data-tab="streak" id="tab-btn-streak">Streak</button>
+        </div>
+        <div class="nav-right">
+          <div class="nav-streak-badge" id="navStreakBadge">
+            <span class="streak-icon">STR</span>
+            <span class="count" id="navStreakCount">0</span>
+          </div>
+          <button class="theme-toggle" id="themeToggle" title="Toggle theme" onclick="toggleTheme()">◐</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ═══ LEETCODE DAILY CHALLENGE BAR ═══ -->
+    <div class="lc-daily-bar" id="lcDailyBar">
+      <div class="lc-daily-inner">
+        <div class="lc-daily-left">
+          <span class="lc-daily-icon">⚡</span>
+          <span class="lc-daily-label">LeetCode Daily Challenge</span>
+          <span class="lc-daily-date" id="lcDailyDate"></span>
+        </div>
+        <a href="https://leetcode.com/problemset/" target="_blank" class="lc-daily-cta" id="lcDailyCta">
+          Solve Today's Challenge →
+        </a>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: DSA TRACKER                           -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content active" id="tab-tracker">
+      <div class="tracker-header perspective-root">
+        <div class="stats-grid stagger-children">
+          <div class="stat-card accent">
+            <div class="num" id="solvedCount">0</div>
+            <div class="label">Solved</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="totalCount">0</div>
+            <div class="label">Total</div>
+          </div>
+          <div class="stat-card easy-c">
+            <div class="num" id="easyCount">0</div>
+            <div class="label">Easy</div>
+          </div>
+          <div class="stat-card med-c">
+            <div class="num" id="medCount">0</div>
+            <div class="label">Medium</div>
+          </div>
+          <div class="stat-card hard-c">
+            <div class="num" id="hardCount">0</div>
+            <div class="label">Hard</div>
+          </div>
+          <div class="stat-card ring">
+            <div class="ring-svg">
+              <svg width="64" height="64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5" />
+                <circle id="ringCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#ringGrad)" stroke-width="5"
+                  stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" />
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7c3aed" />
+                    <stop offset="100%" stop-color="#a855f7" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="ring-info">
+              <div class="pct" id="ringPct">0%</div>
+              <div class="label">Progress</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input class="search-box" type="text" id="searchInput" placeholder="Search problems...">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" data-filter="unsolved" onclick="setFilter('unsolved',this)">Unsolved</button>
+        <button class="filter-btn" data-filter="solved" onclick="setFilter('solved',this)">Solved</button>
+        <button class="filter-btn diff-easy" data-filter="easy" onclick="setFilter('easy',this)">Easy</button>
+        <button class="filter-btn diff-medium" data-filter="medium" onclick="setFilter('medium',this)">Medium</button>
+        <button class="filter-btn diff-hard" data-filter="hard" onclick="setFilter('hard',this)">Hard</button>
+        <span style="width:1px;height:20px;background:var(--border);margin:0 4px"></span>
+        <button class="filter-btn tag-filter" onclick="setTagFilter('revisit',this)">Revisit</button>
+        <button class="filter-btn tag-filter" onclick="setTagFilter('tricky',this)">Tricky</button>
+        <button class="filter-btn tag-filter" onclick="setTagFilter('key',this)">Key</button>
+        <button class="filter-btn tag-filter" onclick="setTagFilter('important',this)">Important</button>
+        <button class="filter-btn reset" onclick="resetAll()">Reset</button>
+      </div>
+
+      <div class="main">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="content" id="content"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: COMPANY QUESTIONS                     -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-companies">
+      <div class="companies-container">
+        <div class="companies-hero reveal">
+          <h2>Company Questions</h2>
+          <p>LeetCode problems frequently asked at top tech companies</p>
+        </div>
+        <div class="company-group-tabs" id="companyGroupTabs"></div>
+        <div class="company-search-row">
+          <input class="search-box" type="text" id="companySearchInput" placeholder="Search companies...">
+        </div>
+        <div class="company-cards" id="companyCards"></div>
+        <div class="company-detail" id="companyDetail"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: CONCEPT REVISION                      -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-revision">
+      <div class="revision-container">
+        <div class="revision-hero reveal">
+          <h2>Concept Revision</h2>
+          <p>Master the fundamental patterns behind every DSA problem. Click a pattern to explore in detail.</p>
+        </div>
+        <div class="topic-selector" id="topicSelector"></div>
+        <div class="patterns-grid" id="patternsGrid"></div>
+        <div class="pattern-detail" id="patternDetail"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: CORE SUBJECTS                         -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-subjects">
+      <div class="subjects-container">
+        <div class="subjects-hero reveal">
+          <h2>Core Subjects</h2>
+          <p>Interactive roadmaps for comprehensive interview preparation</p>
+        </div>
+        <div class="subject-tabs" id="subjectTabs"></div>
+        <div class="roadmap-container" id="roadmapContainer"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: STUDY PLANNER                        -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-planner">
+      <div class="planner-container">
+        <div class="planner-hero reveal">
+          <h2>Study Planner</h2>
+          <p>Set your goals, track your pace, and get daily prioritized question recommendations</p>
+        </div>
+
+        <!-- Goal Setup -->
+        <div class="planner-goal-setup" id="plannerGoalSetup">
+          <div class="pgs-header">
+            <h3>🎯 Set Your Goal</h3>
+            <p>Configure your study plan and we'll recommend the best questions each day</p>
+          </div>
+          <div class="pgs-form">
+            <div class="pgs-field">
+              <label for="plannerTotalQ">Total Questions</label>
+              <input type="number" id="plannerTotalQ" min="1" max="500" value="100" placeholder="e.g. 100"
+                oninput="this._userEdited=true">
+              <span class="pgs-hint">How many questions do you want to complete?</span>
+            </div>
+            <div class="pgs-field">
+              <label for="plannerDays">Number of Days</label>
+              <input type="number" id="plannerDays" min="1" max="365" value="30" placeholder="e.g. 30"
+                oninput="this._userEdited=true">
+              <span class="pgs-hint">Your deadline (days from today)</span>
+            </div>
+            <div class="pgs-field">
+              <label for="plannerHours">Hours per Day</label>
+              <input type="number" id="plannerHours" min="0.5" max="16" step="0.5" value="2" placeholder="e.g. 2"
+                oninput="this._userEdited=true">
+              <span class="pgs-hint">How many hours can you dedicate daily?</span>
+            </div>
+            <button class="pgs-save-btn" id="plannerSaveBtn" onclick="savePlannerGoal()">Save Goal & Generate
+              Plan</button>
+            <button class="pgs-save-btn"
+              style="background:linear-gradient(135deg,#ff4466,#ff6b8a);box-shadow:0 4px 16px rgba(255,68,102,0.2);margin-top:8px;"
+              onclick="resetPlannerGoal()">Reset Plan</button>
+          </div>
+          <div class="pgs-summary" id="pgsSummary"></div>
+        </div>
+
+        <!-- Today's Plan -->
+        <div class="planner-today" id="plannerToday">
+          <div class="pt-header">
+            <h3>📋 Today's Questions</h3>
+            <div class="pt-meta" id="ptMeta"></div>
+          </div>
+          <div class="pt-list" id="ptList"></div>
+        </div>
+
+        <!-- Progress Timeline -->
+        <div class="planner-progress" id="plannerProgress">
+          <h3>📊 Progress & Pace</h3>
+          <div class="pp-stats" id="ppStats"></div>
+          <div class="pp-bar-container">
+            <div class="pp-bar">
+              <div class="pp-bar-fill" id="ppBarFill" style="width:0%"></div>
+              <div class="pp-bar-expected" id="ppBarExpected" style="left:0%"></div>
+            </div>
+            <div class="pp-bar-labels">
+              <span>0</span>
+              <span id="ppBarTotal">0</span>
+            </div>
+          </div>
+          <div class="pp-pace" id="ppPace"></div>
+        </div>
+
+        <!-- Priority Queue -->
+        <div class="planner-queue" id="plannerQueue">
+          <div class="pq-header">
+            <h3>🔥 Priority Queue</h3>
+            <p>All upcoming questions ranked by priority</p>
+          </div>
+          <div class="pq-list" id="pqList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: DEV PLANNER                           -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-devplanner">
+      <div class="devplanner-container" id="devPlannerContainer">
+        <div class="subjects-hero reveal">
+          <h2>Dev & AI Planner</h2>
+          <p>Track your progress through Web Development and AI masterclasses</p>
+        </div>
+        <div class="subject-tabs" id="devSubjectTabs"></div>
+        <div class="roadmap-container" id="devRoadmapContainer"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: STREAK                                -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-streak">
+      <div class="streak-container">
+        <div class="streak-hero">
+          <span class="big-count" id="bigStreakCount">0</span>
+          <span class="big-label">Day Streak</span>
+        </div>
+
+        <div class="daily-goal-section">
+          <h3>Daily Goal</h3>
+          <div class="goal-row">
+            <div class="goal-bar">
+              <div class="goal-fill" id="goalFill" style="width:0%"></div>
+            </div>
+            <div class="goal-text" id="goalText">0 / 3</div>
+          </div>
+          <div class="goal-setting">
+            <label>Problems per day:</label>
+            <input type="number" class="goal-input" id="goalInput" min="1" max="50" value="3">
+          </div>
+        </div>
+
+        <div class="streak-stats-row">
+          <div class="streak-stat">
+            <div class="ss-num" id="currentStreak">0</div>
+            <div class="ss-label">Current Streak</div>
+          </div>
+          <div class="streak-stat">
+            <div class="ss-num" id="longestStreak">0</div>
+            <div class="ss-label">Longest Streak</div>
+          </div>
+          <div class="streak-stat">
+            <div class="ss-num" id="totalSolvedStat">0</div>
+            <div class="ss-label">Total Solved</div>
+          </div>
+          <div class="streak-stat">
+            <div class="ss-num" id="activeDays">0</div>
+            <div class="ss-label">Active Days</div>
+          </div>
+        </div>
+
+        <div class="calendar-section">
+          <h3>Activity — Last 91 Days</h3>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <div class="milestones-section">
+          <h3>Milestones</h3>
+          <div class="milestones-grid" id="milestonesGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TAB: CP HUB                                -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-cp">
+      <div class="tracker-header cp-tracker-wrap">
+
+        <!-- ── Header row ── -->
+        <div class="cd-header" style="margin-bottom: 24px;">
+          <div>
+            <h3>CP Tracker</h3>
+            <div style="font-size:13px; color:var(--muted); margin-top:4px;">Codeforces grind from Newbie to Candidate Master</div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="https://www.tle-eliminators.com/cp-sheet" target="_blank" class="cd-back">TLE-31</a>
+            <a href="https://c2-ladders-juol.onrender.com" target="_blank" class="cd-back">C2 Ladders</a>
+            <a href="https://takeuforward.org/interview-experience/strivers-cp-sheet" target="_blank" class="cd-back">Striver's</a>
+          </div>
+        </div>
+
+        <!-- ── Overall progress bar ── -->
+        <div class="cp-overall-progress" id="cpOverallProgress"></div>
+
+        <!-- ── Rating band tabs ── -->
+        <div class="cp-band-tabs" id="cpBandTabs"></div>
+
+        <!-- ── Problem list ── -->
+        <div id="cpProblemList"></div>
+
+      </div>
+    </div>
+
+  </div>
+  <!-- END of app-dashboard -->
+
+  <!-- ═══ CODE MODAL ═══ -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="modalTitle"></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="modalSection"></div>
+        </div>
+        <div class="modal-meta">
+          <span class="diff-badge" id="modalDiff"></span>
+          <button class="modal-close" onclick="closeModalDirect()">✕</button>
+        </div>
+      </div>
+      <div class="modal-links" id="modalLinks"></div>
+      <div class="code-wrapper">
+        <pre id="modalCode"></pre>
       </div>
     </div>
   </div>
 
-  <div class="controls">
-    <input class="search-box" type="text" id="searchInput" placeholder="Search problems...">
-    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
-    <button class="filter-btn" data-filter="unsolved" onclick="setFilter('unsolved',this)">Unsolved</button>
-    <button class="filter-btn" data-filter="solved" onclick="setFilter('solved',this)">Solved</button>
-    <button class="filter-btn diff-easy" data-filter="easy" onclick="setFilter('easy',this)">Easy</button>
-    <button class="filter-btn diff-medium" data-filter="medium" onclick="setFilter('medium',this)">Medium</button>
-    <button class="filter-btn diff-hard" data-filter="hard" onclick="setFilter('hard',this)">Hard</button>
-    <span style="width:1px;height:20px;background:var(--border);margin:0 4px"></span>
-    <button class="filter-btn tag-filter" onclick="setTagFilter('revisit',this)">Revisit</button>
-    <button class="filter-btn tag-filter" onclick="setTagFilter('tricky',this)">Tricky</button>
-    <button class="filter-btn tag-filter" onclick="setTagFilter('key',this)">Key</button>
-    <button class="filter-btn tag-filter" onclick="setTagFilter('important',this)">Important</button>
-    <button class="filter-btn reset" onclick="resetAll()">Reset</button>
   </div>
 
-  <div class="main">
-    <div class="sidebar" id="sidebar"></div>
-    <div class="content" id="content"></div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: COMPANY QUESTIONS                     -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-companies">
-  <div class="companies-container">
-    <div class="companies-hero reveal">
-      <h2>Company Questions</h2>
-      <p>LeetCode problems frequently asked at top tech companies</p>
-    </div>
-    <div class="company-group-tabs" id="companyGroupTabs"></div>
-    <div class="company-search-row">
-      <input class="search-box" type="text" id="companySearchInput" placeholder="Search companies...">
-    </div>
-    <div class="company-cards" id="companyCards"></div>
-    <div class="company-detail" id="companyDetail"></div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: CONCEPT REVISION                      -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-revision">
-  <div class="revision-container">
-    <div class="revision-hero reveal">
-      <h2>Concept Revision</h2>
-      <p>Master the fundamental patterns behind every DSA problem. Click a pattern to explore in detail.</p>
-    </div>
-    <div class="topic-selector" id="topicSelector"></div>
-    <div class="patterns-grid" id="patternsGrid"></div>
-    <div class="pattern-detail" id="patternDetail"></div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: CORE SUBJECTS                         -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-subjects">
-  <div class="subjects-container">
-    <div class="subjects-hero reveal">
-      <h2>Core Subjects</h2>
-      <p>Interactive roadmaps for comprehensive interview preparation</p>
-    </div>
-    <div class="subject-tabs" id="subjectTabs"></div>
-    <div class="roadmap-container" id="roadmapContainer"></div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: STUDY PLANNER                        -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-planner">
-  <div class="planner-container">
-    <div class="planner-hero reveal">
-      <h2>Study Planner</h2>
-      <p>Set your goals, track your pace, and get daily prioritized question recommendations</p>
-    </div>
-
-    <!-- Goal Setup -->
-    <div class="planner-goal-setup" id="plannerGoalSetup">
-      <div class="pgs-header">
-        <h3>🎯 Set Your Goal</h3>
-        <p>Configure your study plan and we'll recommend the best questions each day</p>
-      </div>
-      <div class="pgs-form">
-        <div class="pgs-field">
-          <label for="plannerTotalQ">Total Questions</label>
-          <input type="number" id="plannerTotalQ" min="1" max="500" value="100" placeholder="e.g. 100" oninput="this._userEdited=true">
-          <span class="pgs-hint">How many questions do you want to complete?</span>
-        </div>
-        <div class="pgs-field">
-          <label for="plannerDays">Number of Days</label>
-          <input type="number" id="plannerDays" min="1" max="365" value="30" placeholder="e.g. 30" oninput="this._userEdited=true">
-          <span class="pgs-hint">Your deadline (days from today)</span>
-        </div>
-        <div class="pgs-field">
-          <label for="plannerHours">Hours per Day</label>
-          <input type="number" id="plannerHours" min="0.5" max="16" step="0.5" value="2" placeholder="e.g. 2" oninput="this._userEdited=true">
-          <span class="pgs-hint">How many hours can you dedicate daily?</span>
-        </div>
-        <button class="pgs-save-btn" id="plannerSaveBtn" onclick="savePlannerGoal()">Save Goal & Generate Plan</button>
-        <button class="pgs-save-btn" style="background:linear-gradient(135deg,#ff4466,#ff6b8a);box-shadow:0 4px 16px rgba(255,68,102,0.2);margin-top:8px;" onclick="resetPlannerGoal()">Reset Plan</button>
-      </div>
-      <div class="pgs-summary" id="pgsSummary"></div>
-    </div>
-
-    <!-- Today's Plan -->
-    <div class="planner-today" id="plannerToday">
-      <div class="pt-header">
-        <h3>📋 Today's Questions</h3>
-        <div class="pt-meta" id="ptMeta"></div>
-      </div>
-      <div class="pt-list" id="ptList"></div>
-    </div>
-
-    <!-- Progress Timeline -->
-    <div class="planner-progress" id="plannerProgress">
-      <h3>📊 Progress & Pace</h3>
-      <div class="pp-stats" id="ppStats"></div>
-      <div class="pp-bar-container">
-        <div class="pp-bar">
-          <div class="pp-bar-fill" id="ppBarFill" style="width:0%"></div>
-          <div class="pp-bar-expected" id="ppBarExpected" style="left:0%"></div>
-        </div>
-        <div class="pp-bar-labels">
-          <span>0</span>
-          <span id="ppBarTotal">0</span>
-        </div>
-      </div>
-      <div class="pp-pace" id="ppPace"></div>
-    </div>
-
-    <!-- Priority Queue -->
-    <div class="planner-queue" id="plannerQueue">
-      <div class="pq-header">
-        <h3>🔥 Priority Queue</h3>
-        <p>All upcoming questions ranked by priority</p>
-      </div>
-      <div class="pq-list" id="pqList"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: DEV PLANNER                           -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-devplanner">
-  <div class="devplanner-container" id="devPlannerContainer">
-    <div class="subjects-hero reveal">
-      <h2>Dev & AI Planner</h2>
-      <p>Track your progress through Web Development and AI masterclasses</p>
-    </div>
-    <div class="subject-tabs" id="devSubjectTabs"></div>
-    <div class="roadmap-container" id="devRoadmapContainer"></div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: STREAK                                -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-streak">
-  <div class="streak-container">
-    <div class="streak-hero">
-      <span class="big-count" id="bigStreakCount">0</span>
-      <span class="big-label">Day Streak</span>
-    </div>
-
-    <div class="daily-goal-section">
-      <h3>Daily Goal</h3>
-      <div class="goal-row">
-        <div class="goal-bar"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
-        <div class="goal-text" id="goalText">0 / 3</div>
-      </div>
-      <div class="goal-setting">
-        <label>Problems per day:</label>
-        <input type="number" class="goal-input" id="goalInput" min="1" max="50" value="3">
-      </div>
-    </div>
-
-    <div class="streak-stats-row">
-      <div class="streak-stat"><div class="ss-num" id="currentStreak">0</div><div class="ss-label">Current Streak</div></div>
-      <div class="streak-stat"><div class="ss-num" id="longestStreak">0</div><div class="ss-label">Longest Streak</div></div>
-      <div class="streak-stat"><div class="ss-num" id="totalSolvedStat">0</div><div class="ss-label">Total Solved</div></div>
-      <div class="streak-stat"><div class="ss-num" id="activeDays">0</div><div class="ss-label">Active Days</div></div>
-    </div>
-
-    <div class="calendar-section">
-      <h3>Activity — Last 91 Days</h3>
-      <div class="cal-grid" id="calGrid"></div>
-    </div>
-
-    <div class="milestones-section">
-      <h3>Milestones</h3>
-      <div class="milestones-grid" id="milestonesGrid"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!-- TAB: CP HUB                                -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="tab-content" id="tab-cp">
-  <div class="tracker-header" style="margin-bottom: 32px;">
-    <div>
-      <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: var(--text);">Competitive Programming Hub</h2>
-      <p style="color: var(--muted); margin-top: 4px;">Codeforces tips, roadmaps, and ladders to level up your CP game.</p>
-    </div>
-  </div>
-
-  <div class="cp-tips-grid">
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 1</div>
-        <h4>Solve Problems at Your Level</h4>
-        <p>Stick to problems near your rating (±200) and aim for 10/day.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 2</div>
-        <h4>Avoid Advanced Topics</h4>
-        <p>Don't waste time on complex data structures too early.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 3</div>
-        <h4>Focus on DP</h4>
-        <p>Learn and practice dynamic programming—it's key to leveling up.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 4</div>
-        <h4>Use Free Topic Videos</h4>
-        <p>Watch Shayan's topic streams to learn key concepts.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 5</div>
-        <h4>Use Editorials Smartly</h4>
-        <p>Think first, then use hints/editorials when stuck.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 6</div>
-        <h4>Learn by Solving</h4>
-        <p>Don't pre-study—solve problems and learn from others' code.</p>
-    </div>
-    <div class="cp-tip-card">
-        <div class="cp-tip-num">Tip 7</div>
-        <h4>Join Contests Regularly</h4>
-        <p>Never skip contests, and always upsolve problems after.</p>
-    </div>
-  </div>
-
-  <h3 style="margin-top: 48px; margin-bottom: 24px; font-size: 20px; font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.5px;">Essential Resources</h3>
-  <div class="rs-grid">
-    <a href="https://c2-ladders-juol.onrender.com" target="_blank" class="rs-card">
-        <span class="rs-icon">📈</span>
-        <div class="rs-content">
-            <h4>C2 Ladders</h4>
-            <p>Targeted problem sets by rating</p>
-        </div>
-    </a>
-    <a href="https://takeuforward.org/interview-experience/strivers-cp-sheet" target="_blank" class="rs-card">
-        <span class="rs-icon">🔥</span>
-        <div class="rs-content">
-            <h4>Striver's CP Sheet</h4>
-            <p>Comprehensive competitive programming sheet</p>
-        </div>
-    </a>
-    <a href="https://docs.google.com/spreadsheets/d/1KWa_8CAaHg96j1FolJMwZ2t0lFtZ9HTtPY55rETeDw4/edit?gid=0#gid=0" target="_blank" class="rs-card">
-        <span class="rs-icon">📊</span>
-        <div class="rs-content">
-            <h4>Practice Spreadsheet</h4>
-            <p>Track your CP progress accurately</p>
-        </div>
-    </a>
-    <a href="https://repovive.com/roadmaps" target="_blank" class="rs-card">
-        <span class="rs-icon">🗺️</span>
-        <div class="rs-content">
-            <h4>RepoVive Roadmaps</h4>
-            <p>Structured roadmaps for developers</p>
-        </div>
-    </a>
-  </div>
-</div>
-
-<!-- ═══ CODE MODAL ═══ -->
-<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-  <div class="modal">
-    <div class="modal-header">
-      <div>
-        <div class="modal-title" id="modalTitle"></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="modalSection"></div>
-      </div>
-      <div class="modal-meta">
-        <span class="diff-badge" id="modalDiff"></span>
-        <button class="modal-close" onclick="closeModalDirect()">✕</button>
-      </div>
-    </div>
-    <div class="modal-links" id="modalLinks"></div>
-    <div class="code-wrapper"><pre id="modalCode"></pre></div>
-  </div>
-</div>
-
-</div>
-
-<!-- ═══ SCRIPTS ═══ -->
-<script src="companies.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+  <!-- ═══ SCRIPTS ═══ -->
+  <script src="companies.js"></script>
+  <script src="data.js"></script>
+  <script src="cp_data.js"></script>
+  <script src="app.js"></script>
 
 </body>
+
 </html>

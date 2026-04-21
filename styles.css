@@ -3124,9 +3124,8 @@ pre {
   flex-shrink: 0;
 }
 
-/* ═══════════════════════════════════════════════
-   LANDING PAGE (CareerPilot Aesthetic)
-   ═══════════════════════════════════════════════ */
+/* 
+//landing page */
 .landing-page {
   min-height: 100vh;
   width: 100%;
@@ -3487,12 +3486,106 @@ pre {
     padding: 10px 0;
     flex-wrap: wrap;
   }
-/* ═══ CP HUB STYLES ═══ */
+
+}
+
+
+/* Top header section */
+/* ═══ CP TRACKER STYLES ═══ */
+
+  .cp-tracker-wrap {
+    margin-bottom: 24px;
+    margin-top: 8px;
+  }
+
+  .cp-tracker-wrap .cd-header h3 {
+    background: linear-gradient(135deg, var(--text), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .cp-overall-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+
+  .cp-band-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .cp-band-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font);
+    font-weight: 500;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  
+  .cp-band-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(14, 165, 233, 0.05);
+  }
+  
+  .cp-band-btn.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(14, 165, 233, 0.1);
+  }
+  
+  .cp-band-btn .cb-label {
+    font-weight: 500;
+  }
+  
+  .cp-band-btn .cb-prog {
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: 0.6;
+    background: var(--glass);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .cp-cf-badge {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    background: transparent;
+    transition: all 0.2s;
+  }
+  
+  .cp-cf-badge:hover {
+    background: rgba(14,165,233,0.1);
+  }
+
+/* ═══ CP HUB STYLES (legacy kept for tips grid etc) ═══ */
+
 .cp-tips-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
 }
+
 .cp-tip-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -3502,22 +3595,29 @@ pre {
   overflow: hidden;
   transition: all 0.3s;
 }
+
 .cp-tip-card:hover {
   border-color: rgba(14, 165, 233, 0.4);
   transform: translateY(-4px);
-  box-shadow: 0 12px 30px rgba(0,0,0,0.2), 0 0 20px rgba(14, 165, 233, 0.05);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 0 20px rgba(14, 165, 233, 0.05);
 }
+
 .cp-tip-card::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0; height: 3px;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
   background: linear-gradient(90deg, #3b82f6, #8b5cf6);
   opacity: 0;
   transition: opacity 0.3s;
 }
+
 .cp-tip-card:hover::before {
   opacity: 1;
 }
+
 .cp-tip-num {
   font-family: var(--mono);
   font-size: 12px;
@@ -3527,6 +3627,7 @@ pre {
   letter-spacing: 1px;
   margin-bottom: 8px;
 }
+
 .cp-tip-card h4 {
   font-family: var(--font-heading);
   font-size: 18px;
@@ -3534,6 +3635,7 @@ pre {
   margin-bottom: 12px;
   line-height: 1.3;
 }
+
 .cp-tip-card p {
   color: var(--muted);
   font-size: 14px;
@@ -3545,6 +3647,7 @@ pre {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 20px;
 }
+
 .rs-card {
   display: flex;
   align-items: center;
@@ -3556,22 +3659,101 @@ pre {
   text-decoration: none;
   transition: all 0.25s;
 }
+
 .rs-card:hover {
   border-color: rgba(14, 165, 233, 0.4);
   background: rgba(14, 165, 233, 0.03);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1), 0 0 10px rgba(14, 165, 233, 0.05);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 0 10px rgba(14, 165, 233, 0.05);
 }
+
 .rs-icon {
   font-size: 28px;
 }
+
 .rs-content h4 {
   font-family: var(--font-heading);
   font-size: 16px;
   color: var(--text);
   margin-bottom: 4px;
 }
+
 .rs-content p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* CP Roadmap styling */
+.cp-roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cp-phase {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.cp-phase h4 {
+  color: #3b82f6;
+  font-size: 18px;
+  font-family: var(--font-heading);
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.cp-milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cp-milestone {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all 0.3s;
+}
+
+.cp-milestone:hover {
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.cp-milestone.done {
+  border-color: var(--success);
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.cp-milestone .check-btn {
+  margin: 0;
+}
+
+.cp-milestone.done .check-btn {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.cp-milestone.done .check-btn::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cp-m-content h5 {
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.cp-m-content p {
   font-size: 13px;
   color: var(--muted);
   margin: 0;
