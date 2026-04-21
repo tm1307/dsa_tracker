@@ -2,12 +2,12 @@
 
 const CP_PROBLEMS = {
   "800": [
-    { id: 'cp800_1', t: 'Lucky?', l: 'https://codeforces.com/contest/1903/problem/A' },
-    { id: 'cp800_2', t: 'Jellyfish and Undertale', l: 'https://codeforces.com/problemset/problem/1901/A' },
-    { id: 'cp800_3', t: 'Morning Jogging', l: 'https://codeforces.com/problemset/problem/1900/A' },
-    { id: 'cp800_4', t: 'Duality of Numbers', l: 'https://codeforces.com/problemset/problem/1899/A' },
-    { id: 'cp800_5', t: 'All Pairs Permutations', l: 'https://codeforces.com/problemset/problem/1896/A' },
-    { id: 'cp800_6', t: 'Earn or Spend', l: 'https://codeforces.com/problemset/problem/1890/A' },
+    { id: 'cp800_1', t: 'Halloumi boxes', l: 'https://codeforces.com/contest/1903/problem/A' },
+    { id: 'cp800_2', t: 'The Line Trip', l: 'https://codeforces.com/problemset/problem/1901/A' },
+    { id: 'cp800_3', t: 'Cover in Water', l: 'https://codeforces.com/problemset/problem/1900/A' },
+    { id: 'cp800_4', t: 'Game with Integers', l: 'https://codeforces.com/problemset/problem/1899/A' },
+    { id: 'cp800_5', t: 'Jagged Swaps', l: 'https://codeforces.com/problemset/problem/1896/A' },
+    { id: 'cp800_6', t: 'Doremy Paint 3', l: 'https://codeforces.com/problemset/problem/1890/A' },
     { id: 'cp800_7', t: 'Buttons', l: 'https://codeforces.com/problemset/problem/1858/A' },
     { id: 'cp800_8', t: 'Array Coloring', l: 'https://codeforces.com/problemset/problem/1857/A' },
     { id: 'cp800_9', t: 'Desorting', l: 'https://codeforces.com/contest/1853/problem/A' },
@@ -26,8 +26,8 @@ const CP_PROBLEMS = {
     { id: 'cp800_22', t: 'Everybody Likes Good Arrays', l: 'https://codeforces.com/problemset/problem/1777/A' },
     { id: 'cp800_23', t: 'Extremely Round', l: 'https://codeforces.com/problemset/problem/1776/A' },
     { id: 'cp800_24', t: 'Two Permutations', l: 'https://codeforces.com/problemset/problem/1761/A' },
-    { id: 'cp800_25', t: 'Dreamoon Likes Coloring', l: 'https://codeforces.com/problemset/problem/476/C' },
-    { id: 'cp800_26', t: 'Hulk', l: 'https://codeforces.com/problemset/problem/standup/problem/A' },
+    { id: 'cp800_25', t: 'Dreamoon and Sums', l: 'https://codeforces.com/problemset/problem/476/C' },
+    { id: 'cp800_26', t: 'Hulk', l: 'https://codeforces.com/problemset/problem/705/A' },
     { id: 'cp800_27', t: 'Watermelon', l: 'https://codeforces.com/problemset/problem/4/A' },
     { id: 'cp800_28', t: 'Way Too Long Words', l: 'https://codeforces.com/problemset/problem/71/A' },
     { id: 'cp800_29', t: 'Beautiful Matrix', l: 'https://codeforces.com/problemset/problem/1264/B' },
@@ -201,7 +201,7 @@ const CP_PROBLEMS = {
   ],
   "1400": [
     { id: 'cp1400_1', t: 'Andrey and Escape from Varvaryland', l: 'https://codeforces.com/problemset/problem/1922/D' },
-    { id: 'cp1400_2', t: 'Equal XOR', l: 'https://codeforces.com/problemset/problem/1917/C' },
+    { id: 'cp1400_2', t: 'Watering an Array', l: 'https://codeforces.com/problemset/problem/1917/C' },
     { id: 'cp1400_3', t: 'Koxia and Number', l: 'https://codeforces.com/problemset/problem/1698/C' },
     { id: 'cp1400_4', t: 'Nastya and Semimagic Square', l: 'https://codeforces.com/problemset/problem/1896/C' },
     { id: 'cp1400_5', t: 'Sorting with Twos', l: 'https://codeforces.com/problemset/problem/1891/E' },
