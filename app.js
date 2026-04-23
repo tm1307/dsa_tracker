@@ -204,11 +204,15 @@ const DEV_SUBJECTS = [
     id: 'webd', icon: '🌐', name: 'Web Development Bootcamp', nodes: [
       { title: 'HTML & CSS Foundations', desc: 'Semantic HTML5 tags, CSS3 selectors, Box Model, Typography.', topics: ['HTML5', 'CSS3', 'Attributes', 'Forms', 'Box Model'], questions: ['What are semantic tags?', 'Explain the CSS Box Model.', 'How do block and inline elements differ?', 'What is specificity?', 'How to create a multi-page site?'] },
       { title: 'Modern Layouts & Frameworks', desc: 'Flexbox, CSS Grid, Responsive Design, and Bootstrap.', topics: ['Flexbox', 'CSS Grid', 'Media Queries', 'Mobile-First', 'Bootstrap'], questions: ['Flexbox vs Grid?', 'How do media queries work?', 'What is mobile-first design?', 'How to use a CSS framework?', 'Explain the 12-column grid system.'] },
-      { title: 'JavaScript Core language', desc: 'Variables, Control Flow, Functions, Arrays, Objects, and DOM.', topics: ['Variables', 'Functions', 'Arrays', 'Objects', 'DOM Manipulation'], questions: ['let vs var vs const?', 'How do arrays and objects differ?', 'Explain DOM manipulation.', 'What are event listeners?', 'How to handle form submission?'] },
+      { title: 'JavaScript Core Language', desc: 'Variables, Control Flow, Functions, Arrays, Objects, and DOM.', topics: ['Variables', 'Functions', 'Arrays', 'Objects', 'DOM Manipulation'], questions: ['let vs var vs const?', 'How do arrays and objects differ?', 'Explain DOM manipulation.', 'What are event listeners?', 'How to handle form submission?'] },
       { title: 'Advanced JavaScript', desc: 'Async JS, Promises, APIs, fetch, and ES6+ features.', topics: ['Async/Await', 'Promises', 'AJAX/Fetch', 'APIs', 'ES6+'], questions: ['What is a Promise?', 'How does async/await work?', 'Explain the event loop.', 'What is JSON?', 'How to make an API request?'] },
       { title: 'Backend with NodeJS & Express', desc: 'Servers, HTTP request/response, routing, and middleware.', topics: ['NodeJS', 'NPM', 'Express', 'Routing', 'Middleware'], questions: ['What is NodeJS?', 'How does HTTP work?', 'What is middleware in Express?', 'RESTful routing?', 'Templates with EJS?'] },
       { title: 'Databases & MongoDB', desc: 'NoSQL databases, Mongoose ODM, CRUD operations.', topics: ['MongoDB', 'Mongoose ODM', 'NoSQL', 'Schemas', 'CRUD'], questions: ['SQL vs NoSQL?', 'What is an ODM (Mongoose)?', 'How to perform a find query?', 'Updating documents in MongoDB?', 'Data associations?'] },
-      { title: 'Authentication & Deployment', desc: 'Sessions, Cookies, User Auth (Passport), and deploying apps.', topics: ['Cookies', 'Sessions', 'Bcrypt', 'Auth', 'Deployment'], questions: ['What is a cookie vs session?', 'How does password hashing work?', 'What is Passport.js?', 'Securing routes?', 'Deploying to Render or Heroku?'] }
+      { title: 'Authentication & Deployment', desc: 'Sessions, Cookies, User Auth (Passport), and deploying apps.', topics: ['Cookies', 'Sessions', 'Bcrypt', 'Auth', 'Deployment'], questions: ['What is a cookie vs session?', 'How does password hashing work?', 'What is Passport.js?', 'Securing routes?', 'Deploying to Render or Heroku?'] },
+      { title: 'React & Modern Frontend', desc: 'Component-based UI, hooks, state management, React Router.', topics: ['JSX', 'useState', 'useEffect', 'Props', 'React Router'], questions: ['What is the Virtual DOM?', 'useState vs useReducer?', 'When to use useEffect?', 'What is prop drilling?', 'How does React Router work?'] },
+      { title: 'SQL & PostgreSQL', desc: 'Relational databases, joins, indexes, transactions with PostgreSQL.', topics: ['SELECT', 'JOIN', 'Indexes', 'Transactions', 'PostgreSQL'], questions: ['INNER vs LEFT JOIN?', 'What is an index?', 'ACID properties?', 'How to prevent SQL injection?', 'ORM vs raw SQL?'] },
+      { title: 'TypeScript & Testing', desc: 'Type safety, interfaces, generics, Jest unit testing.', topics: ['Types', 'Interfaces', 'Generics', 'Jest', 'Test-Driven Dev'], questions: ['Why use TypeScript?', 'Interface vs Type?', 'What are generics?', 'Unit vs integration tests?', 'How to mock functions in Jest?'] },
+      { title: 'System Design & Professional Projects', desc: 'REST vs GraphQL, caching, CI/CD, scalable architecture.', topics: ['REST', 'GraphQL', 'Redis', 'CI/CD', 'Docker'], questions: ['REST vs GraphQL?', 'What is caching and why?', 'What is CI/CD?', 'Monolith vs microservices?', 'How to scale a web app?'], projects: ['Full-stack e-commerce with Stripe payments', 'Real-time chat app with WebSockets', 'SaaS dashboard with OAuth login', 'URL shortener with analytics', 'Portfolio site with CMS backend'] }
     ]
   },
   {
@@ -219,7 +223,24 @@ const DEV_SUBJECTS = [
       { title: 'Prompt Engineering', desc: 'Zero-shot, Few-shot, Chain-of-thought, Persona-based prompting.', topics: ['Zero-shot', 'Few-shot', 'CoT', 'Persona', 'System Prompts'], questions: ['What is Chain-of-Thought?', 'Few-shot vs Zero-shot?', 'Role of a system prompt?', 'Formatting outputs (JSON)?', 'Mitigating hallucinations?'] },
       { title: 'RAG (Retrieval-Augmented Generation)', desc: 'Vector databases, indexing, and LangChain integration.', topics: ['RAG', 'Vector DBs', 'Pinecone/Chroma', 'LangChain', 'Retrieval'], questions: ['What is RAG?', 'Why use a Vector DB?', 'How does LangChain orchestrate?', 'Chunking strategies?', 'Similarity search?'] },
       { title: 'Agentic AI & LangGraph', desc: 'Creating stateful AI agents, nodes, edges, checkpointing.', topics: ['Agents', 'LangGraph', 'Stateful AI', 'Tools', 'ReAct Pattern'], questions: ['What makes an AI "agentic"?', 'How does LangGraph track state?', 'Nodes vs Edges?', 'What is the ReAct pattern?', 'Giving tools to LLMs?'] },
-      { title: 'Deployment & Advanced Systems', desc: 'Docker, APIs (FastAPI), Model Context Protocol (MCP).', topics: ['Docker', 'FastAPI', 'MCP Server', 'Pydantic', 'Cloud Deploy'], questions: ['Why containerize with Docker?', 'How to create an API with FastAPI?', 'What is MCP?', 'Validating data with Pydantic?', 'Scaling AI backends?'] }
+      { title: 'Deployment & Advanced Systems', desc: 'Docker, APIs (FastAPI), Model Context Protocol (MCP).', topics: ['Docker', 'FastAPI', 'MCP Server', 'Pydantic', 'Cloud Deploy'], questions: ['Why containerize with Docker?', 'How to create an API with FastAPI?', 'What is MCP?', 'Validating data with Pydantic?', 'Scaling AI backends?'] },
+      { title: 'Fine-Tuning & Advanced LLMs', desc: 'LoRA, QLoRA, instruction tuning, RLHF, and open-source models.', topics: ['LoRA', 'QLoRA', 'RLHF', 'Hugging Face', 'PEFT'], questions: ['What is fine-tuning?', 'LoRA vs full fine-tuning?', 'What is RLHF?', 'How to use Hugging Face?', 'When NOT to fine-tune?'] },
+      { title: 'Evaluation & Safety', desc: 'LLM benchmarks, hallucination detection, guardrails, red-teaming.', topics: ['Benchmarks', 'RAGAS', 'Guardrails', 'Red-Teaming', 'Bias'], questions: ['How to evaluate RAG quality?', 'What is RAGAS?', 'What are AI guardrails?', 'How to detect hallucinations?', 'What is AI red-teaming?'] },
+      { title: 'Professional AI Projects', desc: 'End-to-end GenAI systems for portfolio and production.', topics: ['System Design', 'Production', 'Monitoring', 'Cost Optimization', 'Portfolio'], questions: ['How to reduce LLM API costs?', 'How to monitor AI apps in production?', 'When to use GPT-4 vs smaller models?', 'How to structure an AI project?', 'Open-source vs proprietary models?'], projects: ['AI coding assistant with codebase RAG', 'Multi-agent research paper summarizer', 'Voice-to-action AI with function calling', 'Customer support bot with human handoff', 'Personalized AI tutor with memory'] }
+    ]
+  },
+  {
+    id: 'ml', icon: '🧠', name: 'ML to MLOps Professional', nodes: [
+      { title: 'Math & Statistics for ML', desc: 'Linear algebra, probability, calculus — the foundations behind every ML algorithm.', topics: ['Linear Algebra', 'Probability', 'Statistics', 'Calculus', 'Distributions'], questions: ['What is a matrix multiplication?', 'Explain Bayes theorem.', 'What is gradient descent?', 'Mean vs Median vs Mode?', 'What is a probability distribution?'] },
+      { title: 'Python for Data Science', desc: 'NumPy, Pandas, Matplotlib — manipulate and visualize data.', topics: ['NumPy', 'Pandas', 'Matplotlib', 'Seaborn', 'EDA'], questions: ['NumPy array vs Python list?', 'How to handle missing values in Pandas?', 'What is EDA?', 'Explain groupby().', 'How to plot a confusion matrix?'] },
+      { title: 'Classical Machine Learning', desc: 'Supervised & unsupervised learning — regression, classification, clustering.', topics: ['Linear Regression', 'Logistic Regression', 'SVM', 'KMeans', 'Decision Trees'], questions: ['Bias-variance tradeoff?', 'Overfitting vs underfitting?', 'How does SVM work?', 'What is K-Means?', 'When to use Random Forest?'] },
+      { title: 'Advanced ML & Ensemble Methods', desc: 'Boosting, bagging, feature engineering, cross-validation, hyperparameter tuning.', topics: ['XGBoost', 'Random Forest', 'Cross-Validation', 'Feature Engineering', 'GridSearchCV'], questions: ['Gradient boosting vs AdaBoost?', 'What is k-fold cross-validation?', 'How to do feature selection?', 'What is regularization?', 'L1 vs L2 regularization?'] },
+      { title: 'Deep Learning Fundamentals', desc: 'Neural networks, backpropagation, CNNs, RNNs with PyTorch.', topics: ['Neural Networks', 'Backprop', 'CNN', 'RNN', 'PyTorch'], questions: ['How does backpropagation work?', 'What is a convolution?', 'RNN vs LSTM?', 'What is dropout?', 'Batch normalization?'] },
+      { title: 'Computer Vision & NLP', desc: 'Image classification, object detection, text classification, transformers.', topics: ['ResNet', 'YOLO', 'BERT', 'Transformers', 'Transfer Learning'], questions: ['What is transfer learning?', 'How does BERT work?', 'Object detection vs classification?', 'What is attention in transformers?', 'Fine-tune a pre-trained model?'] },
+      { title: 'MLOps Foundations', desc: 'Experiment tracking, model versioning, data pipelines with MLflow & DVC.', topics: ['MLflow', 'DVC', 'Experiment Tracking', 'Model Registry', 'Data Versioning'], questions: ['What is MLflow?', 'Why version data with DVC?', 'What is a model registry?', 'How to log experiments?', 'Reproducibility in ML?'] },
+      { title: 'Model Deployment & Serving', desc: 'FastAPI, Docker, Kubernetes, cloud platforms — ship ML models to production.', topics: ['FastAPI', 'Docker', 'Kubernetes', 'AWS SageMaker', 'Model Serving'], questions: ['REST API for ML models?', 'Docker vs VM for ML?', 'What is Kubernetes?', 'Batch vs real-time inference?', 'How to handle model versioning in prod?'] },
+      { title: 'Monitoring & Retraining Pipelines', desc: 'Data drift, model decay, automated retraining, CI/CD for ML.', topics: ['Data Drift', 'Model Monitoring', 'Evidently AI', 'Automated Retraining', 'CI/CD ML'], questions: ['What is data drift?', 'How to detect model degradation?', 'What is Evidently AI?', 'How to trigger retraining?', 'CI/CD for ML pipelines?'] },
+      { title: 'Professional MLOps Projects', desc: 'End-to-end ML systems from training to production monitoring.', topics: ['End-to-End ML', 'Feature Store', 'A/B Testing', 'Shadow Deployment', 'Portfolio'], questions: ['What is a feature store?', 'A/B testing for ML models?', 'What is shadow deployment?', 'How to do canary releases?', 'ML system design interview?'], projects: ['End-to-end churn prediction pipeline with retraining', 'Real-time fraud detection with drift monitoring', 'Image classifier served via FastAPI + Docker', 'NLP sentiment API with MLflow tracking', 'Recommendation system with feature store'] }
     ]
   }
 ];
@@ -637,7 +658,7 @@ function renderRevisionTab() {
     patterns = (PATTERNS[currentRevisionTopic] || []).map(p => ({ ...p, topic: currentRevisionTopic }));
   }
   grid.innerHTML = patterns.map(p =>
-    `<div class="pattern-card" onclick="openPatternDetail('${p.topic}','${p.name}')">
+    `<div class="pattern-card" data-topic="${p.topic}" data-name="${p.name.replace(/"/g,'&quot;')}" onclick="openPatternDetailFromEl(this)">
       <div class="p-icon">${p.icon}</div><div class="p-name">${p.name}</div>
       <div class="p-desc">${p.desc}</div>
       <div class="p-tags"><span class="p-tag ${p.difficulty === 'Easy' ? 'easy' : p.difficulty === 'Medium' ? 'med' : 'hard'}">${p.difficulty}</span>
@@ -647,6 +668,10 @@ function renderRevisionTab() {
 }
 
 function selectRevisionTopic(topic) { currentRevisionTopic = topic; revisionDetailOpen = false; renderRevisionTab(); }
+
+function openPatternDetailFromEl(el) {
+  openPatternDetail(el.dataset.topic, el.dataset.name);
+}
 
 function openPatternDetail(topic, name) {
   const pattern = PATTERNS[topic]?.find(p => p.name === name);
