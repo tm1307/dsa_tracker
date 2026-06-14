@@ -1001,6 +1001,34 @@ updateStreakBadge();
 let plannerData = JSON.parse(localStorage.getItem('cv_planner') || '{}');
 function savePlanner() { localStorage.setItem('cv_planner', JSON.stringify(plannerData)); }
 
+// ═══ COMPANY-EXCLUSIVE PROBLEMS (not in main sheet) ═══
+const _companyExclusiveProblems = (function () {
+  if (typeof COMPANY_PROBLEMS === 'undefined') return [];
+  // Build lookup of all sheet problem names + URLs
+  const sheetNames = new Set();
+  const sheetUrls = new Set();
+  PROBLEMS.forEach(p => {
+    sheetNames.add(p.name.toLowerCase().trim());
+    if (p.lc) sheetUrls.add(p.lc.toLowerCase().replace(/\/$/, ''));
+    if (p.gfg) sheetUrls.add(p.gfg.toLowerCase().replace(/\/$/, ''));
+  });
+  const uniq = new Map();
+  Object.entries(COMPANY_PROBLEMS).forEach(([company, probs]) => {
+    probs.forEach(p => {
+      const url = p.l.toLowerCase().replace(/\/$/, '');
+      const title = p.t.trim();
+      if (sheetUrls.has(url) || sheetNames.has(title.toLowerCase())) return;
+      if (!uniq.has(url)) {
+        uniq.set(url, { id: 'co_' + url.replace(/[^a-z0-9]/g, '_').slice(-40), name: title, difficulty: p.d, lc: p.l, gfg: '', section: 'Company Exclusive', subsection: p.d, companies: [company], interviewFreq: 1, _isCompanyExclusive: true });
+      } else {
+        const ex = uniq.get(url);
+        if (!ex.companies.includes(company)) { ex.companies.push(company); ex.interviewFreq++; }
+      }
+    });
+  });
+  return [...uniq.values()];
+})();
+
 
 
 const _interviewFreqMap = (function () {
@@ -1080,11 +1108,21 @@ function calculatePriority(problem) {
 
 function getPrioritizedQueue() {
   const unsolved = PROBLEMS.filter(p => !solved[p.id]);
-  return unsolved.map(p => ({
+  const sheetItems = unsolved.map(p => ({
     ...p,
     priorityScore: calculatePriority(p),
     interviewFreq: getInterviewFrequency(p.name)
-  })).sort((a, b) => b.priorityScore - a.priorityScore);
+  }));
+  // Include company-exclusive problems not yet solved
+  const coItems = _companyExclusiveProblems.filter(p => !solved[p.id]).map(p => {
+    let score = p.interviewFreq * 10; // frequency-based
+    if (p.difficulty === 'Easy') score += 15;
+    else if (p.difficulty === 'Medium') score += 20;
+    else score += 18;
+    score += 5; // bonus for being company-exclusive
+    return { ...p, priorityScore: score };
+  });
+  return [...sheetItems, ...coItems].sort((a, b) => b.priorityScore - a.priorityScore);
 }
 
 function getPriorityLabel(score) {
@@ -1222,8 +1260,11 @@ function renderTodaysPlan(hasGoal) {
     if (p.gfg) links += `<a href="${p.gfg}" target="_blank" class="link-btn link-gfg" onclick="event.stopPropagation()">GFG</a>`;
 
       const freqBadge = p.interviewFreq > 0 ? `<span class="pq-score" title="Asked by ${p.interviewFreq} companies">${p.interviewFreq}🏢</span>` : '';
-    return `<div class="pt-item ${isSolved ? 'done' : ''}" onclick="openModal(${p.id})">
-      <div class="check-btn" onclick="event.stopPropagation(); toggleSolved(${p.id}, this)"></div>
+    const isCoExcl = p._isCompanyExclusive;
+    const clickAction = isCoExcl ? `window.open('${p.lc}','_blank')` : `openModal(${p.id})`;
+    const solveAction = isCoExcl ? `event.stopPropagation(); toggleSolved('${p.id}', this)` : `event.stopPropagation(); toggleSolved(${p.id}, this)`;
+    return `<div class="pt-item ${isSolved ? 'done' : ''}${isCoExcl ? ' co-exclusive' : ''}" onclick="${clickAction}">
+      <div class="check-btn" onclick="${solveAction}"></div>
       <div class="pt-rank">${i + 1}</div>
       <span class="diff-badge diff-${p.difficulty}">${p.difficulty}</span>
       <span class="pt-name">${p.name}</span>
@@ -1299,7 +1340,9 @@ function renderPriorityQueue(hasGoal) {
   listEl.innerHTML = queue.map((p, i) => {
     const priority = getPriorityLabel(p.priorityScore);
     const freqLabel = p.interviewFreq > 0 ? `${p.interviewFreq}🏢` : '';
-    return `<div class="pq-item" onclick="openModal(${p.id})">
+    const isCoExcl = p._isCompanyExclusive;
+    const clickAction = isCoExcl ? `window.open('${p.lc}','_blank')` : `openModal(${p.id})`;
+    return `<div class="pq-item${isCoExcl ? ' co-exclusive' : ''}" onclick="${clickAction}">
       <span class="pq-rank">${i + 1}</span>
       <span class="diff-badge diff-${p.difficulty}">${p.difficulty}</span>
       <span class="pq-name">${p.name}</span>
