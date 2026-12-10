@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OS &amp; Linux — 16 Interactive Excalidraw Whiteboards</title>
+
+  <!-- Tailwind CSS for floating Excalidraw-style UI chrome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Rough.js 4.6.6 for authentic hand-drawn sketchy canvas graphics -->
+  <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+
+  <!-- Handwritten & Monospace Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fira+Code:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-canvas: #fdfbf7;
+      --ui-bg: rgba(253, 251, 247, 0.94);
+      --ui-border: #e2dfd5;
+      --ui-text: #1e293b;
+      --ui-muted: #64748b;
+      --ui-hover: #f3efe6;
+      --ui-active-bg: #dbeafe;
+      --ui-active-text: #1d4ed8;
+      --ui-active-border: #3b82f6;
+      --input-bg: rgba(255, 255, 255, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input[type="text"], select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ui-text);
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .excali-panel {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.10);
+      color: var(--ui-text);
+    }
+
+    .excali-btn {
+      font-family: 'Patrick Hand', sans-serif;
+      font-size: 15px;
+      color: var(--ui-text);
+      border-radius: 8px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .excali-btn:hover:not(:disabled) {
+      background: var(--ui-hover);
+    }
+
+    .excali-btn.active {
+      background: var(--ui-active-bg);
+      color: var(--ui-active-text);
+      font-weight: 600;
+    }
+
+    .excali-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .mod-card {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .mod-card:hover {
+      background: var(--ui-hover);
+    }
+
+    .mod-card.active {
+      background: var(--ui-active-bg);
+      border-color: var(--ui-active-border);
+      color: var(--ui-active-text);
+    }
+
+    .scheme-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+      border: 1.5px solid rgba(128, 128, 128, 0.5);
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-wrap.grabbing {
+      cursor: grabbing;
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 999px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 70;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Full-Viewport HTML5 Canvas -->
+  <div id="canvas-wrap" aria-label="Excalidraw OS & Linux Whiteboard">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <!-- Top Excalidraw Floating Toolbar -->
+  <header class="fixed top-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left: Sidebar Toggle + Prev/Next + Current Module Badge -->
+    <div class="excali-panel rounded-xl px-2 py-1.5 flex items-center gap-1.5 pointer-events-auto max-w-full">
+      <button id="sidebar-toggle" class="excali-btn px-2.5 py-1 text-base flex items-center gap-1" onclick="toggleSidebar()" title="Toggle Module Sidebar">
+        <span>☰</span>
+        <span class="hidden sm:inline">Modules</span>
+      </button>
+      <div class="w-px h-5 opacity-25 bg-current"></div>
+      <button id="prev-btn" class="excali-btn px-2 py-1 text-sm" onclick="navigateModule(-1)" title="Previous Module (Left Arrow)">←</button>
+      <button id="next-btn" class="excali-btn px-2 py-1 text-sm" onclick="navigateModule(1)" title="Next Module (Right Arrow)">→</button>
+      <div class="w-px h-5 opacity-25 bg-current"></div>
+      <div class="flex items-center gap-1.5 px-1 min-w-0">
+        <span id="top-mod-code" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md" style="background: var(--ui-active-bg); color: var(--ui-active-text);">OS-01</span>
+        <span id="top-mod-title" class="font-bold text-sm sm:text-base truncate max-w-[160px] md:max-w-[260px]" style="font-family: 'Caveat', cursive;">OS Foundations</span>
+        <span id="top-mod-time" class="hidden xl:inline text-xs font-mono opacity-70">00:03:43</span>
+      </div>
+    </div>
+
+    <!-- Center: 5 Switchable Colour Schemes -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto overflow-x-auto">
+      <button class="excali-btn active px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap" data-scheme="classic" onclick="setScheme('classic')" title="Classic Paper">
+        <span class="scheme-dot" style="background:#fdfbf7;"></span><span class="hidden lg:inline">Classic</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap" data-scheme="nordic" onclick="setScheme('nordic')" title="Nordic Slate">
+        <span class="scheme-dot" style="background:#38bdf8;"></span><span class="hidden lg:inline">Nordic</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap" data-scheme="matcha" onclick="setScheme('matcha')" title="Matcha Studio">
+        <span class="scheme-dot" style="background:#86efac;"></span><span class="hidden lg:inline">Matcha</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap" data-scheme="blueprint" onclick="setScheme('blueprint')" title="Midnight Blueprint">
+        <span class="scheme-dot" style="background:#0f172a; border-color:#38bdf8;"></span><span class="hidden lg:inline">Blueprint</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap" data-scheme="cyber" onclick="setScheme('cyber')" title="Cyber Chalkboard">
+        <span class="scheme-dot" style="background:#18181b; border-color:#a3e635;"></span><span class="hidden lg:inline">Cyber</span>
+      </button>
+    </div>
+
+    <!-- Right: Zoom + Fit + Export 2x PNG -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(0.85)" title="Zoom Out (-)">−</button>
+      <span id="zoom-label" class="px-1 text-xs sm:text-sm font-mono min-w-[44px] text-center">100%</span>
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(1.18)" title="Zoom In (+)">+</button>
+      <button class="excali-btn px-2 py-1 text-sm" onclick="fitToScreen()" title="Fit to Screen (0 or Double-Click)">Fit</button>
+      <div class="w-px h-5 opacity-25 bg-current mx-0.5"></div>
+      <button class="excali-btn px-2.5 py-1 text-sm flex items-center gap-1" onclick="exportPNG()" title="Export Current Whiteboard as 2x High-Res PNG">
+        <span>📸</span>
+        <span class="hidden md:inline">Export 2× PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Left Sidebar (290px) -->
+  <aside id="sidebar" class="excali-panel fixed top-20 bottom-4 left-3 w-[290px] max-w-[86vw] rounded-2xl z-40 flex flex-col overflow-hidden transition-transform duration-200 ease-out">
+    <div class="p-3 border-b space-y-2" style="border-color: var(--ui-border);">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-lg" style="font-family: 'Caveat', cursive;">OS &amp; Linux Mastery</span>
+        <span id="progress-text" class="text-xs font-mono px-2 py-0.5 rounded-full" style="background: var(--ui-active-bg); color: var(--ui-active-text);">
+          0 / 16 Mastered
+        </span>
+      </div>
+      <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--ui-border);">
+        <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search topic, command, formula..."
+        class="w-full px-3 py-1.5 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-400"
+        style="background: var(--input-bg); border-color: var(--ui-border); color: var(--ui-text);"
+        oninput="onSearch(this.value)"
+      />
+
+      <!-- Track Filter Pills -->
+      <div class="flex gap-1 pt-0.5">
+        <button class="excali-btn active flex-1 py-1 text-xs border" style="border-color: var(--ui-border);" data-track="all" onclick="setTrack('all')">All (16)</button>
+        <button class="excali-btn flex-1 py-1 text-xs border" style="border-color: var(--ui-border);" data-track="os" onclick="setTrack('os')">OS (10)</button>
+        <button class="excali-btn flex-1 py-1 text-xs border" style="border-color: var(--ui-border);" data-track="linux" onclick="setTrack('linux')">Linux (6)</button>
+      </div>
+    </div>
+
+    <!-- Module List -->
+    <div id="module-list" class="flex-1 overflow-y-auto thin-scroll p-2 space-y-1.5"></div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="excali-panel rounded-xl px-4 py-2 text-sm shadow-lg">Exported 2× PNG!</div>
+
+  <!-- Bottom-Right Controls Hint -->
+  <div class="fixed bottom-3 right-3 z-30 hidden lg:block excali-panel rounded-lg px-3 py-1.5 text-xs opacity-80">
+    Drag to pan • Scroll to zoom • Double-click to fit • ←/→ switch modules
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 5 SWITCHABLE COLOUR SCHEMES (UI CHROME + ROUGH.JS CANVAS)
+    // =========================================================================
+    const SCHEMES = {
+      classic: {
+        name: 'Classic Paper',
+        ui: {
+          bgCanvas: '#fdfbf7', uiBg: 'rgba(253,251,247,0.95)', uiBorder: '#e2dfd5',
+          uiText: '#1e293b', uiMuted: '#64748b', uiHover: '#f3efe6',
+          activeBg: '#dbeafe', activeText: '#1d4ed8', activeBorder: '#3b82f6',
+          inputBg: 'rgba(255,255,255,0.9)'
+        },
+        canvas: {
+          bg: '#fdfbf7', dot: '#d6d2c4', ink: '#1e293b', muted: '#64748b',
+          zoneBg: '#ffffff', zoneBorder: '#cbd5e1', cardBg: '#ffffff',
+          codeBg: '#0f172a', codeInk: '#e2e8f0', codeMuted: '#94a3b8',
+          c1: { fill: '#fef3c7', stroke: '#d97706' }, // Soft Yellow
+          c2: { fill: '#dbeafe', stroke: '#2563eb' }, // Sky Blue
+          c3: { fill: '#d1fae5', stroke: '#059669' }, // Mint
+          c4: { fill: '#ffe4e6', stroke: '#e11d48' }, // Coral
+          c5: { fill: '#ede9fe', stroke: '#7c3aed' }  // Lavender
+        }
+      },
+      nordic: {
+        name: 'Nordic Slate',
+        ui: {
+          bgCanvas: '#f1f5f9', uiBg: 'rgba(241,245,249,0.95)', uiBorder: '#cbd5e1',
+          uiText: '#0f172a', uiMuted: '#475569', uiHover: '#e2e8f0',
+          activeBg: '#cffafe', activeText: '#0e7490', activeBorder: '#06b6d4',
+          inputBg: 'rgba(255,255,255,0.9)'
+        },
+        canvas: {
+          bg: '#f1f5f9', dot: '#cbd5e1', ink: '#0f172a', muted: '#475569',
+          zoneBg: '#ffffff', zoneBorder: '#94a3b8', cardBg: '#f8fafc',
+          codeBg: '#0f172a', codeInk: '#e0f2fe', codeMuted: '#7dd3fc',
+          c1: { fill: '#fef3c7', stroke: '#b45309' }, // Amber
+          c2: { fill: '#cffafe', stroke: '#0891b2' }, // Icy Cyan
+          c3: { fill: '#ccfbf1', stroke: '#0f766e' }, // Teal
+          c4: { fill: '#ffe4e6', stroke: '#be123c' }, // Rose
+          c5: { fill: '#e0e7ff', stroke: '#4338ca' }  // Indigo
+        }
+      },
+      matcha: {
+        name: 'Matcha Studio',
+        ui: {
+          bgCanvas: '#f4f7f2', uiBg: 'rgba(244,247,242,0.95)', uiBorder: '#d3decb',
+          uiText: '#1b3022', uiMuted: '#4d6655', uiHover: '#e7efe2',
+          activeBg: '#dcfce7', activeText: '#166534', activeBorder: '#22c55e',
+          inputBg: 'rgba(255,255,255,0.88)'
+        },
+        canvas: {
+          bg: '#f4f7f2', dot: '#c8d6bf', ink: '#1b3022', muted: '#4d6655',
+          zoneBg: '#fbfcf9', zoneBorder: '#b7c7ae', cardBg: '#ffffff',
+          codeBg: '#1b2b21', codeInk: '#ecfdf5', codeMuted: '#86efac',
+          c1: { fill: '#f5ebd6', stroke: '#a16207' }, // Warm Oat
+          c2: { fill: '#dbe8ed', stroke: '#2c6e85' }, // Sage Blue
+          c3: { fill: '#d8f3dc', stroke: '#2d6a4f' }, // Matcha Green
+          c4: { fill: '#f9dcd1', stroke: '#c2410c' }, // Terracotta
+          c5: { fill: '#ebd9e9', stroke: '#7e22ce' }  // Plum
+        }
+      },
+      blueprint: {
+        name: 'Midnight Blueprint',
+        ui: {
+          bgCanvas: '#0f172a', uiBg: 'rgba(15,23,42,0.94)', uiBorder: '#334155',
+          uiText: '#e2e8f0', uiMuted: '#94a3b8', uiHover: '#1e293b',
+          activeBg: '#164e63', activeText: '#67e8f9', activeBorder: '#22d3ee',
+          inputBg: 'rgba(30,41,59,0.9)'
+        },
+        canvas: {
+          bg: '#0f172a', dot: '#233554', ink: '#e2e8f0', muted: '#94a3b8',
+          zoneBg: '#162036', zoneBorder: '#334155', cardBg: '#1e293b',
+          codeBg: '#090e1a', codeInk: '#bae6fd', codeMuted: '#64748b',
+          c1: { fill: '#451a03', stroke: '#fbbf24' }, // Amber
+          c2: { fill: '#083344', stroke: '#22d3ee' }, // Blueprint Cyan
+          c3: { fill: '#064e3b', stroke: '#34d399' }, // Emerald
+          c4: { fill: '#4c0519', stroke: '#fb7185' }, // Coral
+          c5: { fill: '#2e1065', stroke: '#a78bfa' }  // Soft Violet
+        }
+      },
+      cyber: {
+        name: 'Cyber Chalkboard',
+        ui: {
+          bgCanvas: '#18181b', uiBg: 'rgba(24,24,27,0.94)', uiBorder: '#3f3f46',
+          uiText: '#f4f4f5', uiMuted: '#a1a1aa', uiHover: '#27272a',
+          activeBg: '#365314', activeText: '#bef264', activeBorder: '#84cc16',
+          inputBg: 'rgba(39,39,42,0.9)'
+        },
+        canvas: {
+          bg: '#18181b', dot: '#32323a', ink: '#f4f4f5', muted: '#a1a1aa',
+          zoneBg: '#202026', zoneBorder: '#3f3f46', cardBg: '#27272f',
+          codeBg: '#0d0d10', codeInk: '#f4f4f5', codeMuted: '#71717a',
+          c1: { fill: '#422006', stroke: '#facc15' }, // Warm Gold
+          c2: { fill: '#0c4a6e', stroke: '#38bdf8' }, // Electric Sky
+          c3: { fill: '#1a2e05', stroke: '#a3e635' }, // Neon Pastel Lime
+          c4: { fill: '#500724', stroke: '#f472b6' }, // Magenta
+          c5: { fill: '#431407', stroke: '#fb923c' }  // Soft Orange
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. ALL 16 MODULES DATA (10 OS + 6 LINUX)
+    // =========================================================================
+    const MODULES = [
+      // ---------------- PART 1: OPERATING SYSTEMS (Kshitij Sharma — 25h) ----------------
+      {
+        id: 'OS-01', track: 'os', time: '00:03:43', source: 'OS Course (Kshitij Sharma)',
+        title: 'OS Foundations, Von Neumann & Mode Shifting',
+        analogy: 'OS = Government! Just like a Government has Ministries (Finance, Defense, Health), the OS Kernel has 5 Managers (Process, Memory, File, Device, Protection) bridging User Apps and raw Hardware.',
+        rules: [
+          '1. Stored Program Concept: Code & data must reside in Primary Memory (RAM) to execute.',
+          '2. Uniprogramming (MS-DOS): 1 job in RAM -> CPU sits idle during slow I/O.',
+          '3. Multiprogramming: Multiple jobs in RAM -> max CPU utilization (1 process on 1 CPU at a time).',
+          '4. 3 HW Needs: DMA (fast I/O), MMU (address translation), Dual-Mode PSW bit (0=Kernel, 1=User).',
+          '5. User -> Kernel transition ALWAYS needs Software Interrupt (Trap); Kernel -> User needs NO interrupt!'
+        ],
+        code: [
+          '// Dual-Mode Syscall Lifecycle (e.g. fork() / write())',
+          '1. User Code calls fork()          // PSW Mode Bit = 1 (User)',
+          '2. Compiler replaces with SVC      // Supervisor Call instruction',
+          '3. Runtime: CPU triggers TRAP      // Software Interrupt -> ISR',
+          '4. ISR flips PSW Bit: 1 -> 0       // Now in Privileged Kernel Mode',
+          '5. Dispatch Table -> Kernel func   // Runs atomically on hardware',
+          '6. Return flips PSW Bit: 0 -> 1    // Back to User Mode (No Trap!)'
+        ],
+        traps: [
+          'printf() and the C compiler run in USER MODE! Kernel mode is entered only when write() syscall fires.',
+          'Primary goal of Desktop OS = Convenience; Hard RTOS = Reliability & Efficiency (strict deadlines).'
+        ]
+      },
+      {
+        id: 'OS-02', track: 'os', time: '01:28:56', source: 'OS Course (Kshitij Sharma)',
+        title: 'Process Management, Memory Layout & 7-State Diagram',
+        analogy: 'Program = Body on Disk (.exe, passive). Process = Soul in RAM (active instance). Suspension = When a 100-seat classroom gets 150 students, MTS sends 50 extra students out to Disk temporarily!',
+        rules: [
+          '1. Static memory (Text/Data/BSS) allocated at LOAD TIME (not Compile Time!); Dynamic (malloc) at Runtime.',
+          '2. PCB (Process Control Block) = Process Context (PID, State, PC, Registers, Open Files).',
+          '3. LTS (Long-Term Scheduler) controls Degree of Multiprogramming (New -> Ready).',
+          '4. STS (Short-Term) = CPU Scheduler (Ready -> Running); Dispatcher works ONLY with STS.',
+          '5. MTS (Mid-Term) = Swapper (Suspend/Resume between RAM and Secondary Disk).'
+        ],
+        code: [
+          '// Process Memory Layout (Low Addr -> High Addr)',
+          '[ Text / Code ]   Read-only machine instructions',
+          '[ Init Data   ]   int g = 10; (initialized globals/statics)',
+          '[ Uninit BSS  ]   int u;      (zero-initialized globals)',
+          '[ Heap  ↑↑↑   ]   malloc() / new — grows UPWARD at runtime',
+          '[ Stack ↓↓↓   ]   Activation Records (locals + ret addr) — DOWN',
+          '// Context Switch Cost: Process Switch (T2) >> Mode Switch (T1)'
+        ],
+        traps: [
+          'A Process NEVER physically moves into the CPU or I/O device — it ALWAYS stays in RAM!',
+          'A Process can terminate ONLY from the Running state via exit().'
+        ]
+      },
+      {
+        id: 'OS-03', track: 'os', time: '02:47:34', source: 'OS Course (Kshitij Sharma)',
+        title: 'CPU Scheduling: FCFS, SJF, SRTF, HRRN & LRTF',
+        analogy: 'FCFS = Grocery line where 1 person with 200 items blocks everyone (Convoy Effect). SJF/SRTF = Express checkout for shortest basket! HRRN = Rewards waiting jobs so nobody starves.',
+        rules: [
+          '1. Always start Gantt at t=0. Tie-breaker = Lower PID. Dispatch latency (Δ) is NOT waiting time!',
+          '2. SRTF preempts ONLY on a STRICTLY SHORTER remaining burst time.',
+          '3. LRTF preempts on EQUAL OR GREATER remaining burst time (opposite of SRTF!).',
+          '4. If a process starts with IOBT, it MUST touch CPU first (syscall) & touch CPU last (exit).',
+          '5. SJF/SRTF are theoretical benchmarks — unimplementable without burst prediction.'
+        ],
+        code: [
+          '// Essential CPU Scheduling Formulas',
+          'TAT = CT - AT                    // Turnaround Time',
+          'WT  = TAT - BT - IOBT - n*Δ      // Always verify from Gantt!',
+          'RT  = First_CPU_Response - AT    // Response Time',
+          'L   = max(CT) - min(AT)          // Schedule Length; Thru = n/L',
+          'τ(n+1) = α*t(n) + (1-α)*τ(n)     // Exponential Burst Prediction',
+          'HRRN   = (W + S) / S             // Highest Response Ratio Next'
+        ],
+        traps: [
+          'Never blindly use WT = TAT - BT when I/O burst or context switch Δ exists — read WT directly from Gantt!',
+          'SRTF = strictly shorter (<); LRTF = equal or greater (>=).'
+        ]
+      },
+      {
+        id: 'OS-04', track: 'os', time: '05:13:10', source: 'OS Course (Kshitij Sharma)',
+        title: 'CPU Scheduling: Priority, Round Robin & MLFQ',
+        analogy: 'Round Robin = Terrace Cricket 6-ball rule! Even if the big brother hits sixes, after 6 balls (Time Quantum Q) he must hand over the bat so every kid gets a fair turn.',
+        rules: [
+          '1. Round Robin (RR): Preemptive FCFS with Time Quantum Q -> best Response Time, zero starvation.',
+          '2. Q -> 0: Context-switch overhead explodes (CPU efficiency η -> 0). Q > max(BT): degrades to FCFS.',
+          '3. Priority Scheduling: Higher number = Higher priority by default (unless stated otherwise).',
+          '4. Aging: Dynamically boosts priority of long-waiting processes to cure Priority Starvation.',
+          '5. MLFQ: Multi-tier queues (Q=4 -> Q=14 -> Q=24) penalize long CPU-bound jobs, favor interactive I/O.'
+        ],
+        code: [
+          '// Round Robin Guarantee Formula',
+          '// n processes, context switch overhead = s, max wait = T:',
+          'Q = (T - n * s) / (n - 1)',
+          '',
+          '// Ready Queue Tie-Break Order in RR:',
+          '1. Newly arrived processes enter Ready Queue tail FIRST',
+          '2. Preempted running process re-joins tail AFTER them!'
+        ],
+        traps: [
+          'In RR, if P2 arrives at t=4 and P1 is preempted at t=4, P2 enters the Ready Queue BEFORE P1!',
+          'Always check whether the exam defines Priority 1 as highest or lowest.'
+        ]
+      },
+      {
+        id: 'OS-05', track: 'os', time: '06:12:23', source: 'OS Course (Kshitij Sharma)',
+        title: 'Process Synchronization: Critical Section, SW & HW',
+        analogy: 'Malaria needs stagnant water + mosquitoes. Sync bugs need Critical Section + Race Condition + Premature Preemption! A Lock is like a Room/Toilet door lock — 1 person inside at a time.',
+        rules: [
+          '1. 3 CS Requirements: Mutual Exclusion (ME), Progress (no deadlock), Bounded Waiting (no starvation).',
+          '2. Lock Variable fails ME (2-step check & set can be preempted). Strict Alternation fails Progress.',
+          '3. Peterson\'s Algorithm (2 processes): Satisfies ME + Progress + Bounded Waiting!',
+          '4. Hardware Atomic TSL / Swap: Guarantees ME & Progress, but busy-waiting wastes CPU cycles.',
+          '5. Priority Inversion (NASA Mars Pathfinder): Low-prio holds lock -> Fix via Priority Inheritance!'
+        ],
+        code: [
+          '// Peterson\'s Algorithm (Process i, other = j)',
+          'flag[i] = true; turn = i;',
+          'while (flag[j] && turn == i);  // Busy wait if j wants & my turn',
+          '/* --- CRITICAL SECTION --- */',
+          'flag[i] = false;               // Exit Section',
+          '',
+          '// Atomic Hardware TSL (Test-and-Set-Lock)',
+          'while (TSL(&lock) == 1);  /* CS */  lock = 0;'
+        ],
+        traps: [
+          'GOLDEN RULE: Whenever an Entry Section has 2 statements, PREEMPT in between them to test for ME violation or Deadlock!',
+          'Spinlocks (busy-waiting) waste CPU cycles on single-core CPUs.'
+        ]
+      },
+      {
+        id: 'OS-06', track: 'os', time: '09:21:21', source: 'OS Course (Kshitij Sharma)',
+        title: 'Semaphores, Classical IPC & Concurrency',
+        analogy: 'Concurrency = 1 coffee machine with 2 queues interleaving turns. Parallelism = 2 coffee machines serving simultaneously! Semaphores put waiting processes to SLEEP (no busy-wait).',
+        rules: [
+          '1. Counting Semaphore S < 0 means |S| processes are currently blocked in the wait queue.',
+          '2. Binary Semaphore S ∈ {0, 1} (never negative). V()/up() ALWAYS succeeds without blocking.',
+          '3. Producer-Consumer: empty=N, full=0, mutex=1. Always down(empty/full) BEFORE down(mutex)!',
+          '4. Reader-Writer: First (Leader) Reader locks DB; Last Reader unlocks DB (multiple readers allowed).',
+          '5. Dining Philosophers Deadlock Fix: N-1 pick Left->Right; 1 philosopher picks Right->Left.'
+        ],
+        code: [
+          '// Producer-Consumer (Correct Order — No Deadlock!)',
+          'Producer: down(empty); down(mutex); put(); up(mutex); up(full);',
+          'Consumer: down(full);  down(mutex); get(); up(mutex); up(empty);',
+          '',
+          '// Bernstein\'s Conditions for Parallelism (Si || Sj):',
+          '1. W(Si) ∩ R(Sj) = ∅   (No True / RAW dependency)',
+          '2. R(Si) ∩ W(Sj) = ∅   (No Anti / WAR dependency)',
+          '3. W(Si) ∩ W(Sj) = ∅   (No Output / WAW dependency)'
+        ],
+        traps: [
+          'Swapping down(mutex) before down(empty) in Producer-Consumer causes immediate DEADLOCK!',
+          'parbegin/parend cannot express every precedence graph — general DAGs require Semaphores.'
+        ]
+      },
+      {
+        id: 'OS-07', track: 'os', time: '12:32:14', source: 'OS Course (Kshitij Sharma)',
+        title: "Deadlock: RAG, Prevention, Banker's & Recovery",
+        analogy: 'Rachel holds Oil and wants Pan; Ross holds Pan and wants Oil — both stubborn = Deadlock! Ostrich Algorithm (Windows/Linux/UNIX) = Bury head in sand & ignore rare deadlocks.',
+        rules: [
+          '1. 4 Necessary Conditions: Mutual Exclusion, Hold & Wait, No Preemption, Circular Wait.',
+          '2. RAG Cycle: Single-Instance -> Necessary & Sufficient for Deadlock; Multi-Instance -> Necessary ONLY.',
+          '3. Strategies: Prevention (Proactive), Avoidance/Banker\'s (Reactive-before), Detection (Reactive-after), Ostrich (Inactive).',
+          '4. Banker\'s: Need = Max - Alloc. Safe sequence exists -> Safe State!',
+          '5. Pigeonhole: Max resources for deadlock = Σ(max_i - 1); Min for freedom = Σ(max_i - 1) + 1.'
+        ],
+        code: [
+          '// Banker\'s Resource-Request Algorithm (Process Pi asks Req)',
+          '1. If Req <= Need[i]   else Error (exceeded max claim)',
+          '2. If Req <= Available else Wait  (not enough free)',
+          '3. Pretend Allocate:',
+          '   Avail -= Req;  Alloc[i] += Req;  Need[i] -= Req;',
+          '4. Run Safety Check: if Safe Sequence exists -> GRANT!',
+          '   else Rollback state & block Pi.'
+        ],
+        traps: [
+          'Unsafe State != Deadlock! Unsafe just means a deadlock MIGHT occur if processes request max claims.',
+          'In Multi-Instance RAG, a cycle does NOT guarantee deadlock — check if any process can finish & release.'
+        ]
+      },
+      {
+        id: 'OS-08', track: 'os', time: '14:20:29', source: 'OS Course (Kshitij Sharma)',
+        title: 'Memory Management: Partitioning, Paging, TLB & Segmentation',
+        analogy: 'College Exam Dummy Roll No (Logical Addr) maps to Real Roll No (Physical Addr) via a secret mapping table (Page Table)! Bench No = Page No, 3rd Student on Bench = Offset.',
+        rules: [
+          '1. Fixed Partition -> Internal Frag (Best Fit). Variable Partition -> External Frag (Worst Fit).',
+          '2. Paging eliminates External Frag (only Internal Frag in last page). Segmentation has External Frag.',
+          '3. TLB = Fast parallel associative cache inside MMU. Hit = C + M; Miss = C + 2M.',
+          '4. Multi-Level Paging splits logical address (P1 | D1 | d) so outer page table fits in 1 frame.',
+          '5. Linking: .obj -> Linker -> .exe; Dynamic Linking uses Stub + DLLs to save RAM.'
+        ],
+        code: [
+          '// Memory Management & Paging Formulas',
+          'PAS   = 2^PA  |  Pages (N) = LAS / PS  |  PTS = N * e',
+          'Optimal Page Size:  P = sqrt(2 * s * e)',
+          'EMAT (with TLB):    x*(C + M) + (1 - x)*(C + 2M)',
+          'Segmentation Check: if (d < Limit[S]) PA = Base[S] + d;',
+          '                    else TRAP (Segmentation Fault!)'
+        ],
+        traps: [
+          'Do NOT confuse Page Size (bytes) with Page Table Entry Size (e). Offset bits d stay identical in LA and PA!',
+          'If TLB miss happens, you pay TLB lookup (C) + Page Table RAM access (M) + Data RAM access (M) = C + 2M.'
+        ]
+      },
+      {
+        id: 'OS-09', track: 'os', time: '19:20:10', source: 'OS Course (Kshitij Sharma)',
+        title: 'Virtual Memory, Page Replacement & Thrashing',
+        analogy: 'Demand Paging = Lazy loading! Only bring pages into RAM when CPU actually touches them. Thrashing = Spending 99% of time swapping pages to disk and 1% doing real work!',
+        rules: [
+          '1. Page Fault: Valid bit=0 -> Trap -> VMM -> Disk -> Swap Victim (check Dirty bit!) -> Restart instr.',
+          '2. Belady\'s Anomaly: In FIFO, adding MORE frames can surprisingly INCREASE page faults!',
+          '3. Optimal (future) & LRU (past) are Stack Algorithms -> immune to Belady\'s Anomaly.',
+          '4. Enhanced Clock (R, M) eviction priority: (0,0) -> (0,1) -> (1,0) -> (1,1).',
+          '5. Thrashing: Working Set demand D > Total Frames M -> MTS must suspend processes!'
+        ],
+        code: [
+          '// Virtual Memory & Locality Formulas',
+          'EAT      = (1 - p) * M  +  p * PFST',
+          'PFST_eff = (1 - d) * T_clean  +  d * T_dirty  // d = dirty %',
+          '',
+          '// Locality of Reference (128x128 int matrix, 1 row = 1 page):',
+          'Row-Major a[i][j]:   128 page faults   (High Spatial Locality!)',
+          'Col-Major a[j][i]: 16384 page faults   (128^2 — Cache killer!)'
+        ],
+        traps: [
+          'Arrays beat Linked Lists & Linear Search beats Binary Search for spatial locality in small/paged blocks!',
+          'In Enhanced Clock, (0,1) is preferred over (1,0) even though it\'s dirty, because it wasn\'t recently used.'
+        ]
+      },
+      {
+        id: 'OS-10', track: 'os', time: '21:20:28', source: 'OS Course (Kshitij Sharma)',
+        title: 'File Systems, Disk Scheduling, Threads & fork()',
+        analogy: 'Threads = Multiple chefs sharing one kitchen (Code/Data/Heap/Files) while each holds their own knife & recipe card (Private Stack & Registers).',
+        rules: [
+          '1. Booting Chain: Power -> POST -> BIOS -> Bootstrap Loader -> MBR -> OS Kernel.',
+          '2. Disk Scheduling: FCFS, SSTF (starvation), SCAN (elevator to end), LOOK (stops at last req), C-SCAN/C-LOOK.',
+          '3. Inverted Page Table: 1 global table of M frames -> saves massive RAM across 100s of processes.',
+          '4. ULT (fast switch, 1 blocking syscall blocks ALL, no parallelism) vs KLT (true parallelism, slower).',
+          '5. fork(): returns 0 to Child, >0 (Child PID) to Parent, <0 on error; n forks -> 2^n total processes.'
+        ],
+        code: [
+          '// Disk I/O Time & UNIX Inode Capacity',
+          'Disk_IO = Seek_Time + (Rotation_Time / 2) + Transfer_Time',
+          '',
+          '// fork() Return Values & Process Count',
+          'pid_t p = fork(); // Virtual addr SAME, Physical addr DIFFERENT',
+          'if (p == 0)  /* Child Process */',
+          'if (p >  0)  /* Parent Process (p = Child PID) */',
+          '// n sequential fork() calls -> 2^n total, (2^n - 1) children'
+        ],
+        traps: [
+          'SCAN goes all the way to the physical disk boundary (0 or max cylinder); LOOK reverses at the last request!',
+          'In fork(), printf("Hi") without \\n before fork() stays in stdout buffer and prints TWICE!'
+        ]
+      },
+
+      // ---------------- PART 2: LINUX CRASH COURSE (Josh / KeepItTechie — 2h 48m) ----------------
+      {
+        id: 'LX-01', track: 'linux', time: '00:00:00', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'Linux Architecture, GNU/Kernel & VirtualBox Setup',
+        analogy: 'Linux is the Engine (Kernel by Linus Torvalds), GNU is the Body & Tools (Richard Stallman), and a Distro (Ubuntu / Debian / Kali / RHEL) is the complete ready-to-drive Car!',
+        rules: [
+          '1. Ubuntu LTS (Long-Term Support) = 5 years of security updates (best for stability & servers).',
+          '2. Editions: Desktop (GUI), Server (CLI-only, lightweight), Core (IoT / Raspberry Pi).',
+          '3. VirtualBox = Type-2 Hypervisor running Guest OS safely on top of your Host OS.',
+          '4. VDI Storage: Dynamically Allocated grows on demand; Fixed Size reserves full disk immediately.',
+          '5. Prompt Anatomy: josh@ubuntu20:~$  (user @ hostname : current_dir $ normal / # root).'
+        ],
+        code: [
+          '# Terminal Prompt Breakdown',
+          'josh@ubuntu20:~$',
+          ' │      │     │└── $ = normal user   (# = root superuser)',
+          ' │      │     └─── ~ = /home/josh    (home directory shortcut)',
+          ' │      └───────── Hostname of the machine',
+          ' └──────────────── Logged-in username',
+          '# Tip: VirtualBox NAT mode shares Host IP for instant internet!'
+        ],
+        traps: [
+          'Never dual-boot or wipe your physical HDD without full backups — always practice inside VirtualBox first!',
+          '~ (tilde) is a shortcut for /home/<your_username>, NOT the root / directory.'
+        ]
+      },
+      {
+        id: 'LX-02', track: 'linux', time: '00:49:25', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'Directories, Paths & Navigation Mastery',
+        analogy: 'Absolute Path (/home/josh/Documents) = Full GPS street address from Earth (/). Relative Path (Documents or ..) = "Walk 2 doors down from where you are standing right now!"',
+        rules: [
+          '1. man <cmd> is the #1 most important Linux command (press q to quit manual pages).',
+          '2. pwd prints current working directory; cd alone jumps straight back to ~ (/home/user).',
+          '3. Leading dot (.readme.md) hides a file or directory -> reveal with ls -a.',
+          '4. Combine flags: ls -lah (long format + all hidden files + human-readable KB/MB/GB sizes).',
+          '5. mkdir -p a/b/c creates nested parent dirs; rmdir -p removes empty nested dirs.'
+        ],
+        code: [
+          '# Core Navigation & Directory Commands',
+          'man ls              # Open manual for ls (q to quit)',
+          'pwd                 # /home/josh',
+          'cd /var/log         # Absolute path (starts with /)',
+          'cd ..               # Move UP one parent directory',
+          'ls -lah             # List all, long format, human sizes',
+          'mkdir -p app/src/ui # Create nested folders in 1 command',
+          'rmdir empty_dir     # Remove EMPTY directory only'
+        ],
+        traps: [
+          'Shell builtins like cd do NOT have a man page — use help cd instead!',
+          'rmdir fails if the directory contains even 1 hidden file — check with ls -a.'
+        ]
+      },
+      {
+        id: 'LX-03', track: 'linux', time: '01:15:49', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'File Manipulation & File Content Pipelines',
+        analogy: 'In Linux, EVERYTHING is a file — text docs, folders, even your hard drive & USB! And Linux never judges a book by its cover (.txt extension): it inspects the actual bytes via `file`.',
+        rules: [
+          '1. Linux is 100% CASE SENSITIVE: File.txt, file.txt, and FILE.TXT are 3 completely different files!',
+          '2. file <name> reveals true file type (ASCII text, PNG, ELF binary) regardless of extension.',
+          '3. mv serves TWO purposes: moving files between folders AND renaming files in-place.',
+          '4. > redirects & OVERWRITES target file; cat f1 f2 > all.txt concatenates multiple files.',
+          '5. more pages forward only (Space); less scrolls up & down freely (q to quit).'
+        ],
+        code: [
+          '# File Creation, Copy, Move, Inspect & Delete',
+          'touch f1.txt f2.txt       # Create empty files / update timestamp',
+          'echo "hello" > f1.txt     # Write text (OVERWRITES f1.txt!)',
+          'cat > notes.txt           # Type live text, Ctrl+D to save',
+          'file notes.txt            # Inspect actual file type',
+          'cp -r src_dir/ dst_dir/   # Recursive copy directory',
+          'mv old.txt new.txt        # Rename (or mv old.txt /tmp/)',
+          'head -5 log.txt; tail log # First 5 / last 10 lines; less log.txt',
+          'rm -i file; rm -rf dir/   # Interactive delete vs Force delete!'
+        ],
+        traps: [
+          'rm -rf has NO Trash Can and NO Undo! Double-check your path before pressing Enter!',
+          'Single > completely wipes existing file content (use >> to append safely).'
+        ]
+      },
+      {
+        id: 'LX-04', track: 'linux', time: '01:51:14', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'Linux File System Hierarchy (FHS) Map',
+        analogy: 'Unlike Windows (C:\\, D:\\ drives), Linux has ONE single upside-down tree starting at / (Root). Every disk, USB, config, and running process is mounted neatly as a branch under /.',
+        rules: [
+          '1. /bin (essential user cmds: ls, cp, mv) vs /sbin (superuser/root admin cmds).',
+          '2. /etc = System-wide .conf configuration files (Apache, MySQL, SSH, fstab).',
+          '3. /var = Variable data that grows: /var/log (system logs), /var/www/html (web root).',
+          '4. /boot = Linux Kernel & GRUB bootloader (DO NOT tamper!). /proc = live virtual kernel/process info.',
+          '5. /home = user folders (/home/josh); /dev = hardware devices; /tmp = wiped on reboot.'
+        ],
+        code: [
+          '# Quick FHS Directory Reference',
+          '/bin, /sbin   -> Essential user & root binaries',
+          '/lib, /lib64  -> Shared C/system libraries (.so)',
+          '/etc          -> Config files (/etc/ssh/sshd_config)',
+          '/var          -> Logs (/var/log) & web files (/var/www)',
+          '/dev          -> Hardware files (/dev/sda, USBs)',
+          '/mnt, /media  -> Manual mounts & auto-mounted USBs',
+          '/opt, /snap   -> Optional 3rd-party & Snap apps',
+          '/swapfile     -> Overflow RAM space on disk'
+        ],
+        traps: [
+          '/root (the root user\'s personal home folder) is NOT / (the root of the entire filesystem)!',
+          'Never randomly edit or delete files in /boot or /etc without backing them up first.'
+        ]
+      },
+      {
+        id: 'LX-05', track: 'linux', time: '02:03:68', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'System Monitoring, Disks & Networking',
+        analogy: 'Production Linux servers almost never have a GUI System Monitor! Mastering `htop`, `free`, `df -h`, `lsblk`, and `ip a` is your X-ray vision into any cloud server.',
+        rules: [
+          '1. uptime shows running duration, logged-in users, and 1 / 5 / 15-minute CPU load averages.',
+          '2. free displays Total / Used / Free RAM and Swap; ps -A gives static PID snapshot for kill.',
+          '3. top (built-in live monitor, q to quit) vs htop (colorized interactive monitor, F10/q).',
+          '4. df -h shows human-readable disk usage & mount points; lsblk shows block device tree.',
+          '5. Modern ip a replaces legacy ifconfig (which needs sudo apt install net-tools).'
+        ],
+        code: [
+          '# SysAdmin Monitoring, Disk & Network Commands',
+          'uptime               # Uptime + 1m, 5m, 15m load averages',
+          'free -h              # RAM & Swap usage (human readable)',
+          'ps -A | grep nginx   # Static PID lookup -> kill <PID>',
+          'top   /   htop       # Live CPU/RAM process monitor',
+          'df -h                # Disk free space & mount points (/)',
+          'lsblk                # Block devices tree (ignore loop snaps)',
+          'sudo fdisk -l        # Detailed disk partition tables',
+          'ip a                 # Network interfaces, IPv4 & IPv6'
+        ],
+        traps: [
+          'In lsblk, ignore virtual loop0/loop1 devices — those are just mounted Ubuntu Snap packages!',
+          'ifconfig is deprecated on modern Ubuntu; use `ip a` (or install net-tools if legacy scripts need it).'
+        ]
+      },
+      {
+        id: 'LX-06', track: 'linux', time: '02:20:10', source: 'Linux Crash Course (KeepItTechie)',
+        title: 'sudo, APT Package Manager & nano / vim',
+        analogy: 'sudo = Temporary VIP backstage pass (asks password once, caches ~5 min, runs 1 command as Root). APT = Your App Store CLI. Nano = Notepad with shortcuts shown; Vim = Modal power editor!',
+        rules: [
+          '1. sudo elevates a single command to Root privileges (safer than staying logged in as root).',
+          '2. APT 2-Step Update: FIRST `sudo apt update` (refresh index), THEN `sudo apt upgrade` (install).',
+          '3. APT CRUD: `apt search <pkg>`, `sudo apt install <pkg>`, `sudo apt remove <pkg>`.',
+          '4. Nano: Beginner-friendly; ^ means Ctrl (^O Save, ^X Exit, ^W Search, ^K Cut, ^U Paste).',
+          '5. Vim: Modal editor — Normal (nav) --i--> Insert (type) --Esc--> Normal --:--> Command (:wq / :q!).'
+        ],
+        code: [
+          '# APT Lifecycle & Editor Cheat Sheet',
+          'sudo apt update && sudo apt upgrade -y',
+          'apt list --upgradable   |  sudo apt install vim htop',
+          'sudo apt remove <pkg>   |  apt search <keyword>',
+          '',
+          '# Nano (^ = Ctrl): ^O WriteOut  ^X Exit  ^W Search  ^\\ Replace',
+          '#                  ^K Cut line  ^U Paste ^_ GoLine  ^G Help',
+          '# Vim Modes:  i (Insert) | Esc (Normal) | :w :q :wq :q! (Force)'
+        ],
+        traps: [
+          'sudo apt update does NOT install any updates — it ONLY refreshes the local repository cache!',
+          'Ubuntu Software Center often installs a Snap package instead of APT, so `apt remove` won\'t find it.'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE & DOM REFERENCES
+    // =========================================================================
+    const BOARD_W = 1600;
+    const BOARD_H = 1060;
+
+    let activeScheme = 'classic';
+    let activeModId = 'OS-01';
+    let activeTrack = 'all';
+    let searchQuery = '';
+    let sidebarOpen = window.innerWidth >= 1024;
+    let mastered = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('os_linux_16_mastered') || '[]');
+      if (Array.isArray(saved)) mastered = new Set(saved);
+    } catch (e) {}
+
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastTouchDist = null;
+
+    const canvasWrap = document.getElementById('canvas-wrap');
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const zoomLabel = document.getElementById('zoom-label');
+    const sidebarEl = document.getElementById('sidebar');
+
+    function getP() {
+      return SCHEMES[activeScheme].canvas;
+    }
+
+    // =========================================================================
+    // 4. ROUGH.JS & CANVAS DRAWING HELPERS
+    // =========================================================================
+    function drawText(c, str, x, y, opts = {}) {
+      const P = getP();
+      const font = opts.font || 'hand';
+      const size = opts.size || 17;
+      const weight = opts.weight || (font === 'title' ? '700' : '500');
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'Fira Code', monospace" :
+        "'Patrick Hand', cursive";
+
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = opts.baseline || 'alphabetic';
+      c.fillText(str, x, y);
+      c.restore();
+    }
+
+    function drawWrapped(c, str, x, y, maxW, lineH, opts = {}) {
+      const P = getP();
+      const font = opts.font || 'hand';
+      const size = opts.size || 17;
+      const weight = opts.weight || '500';
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'Fira Code', monospace" :
+        "'Patrick Hand', cursive";
+
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = 'alphabetic';
+
+      const words = str.split(' ');
+      let line = '';
+      let cy = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (c.measureText(test).width > maxW && line) {
+          c.fillText(line, x, cy);
+          line = words[i];
+          cy += lineH;
+        } else {
+          line = test;
+        }
+      }
+      if (line) c.fillText(line, x, cy);
+      c.restore();
+      return cy + lineH;
+    }
+
+    function drawBox(rc, x, y, w, h, col, opts = {}) {
+      const P = getP();
+      rc.rectangle(x, y, w, h, {
+        fill: opts.fill !== undefined ? opts.fill : (col ? col.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        fillWeight: opts.fillWeight || 1.0,
+        hachureGap: opts.hachureGap || 9,
+        stroke: opts.stroke || (col ? col.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.8,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.0,
+        seed: opts.seed || 101
+      });
+    }
+
+    function drawCircle(rc, cx, cy, d, col, opts = {}) {
+      const P = getP();
+      rc.circle(cx, cy, d, {
+        fill: opts.fill !== undefined ? opts.fill : (col ? col.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        hachureGap: opts.hachureGap || 8,
+        stroke: opts.stroke || (col ? col.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.8,
+        roughness: 0.9,
+        seed: opts.seed || 202
+      });
+    }
+
+    function drawOval(rc, cx, cy, w, h, col, opts = {}) {
+      const P = getP();
+      rc.ellipse(cx, cy, w, h, {
+        fill: opts.fill !== undefined ? opts.fill : (col ? col.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        hachureGap: opts.hachureGap || 8,
+        stroke: opts.stroke || (col ? col.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.8,
+        roughness: 0.9,
+        seed: opts.seed || 222
+      });
+    }
+
+    function drawArrow(rc, c, x1, y1, x2, y2, opts = {}) {
+      const P = getP();
+      const stroke = opts.stroke || P.ink;
+      const sw = opts.strokeWidth || 2;
+      const lo = { stroke, strokeWidth: sw, roughness: 0.85, seed: opts.seed || 300 };
+      if (opts.dashed) lo.strokeLineDash = [6, 5];
+      rc.line(x1, y1, x2, y2, lo);
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const head = opts.head || 9;
+      rc.line(x2, y2, x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 300) + 1
+      });
+      rc.line(x2, y2, x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 300) + 2
+      });
+
+      if (opts.label) {
+        drawText(c, opts.label, (x1 + x2) / 2 + (opts.labelDx || 0), (y1 + y2) / 2 + (opts.labelDy || -8), {
+          font: opts.labelFont || 'code', size: opts.labelSize || 12, color: opts.labelColor || stroke, align: 'center'
+        });
+      }
+    }
+
+    function drawZone(rc, c, x, y, w, h, title, col, seed) {
+      const P = getP();
+      rc.rectangle(x, y, w, h, {
+        fill: P.zoneBg, fillStyle: 'solid', stroke: P.zoneBorder, strokeWidth: 1.6, roughness: 0.85, seed
+      });
+      rc.rectangle(x + 12, y + 10, w - 24, 34, {
+        fill: col.fill, fillStyle: 'hachure', hachureGap: 8, stroke: col.stroke, strokeWidth: 1.6, roughness: 0.85, seed: seed + 1
+      });
+      drawText(c, title, x + 22, y + 33, { font: 'title', size: 22, color: P.ink });
+    }
+
+    // =========================================================================
+    // 5. 5-ZONE BOARD SCAFFOLD (1600 x 1060, ZERO OVERLAPS)
+    // =========================================================================
+    function renderScaffold(rc, c, mod) {
+      const P = getP();
+      const accent = mod.track === 'os' ? P.c2 : P.c3;
+
+      // Header Banner (x=24, y=14, w=1552, h=56)
+      drawBox(rc, 24, 14, 1552, 56, accent, { fillStyle: 'hachure', hachureGap: 10, stroke: P.ink, strokeWidth: 2, seed: 10 });
+      drawBox(rc, 38, 23, 98, 38, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: accent.stroke, seed: 11 });
+      drawText(c, mod.id, 87, 48, { font: 'code', size: 16, align: 'center', color: accent.stroke });
+      drawText(c, mod.title, 152, 51, { font: 'title', size: 30, color: P.ink });
+
+      drawBox(rc, 1145, 23, 275, 38, P.c5, { fillStyle: 'solid', stroke: P.c5.stroke, seed: 12 });
+      drawText(c, mod.source, 1282, 47, { font: 'hand', size: 15.5, align: 'center', color: P.c5.stroke });
+
+      drawBox(rc, 1432, 23, 130, 38, P.c1, { fillStyle: 'solid', stroke: P.c1.stroke, seed: 13 });
+      drawText(c, `⏱ ${mod.time}`, 1497, 47, { font: 'code', size: 13.5, align: 'center', color: P.c1.stroke });
+
+      // Zone 1 (Top-Left, x=24, y=84, w=560, h=220): Sticky Note — Mental Model / Analogy
+      drawBox(rc, 24, 84, 560, 220, P.c1, { fillStyle: 'hachure', hachureGap: 12, stroke: P.c1.stroke, strokeWidth: 2, seed: 20 });
+      drawBox(rc, 38, 96, 260, 30, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.c1.stroke, seed: 21 });
+      drawText(c, 'Mental Model & Analogy', 48, 118, { font: 'title', size: 21, color: P.c1.stroke });
+      drawWrapped(c, mod.analogy, 42, 154, 524, 26, { font: 'hand', size: 18.5, color: P.ink });
+
+      // Zone 2 (Mid-Left, x=24, y=318, w=560, h=320): Core Rules & Formulas / Commands
+      drawZone(rc, c, 24, 318, 560, 320, 'Zone 2: Core Rules & Key Concepts', P.c3, 30);
+      let ry = 382;
+      mod.rules.forEach((r) => {
+        ry = drawWrapped(c, r, 40, ry, 528, 21, { font: 'hand', size: 16.5, color: P.ink }) + 4;
+      });
+
+      // Zone 3 Container (Top-Right, x=604, y=84, w=972, h=554): Central Visual Diagram
+      drawZone(rc, c, 604, 84, 972, 554, 'Zone 3: Hand-Drawn Technical Architecture & Visual Diagram', accent, 40);
+
+      // Zone 4 (Bottom-Left, x=24, y=652, w=760, h=384): Pseudocode / CLI / Formulas
+      drawZone(rc, c, 24, 652, 760, 384, 'Zone 4: Formulas, Pseudocode & CLI Reference', P.c2, 50);
+      drawBox(rc, 40, 708, 728, 312, P.c2, { fill: P.codeBg, fillStyle: 'solid', stroke: P.c2.stroke, strokeWidth: 1.8, seed: 52 });
+      mod.code.forEach((line, i) => {
+        const isComment = line.trim().startsWith('//') || line.trim().startsWith('#');
+        drawText(c, line, 56, 742 + i * 32, {
+          font: 'code', size: 13.5, color: isComment ? P.codeMuted : P.codeInk
+        });
+      });
+
+      // Zone 5 (Bottom-Right, x=804, y=652, w=772, h=384): Exam / Interview Traps
+      drawZone(rc, c, 804, 652, 772, 384, 'Zone 5: Exam / Interview Traps & Must-Know Warnings', P.c4, 60);
+      let ty = 724;
+      mod.traps.forEach((tr, i) => {
+        drawBox(rc, 822, ty - 24, 736, 128, P.c4, { fillStyle: 'hachure', hachureGap: 11, stroke: P.c4.stroke, seed: 65 + i });
+        drawText(c, `⚠ TRAP #${i + 1}`, 838, ty + 2, { font: 'code', size: 13.5, color: P.c4.stroke });
+        drawWrapped(c, tr, 838, ty + 30, 704, 24, { font: 'hand', size: 18, color: P.ink });
+        ty += 148;
+      });
+    }
+
+    // =========================================================================
+    // 6. 16 BESPOKE ROUGH.JS VISUAL DIAGRAMS (ZONE 3: x=604..1576, y=132..638)
+    // =========================================================================
+    function renderZone3(rc, c, id) {
+      const P = getP();
+
+      switch (id) {
+        case 'OS-01': { // Von Neumann + Dual-Mode Shifting
+          drawText(c, '1. Von Neumann Architecture', 775, 168, { font: 'title', size: 22, color: P.c2.stroke, align: 'center' });
+          drawBox(rc, 625, 185, 300, 140, P.c2, { seed: 401 });
+          drawText(c, 'CPU', 775, 212, { font: 'title', size: 22, align: 'center' });
+          drawBox(rc, 642, 224, 125, 82, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 402 });
+          drawText(c, 'CU', 704, 270, { font: 'code', size: 16, align: 'center' });
+          drawBox(rc, 782, 224, 125, 82, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 403 });
+          drawText(c, 'ALU', 844, 270, { font: 'code', size: 16, align: 'center' });
+
+          drawArrow(rc, c, 775, 330, 775, 380, { stroke: P.ink, label: 'Bus', labelDx: 24, seed: 404 });
+          drawBox(rc, 650, 385, 250, 78, P.c3, { seed: 405 });
+          drawText(c, 'Primary Memory (RAM)', 775, 430, { size: 17, align: 'center' });
+          drawArrow(rc, c, 775, 468, 775, 518, { stroke: P.ink, label: 'DMA', labelDx: 24, seed: 406 });
+          drawBox(rc, 650, 522, 250, 72, P.c1, { seed: 407 });
+          drawText(c, 'I/O Devices & HDD', 775, 564, { size: 17, align: 'center' });
+
+          rc.line(952, 152, 952, 610, { stroke: P.zoneBorder, strokeLineDash: [6,5], seed: 408 });
+
+          drawText(c, '2. Dual-Mode Shifting (User <-> Kernel)', 1265, 168, { font: 'title', size: 22, color: P.c4.stroke, align: 'center' });
+          drawBox(rc, 975, 192, 575, 150, P.c2, { seed: 410 });
+          drawText(c, 'USER MODE (PSW Bit = 1)', 1262, 222, { font: 'code', size: 14, align: 'center', color: P.c2.stroke });
+          drawBox(rc, 995, 240, 150, 76, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 411 });
+          drawText(c, 'fork() / printf()', 1070, 283, { font: 'code', size: 12.5, align: 'center' });
+          drawArrow(rc, c, 1150, 278, 1210, 278, { stroke: P.ink, label: 'SVC', seed: 412 });
+          drawBox(rc, 1215, 240, 145, 76, P.c1, { seed: 413 });
+          drawText(c, 'TRAP (SW Int)', 1287, 283, { font: 'code', size: 12.5, align: 'center' });
+          drawBox(rc, 1385, 240, 145, 76, P.c3, { seed: 414 });
+          drawText(c, 'Resume User', 1457, 283, { font: 'code', size: 12.5, align: 'center' });
+
+          drawArrow(rc, c, 1287, 320, 1287, 420, { stroke: P.c4.stroke, label: 'ISR: 1->0', labelDx: 44, seed: 415 });
+          drawArrow(rc, c, 1457, 420, 1457, 320, { stroke: P.c3.stroke, label: '0->1 (No Int!)', labelDx: 52, seed: 416 });
+
+          drawBox(rc, 975, 425, 575, 168, P.c4, { seed: 417 });
+          drawText(c, 'KERNEL MODE (PSW Bit = 0 — Privileged)', 1262, 458, { font: 'code', size: 14, align: 'center', color: P.c4.stroke });
+          drawBox(rc, 1005, 480, 220, 82, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 418 });
+          drawText(c, 'Dispatch Table Lookup', 1115, 526, { size: 16, align: 'center' });
+          drawArrow(rc, c, 1230, 521, 1295, 521, { stroke: P.c4.stroke, seed: 419 });
+          drawBox(rc, 1300, 480, 225, 82, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 420 });
+          drawText(c, 'Atomic Kernel Routine', 1412, 526, { size: 16, align: 'center' });
+          break;
+        }
+
+        case 'OS-02': { // Memory Map + 7-State Diagram
+          // Left: Process Memory Map
+          drawText(c, 'Process RAM Layout', 715, 166, { font: 'title', size: 21, align: 'center', color: P.c5.stroke });
+          const segs = [
+            ['Stack ↓↓↓ (Locals)', P.c4],
+            ['Heap ↑↑↑ (malloc)', P.c1],
+            ['Uninit Data (BSS)', P.c5],
+            ['Init Data (Globals)', P.c2],
+            ['Text / Code (RO)', P.c3]
+          ];
+          segs.forEach((s, i) => {
+            drawBox(rc, 622, 185 + i * 82, 188, 72, s[1], { seed: 430 + i });
+            drawText(c, s[0], 716, 226 + i * 82, { font: 'code', size: 12.5, align: 'center' });
+          });
+
+          // Right: 7-State Process Diagram
+          drawText(c, '7-State Process Transition Diagram (RAM vs. Disk)', 1195, 166, { font: 'title', size: 22, align: 'center', color: P.c2.stroke });
+          drawOval(rc, 895, 255, 110, 56, P.c1, { seed: 440 }); drawText(c, 'New', 895, 261, { size: 17, align: 'center' });
+          drawOval(rc, 1085, 255, 120, 56, P.c2, { seed: 441 }); drawText(c, 'Ready', 1085, 261, { size: 17, align: 'center' });
+          drawOval(rc, 1295, 255, 130, 56, P.c3, { seed: 442 }); drawText(c, 'Running', 1295, 261, { size: 17, align: 'center' });
+          drawOval(rc, 1495, 255, 125, 56, P.c4, { seed: 443 }); drawText(c, 'Terminated', 1495, 261, { size: 16, align: 'center' });
+          drawOval(rc, 1295, 405, 135, 56, P.c5, { seed: 444 }); drawText(c, 'Blocked/Wait', 1295, 411, { size: 16, align: 'center' });
+
+          // Suspend states on Disk
+          rc.line(835, 475, 1555, 475, { stroke: P.c4.stroke, strokeLineDash: [8,5], strokeWidth: 2, seed: 445 });
+          drawText(c, 'Secondary Disk (MTS Swap Area)', 1445, 496, { font: 'code', size: 11.5, align: 'center', color: P.c4.stroke });
+          drawOval(rc, 1085, 555, 165, 56, P.c1, { seed: 446 }); drawText(c, 'Suspend-Ready', 1085, 561, { size: 16, align: 'center' });
+          drawOval(rc, 1295, 555, 175, 56, P.c4, { seed: 447 }); drawText(c, 'Suspend-Blocked', 1295, 561, { size: 16, align: 'center' });
+
+          drawArrow(rc, c, 952, 255, 1022, 255, { stroke: P.ink, label: 'LTS', seed: 450 });
+          drawArrow(rc, c, 1148, 245, 1228, 245, { stroke: P.c3.stroke, label: 'STS/Disp', seed: 451 });
+          drawArrow(rc, c, 1228, 268, 1148, 268, { stroke: P.c1.stroke, label: 'Preempt', labelDy: 18, seed: 452 });
+          drawArrow(rc, c, 1362, 255, 1430, 255, { stroke: P.c4.stroke, label: 'exit()', seed: 453 });
+          drawArrow(rc, c, 1295, 286, 1295, 374, { stroke: P.c5.stroke, label: 'I/O req', labelDx: 32, seed: 454 });
+          drawArrow(rc, c, 1225, 405, 1105, 286, { stroke: P.c2.stroke, label: 'I/O done', labelDx: -36, seed: 455 });
+          drawArrow(rc, c, 1295, 436, 1295, 524, { stroke: P.c4.stroke, label: 'MTS', labelDx: 24, seed: 456 });
+          drawArrow(rc, c, 1085, 524, 1085, 286, { stroke: P.c2.stroke, label: 'Resume', labelDx: -34, seed: 457 });
+          drawArrow(rc, c, 1205, 555, 1170, 555, { stroke: P.c3.stroke, seed: 458 });
+          break;
+        }
+
+        case 'OS-03': { // Gantt Charts: FCFS vs SJF vs SRTF + HRRN
+          drawText(c, 'Gantt Comparison: P1(AT=0,BT=8), P2(AT=1,BT=4), P3(AT=2,BT=2)', 625, 168, { font: 'title', size: 22, color: P.c2.stroke });
+
+          // FCFS
+          drawText(c, '1. FCFS (Convoy Effect — Avg WT = 7.33):', 625, 212, { font: 'code', size: 13.5, color: P.c4.stroke });
+          drawBox(rc, 625, 224, 480, 52, P.c4, { seed: 460 }); drawText(c, 'P1 (0..8)', 865, 256, { font: 'code', size: 15, align: 'center' });
+          drawBox(rc, 1105, 224, 240, 52, P.c2, { seed: 461 }); drawText(c, 'P2 (8..12)', 1225, 256, { font: 'code', size: 15, align: 'center' });
+          drawBox(rc, 1345, 224, 120, 52, P.c3, { seed: 462 }); drawText(c, 'P3 (12..14)', 1405, 256, { font: 'code', size: 13, align: 'center' });
+
+          // SJF
+          drawText(c, '2. SJF Non-Preemptive (P3 runs before P2 at t=8 — Avg WT = 6.67):', 625, 316, { font: 'code', size: 13.5, color: P.c1.stroke });
+          drawBox(rc, 625, 328, 480, 52, P.c4, { seed: 463 }); drawText(c, 'P1 (0..8)', 865, 360, { font: 'code', size: 15, align: 'center' });
+          drawBox(rc, 1105, 328, 120, 52, P.c3, { seed: 464 }); drawText(c, 'P3 (8..10)', 1165, 360, { font: 'code', size: 13, align: 'center' });
+          drawBox(rc, 1225, 328, 240, 52, P.c2, { seed: 465 }); drawText(c, 'P2 (10..14)', 1345, 360, { font: 'code', size: 15, align: 'center' });
+
+          // SRTF
+          drawText(c, '3. SRTF Preemptive (Strictly Shorter Preempts — Optimal Avg WT = 3.0!):', 625, 420, { font: 'code', size: 13.5, color: P.c3.stroke });
+          drawBox(rc, 625, 432, 60, 52, P.c4, { seed: 466 });  drawText(c, 'P1', 655, 464, { font: 'code', size: 14, align: 'center' });
+          drawBox(rc, 685, 432, 60, 52, P.c2, { seed: 467 });  drawText(c, 'P2', 715, 464, { font: 'code', size: 14, align: 'center' });
+          drawBox(rc, 745, 432, 120, 52, P.c3, { seed: 468 }); drawText(c, 'P3 (2..4)', 805, 464, { font: 'code', size: 13, align: 'center' });
+          drawBox(rc, 865, 432, 180, 52, P.c2, { seed: 469 }); drawText(c, 'P2 (4..7)', 955, 464, { font: 'code', size: 14, align: 'center' });
+          drawBox(rc, 1045, 432, 420, 52, P.c4, { seed: 470 }); drawText(c, 'P1 (7..14)', 1255, 464, { font: 'code', size: 15, align: 'center' });
+
+          // HRRN Callout
+          drawBox(rc, 625, 518, 925, 92, P.c5, { seed: 471 });
+          drawText(c, 'HRRN (Highest Response Ratio Next — Non-Preemptive, No Starvation!)', 1087, 552, { font: 'title', size: 23, align: 'center', color: P.c5.stroke });
+          drawText(c, 'Response Ratio = (Waiting Time W + Service Time S) / S   ->   Pick MAX ratio at each decision!', 1087, 588, { font: 'code', size: 13.5, align: 'center' });
+          break;
+        }
+
+        case 'OS-04': { // RR Spectrum + MLFQ 3-Tier Waterfall
+          // Top: Time Quantum Q Spectrum
+          drawText(c, '1. Round Robin Time Quantum (Q) Spectrum', 625, 168, { font: 'title', size: 22, color: P.c2.stroke });
+          drawBox(rc, 625, 186, 290, 96, P.c4, { seed: 480 });
+          drawText(c, 'Q → 0 (Too Small)', 770, 218, { font: 'code', size: 14, align: 'center', color: P.c4.stroke });
+          drawText(c, 'Excessive Context Switches', 770, 246, { size: 16, align: 'center' });
+          drawText(c, 'CPU Efficiency η → 0%', 770, 270, { font: 'code', size: 12.5, align: 'center' });
+
+          drawBox(rc, 945, 186, 290, 96, P.c3, { seed: 481 });
+          drawText(c, 'Optimal Q (~10–100 ms)', 1090, 218, { font: 'code', size: 14, align: 'center', color: P.c3.stroke });
+          drawText(c, 'Great Response Time +', 1090, 246, { size: 16, align: 'center' });
+          drawText(c, 'High CPU Utilization ✓', 1090, 270, { font: 'code', size: 12.5, align: 'center' });
+
+          drawBox(rc, 1265, 186, 290, 96, P.c1, { seed: 482 });
+          drawText(c, 'Q > max(BT) (Too Large)', 1410, 218, { font: 'code', size: 14, align: 'center', color: P.c1.stroke });
+          drawText(c, 'Zero Preemption ->', 1410, 246, { size: 16, align: 'center' });
+          drawText(c, 'Degrades into FCFS!', 1410, 270, { font: 'code', size: 12.5, align: 'center' });
+
+          // Bottom: MLFQ 3-Tier Waterfall
+          drawText(c, '2. Multi-Level Feedback Queue (MLFQ) — Penalizes Long CPU-Bound Jobs', 625, 326, { font: 'title', size: 22, color: P.c5.stroke });
+          drawBox(rc, 625, 348, 690, 68, P.c3, { seed: 485 });
+          drawText(c, 'Queue 0 (Highest Priority):  Round Robin  Q = 4 ms   (Interactive / I/O finish fast!)', 645, 389, { font: 'code', size: 13.5 });
+
+          drawArrow(rc, c, 970, 418, 970, 452, { stroke: P.c4.stroke, label: 'Not done? Demote!', labelDx: 72, seed: 486 });
+          drawBox(rc, 625, 456, 690, 68, P.c2, { seed: 487 });
+          drawText(c, 'Queue 1 (Medium Priority):   Round Robin  Q = 14 ms', 645, 497, { font: 'code', size: 13.5 });
+
+          drawArrow(rc, c, 970, 526, 970, 558, { stroke: P.c4.stroke, label: 'Still CPU-bound? Demote!', labelDx: 90, seed: 488 });
+          drawBox(rc, 625, 562, 690, 58, P.c5, { seed: 489 });
+          drawText(c, 'Queue 2 (Lowest Priority):   RR Q = 24 ms  or  FCFS', 645, 597, { font: 'code', size: 13.5 });
+
+          // Aging Feedback Arrow on right
+          drawBox(rc, 1345, 348, 210, 272, P.c1, { seed: 490 });
+          drawText(c, 'Aging Boost ↑', 1450, 392, { font: 'title', size: 24, align: 'center', color: P.c1.stroke });
+          drawArrow(rc, c, 1450, 575, 1450, 425, { stroke: P.c3.stroke, strokeWidth: 3, seed: 491 });
+          drawText(c, 'Prevents', 1450, 604, { size: 16, align: 'center' });
+          break;
+        }
+
+        case 'OS-05': { // Race Condition Assembly + Sync Matrix + Priority Inversion
+          drawText(c, '1. Race Condition (count = 5)', 780, 166, { font: 'title', size: 21, align: 'center', color: P.c4.stroke });
+          drawBox(rc, 622, 182, 315, 250, P.c4, { seed: 500 });
+          const asm = [
+            'P1: LOAD R1, C   (R1=5)',
+            'P1: INC  R1      (R1=6)',
+            '--- [PREEMPT to P2!] ---',
+            'P2: LOAD R2, C   (R2=5)',
+            'P2: DEC  R2      (R2=4)',
+            'P2: STORE C, R2  (C=4)',
+            'P1: STORE C, R1  (C=6!)'
+          ];
+          asm.forEach((l, i) => drawText(c, l, 636, 212 + i * 32, { font: 'code', size: 12.5, color: i === 2 ? P.c4.stroke : P.ink }));
+
+          // Right: Sync Comparison Matrix
+          drawText(c, '2. Synchronization Solutions Matrix', 1265, 166, { font: 'title', size: 21, align: 'center', color: P.c2.stroke });
+          const mat = [
+            ['Solution', 'ME', 'Prog', 'BW', 'Procs'],
+            ['Lock Var', 'NO', 'YES', 'NO', 'N'],
+            ['Strict Alt', 'YES', 'NO', 'YES', '2'],
+            ["Peterson's", 'YES', 'YES', 'YES', '2'],
+            ['TSL / Swap', 'YES', 'YES', 'NO', 'N']
+          ];
+          const cw = [175, 95, 105, 95, 110];
+          mat.forEach((row, r) => {
+            let cx = 965;
+            row.forEach((cell, col) => {
+              const cObj = r === 0 ? P.c2 : (cell === 'YES' ? P.c3 : (cell === 'NO' ? P.c4 : null));
+              drawBox(rc, cx, 182 + r * 48, cw[col] - 4, 42, cObj, { fill: cObj ? cObj.fill : P.cardBg, fillStyle: cObj ? 'hachure' : 'solid', seed: 510 + r*5 + col });
+              drawText(c, cell, cx + cw[col]/2 - 2, 209 + r * 48, { font: 'code', size: 13, align: 'center' });
+              cx += cw[col];
+            });
+          });
+
+          // Bottom: Priority Inversion (NASA Mars Pathfinder)
+          drawBox(rc, 622, 456, 932, 160, P.c1, { seed: 540 });
+          drawText(c, '3. Priority Inversion (NASA Mars Pathfinder Bug) & Priority Inheritance Fix', 642, 488, { font: 'title', size: 22, color: P.c1.stroke });
+          drawBox(rc, 642, 506, 175, 48, P.c2, { seed: 541 }); drawText(c, 'Low (Holds Lock)', 729, 536, { font: 'code', size: 12, align: 'center' });
+          drawArrow(rc, c, 822, 530, 882, 530, { stroke: P.c4.stroke, label: 'Preempts', seed: 542 });
+          drawBox(rc, 886, 506, 195, 48, P.c4, { seed: 543 }); drawText(c, 'Med (Runs CPU!)', 983, 536, { font: 'code', size: 12, align: 'center' });
+          drawBox(rc, 1110, 506, 195, 48, P.c5, { seed: 544 }); drawText(c, 'High (Blocked!)', 1207, 536, { font: 'code', size: 12, align: 'center' });
+          drawBox(rc, 1330, 506, 205, 88, P.c3, { seed: 545 });
+          drawText(c, 'FIX: Priority', 1432, 540, { font: 'title', size: 21, align: 'center', color: P.c3.stroke });
+          drawText(c, 'Inheritance!', 1432, 570, { font: 'title', size: 21, align: 'center', color: P.c3.stroke });
+          drawText(c, 'Low temporarily inherits High priority -> finishes CS -> releases Lock immediately!', 642, 594, { size: 16 });
+          break;
+        }
+
+        case 'OS-06': { // Dining Philosophers + Semaphore + Concurrency vs Parallelism
+          // Left: Dining Philosophers Circle
+          drawText(c, '1. Dining Philosophers (5)', 785, 168, { font: 'title', size: 22, align: 'center', color: P.c5.stroke });
+          drawCircle(rc, 785, 330, 150, P.c1, { seed: 550 });
+          drawText(c, 'Table', 785, 336, { font: 'title', size: 22, align: 'center' });
+          for (let i = 0; i < 5; i++) {
+            const ang = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+            const px = 785 + 122 * Math.cos(ang);
+            const py = 330 + 122 * Math.sin(ang);
+            drawCircle(rc, px, py, 48, i === 4 ? P.c3 : P.c2, { seed: 551 + i });
+            drawText(c, `P${i}`, px, py + 6, { font: 'code', size: 14, align: 'center' });
+          }
+          drawText(c, 'P0..P3: L→R  |  P4: R→L (No Deadlock!)', 785, 515, { font: 'code', size: 12.5, align: 'center', color: P.c3.stroke });
+
+          // Top-Right: Reader-Writer & Semaphore
+          drawBox(rc, 975, 155, 580, 215, P.c2, { seed: 560 });
+          drawText(c, '2. Counting Semaphore & Reader-Writer', 995, 188, { font: 'title', size: 22, color: P.c2.stroke });
+          drawText(c, '• down(S): S--; if (S < 0) sleep() in wait queue', 995, 224, { font: 'code', size: 13 });
+          drawText(c, '• up(S):   S++; if (S <= 0) wakeup(1 process)', 995, 256, { font: 'code', size: 13 });
+          drawText(c, '• Reader-Writer: 1st Reader locks DB (down(db));', 995, 296, { size: 17 });
+          drawText(c, '  other Readers enter freely; Last Reader unlocks DB!', 995, 326, { size: 17, color: P.c3.stroke });
+
+          // Bottom-Right: Concurrency vs Parallelism
+          drawBox(rc, 975, 392, 280, 222, P.c1, { seed: 562 });
+          drawText(c, 'Concurrency', 1115, 426, { font: 'title', size: 23, align: 'center', color: P.c1.stroke });
+          drawText(c, '1 CPU (Coffee Machine)', 1115, 462, { size: 16, align: 'center' });
+          drawBox(rc, 1005, 485, 220, 42, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 563 });
+          drawText(c, 'T1 | T2 | T1 | T2', 1115, 512, { font: 'code', size: 14, align: 'center' });
+          drawText(c, 'Interleaved execution', 1115, 566, { size: 15, align: 'center', color: P.muted });
+
+          drawBox(rc, 1275, 392, 280, 222, P.c3, { seed: 564 });
+          drawText(c, 'Parallelism', 1415, 426, { font: 'title', size: 23, align: 'center', color: P.c3.stroke });
+          drawText(c, '2+ CPUs Simultaneously', 1415, 462, { size: 16, align: 'center' });
+          drawBox(rc, 1305, 485, 220, 32, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 565 });
+          drawText(c, 'Core 1: T1 ───────►', 1415, 506, { font: 'code', size: 12.5, align: 'center' });
+          drawBox(rc, 1305, 526, 220, 32, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 566 });
+          drawText(c, 'Core 2: T2 ───────►', 1415, 547, { font: 'code', size: 12.5, align: 'center' });
+          break;
+        }
+
+        case 'OS-07': { // RAG + Safe/Unsafe/Deadlock Venn + 4 Conditions
+          // Left: RAG Cycle
+          drawText(c, '1. Resource Allocation Graph (RAG)', 790, 168, { font: 'title', size: 22, align: 'center', color: P.c4.stroke });
+          drawCircle(rc, 685, 275, 64, P.c2, { seed: 570 }); drawText(c, 'P1', 685, 281, { font: 'code', size: 16, align: 'center' });
+          drawBox(rc, 855, 245, 64, 64, P.c1, { seed: 571 }); drawText(c, 'R1', 887, 283, { font: 'code', size: 16, align: 'center' });
+          drawCircle(rc, 887, 435, 64, P.c2, { seed: 572 }); drawText(c, 'P2', 887, 441, { font: 'code', size: 16, align: 'center' });
+          drawBox(rc, 653, 403, 64, 64, P.c1, { seed: 573 }); drawText(c, 'R2', 685, 441, { font: 'code', size: 16, align: 'center' });
+
+          drawArrow(rc, c, 720, 275, 850, 275, { stroke: P.c4.stroke, label: 'Req', seed: 574 });
+          drawArrow(rc, c, 887, 312, 887, 398, { stroke: P.c3.stroke, label: 'Alloc', labelDx: 26, seed: 575 });
+          drawArrow(rc, c, 852, 435, 722, 435, { stroke: P.c4.stroke, label: 'Req', labelDy: 18, seed: 576 });
+          drawArrow(rc, c, 685, 398, 685, 312, { stroke: P.c3.stroke, label: 'Alloc', labelDx: -28, seed: 577 });
+
+          drawText(c, 'Single-Inst Cycle = Deadlock!', 790, 520, { font: 'code', size: 13, align: 'center', color: P.c4.stroke });
+          drawText(c, 'Multi-Inst Cycle = Maybe', 790, 548, { font: 'code', size: 13, align: 'center', color: P.muted });
+
+          // Right-Top: Safe / Unsafe / Deadlock Nested Venn
+          drawText(c, '2. Safe vs. Unsafe vs. Deadlock', 1265, 168, { font: 'title', size: 22, align: 'center', color: P.c3.stroke });
+          drawBox(rc, 1005, 188, 520, 215, P.c3, { seed: 580 });
+          drawText(c, 'SAFE STATE (Safe Sequence Exists ✓)', 1025, 218, { font: 'code', size: 13.5, color: P.c3.stroke });
+          drawBox(rc, 1185, 232, 320, 155, P.c1, { seed: 581 });
+          drawText(c, 'UNSAFE STATE (Warning!)', 1205, 260, { font: 'code', size: 13, color: P.c1.stroke });
+          drawBox(rc, 1275, 284, 210, 86, P.c4, { seed: 582 });
+          drawText(c, 'DEADLOCK ☠', 1380, 334, { font: 'code', size: 16, align: 'center', color: P.c4.stroke });
+
+          // Right-Bottom: 4 Coffman Conditions
+          drawBox(rc, 1005, 428, 520, 182, P.c5, { seed: 585 });
+          drawText(c, '3. 4 Necessary Conditions (Break ANY 1 to Prevent):', 1025, 460, { font: 'title', size: 21, color: P.c5.stroke });
+          drawText(c, '1. Mutual Exclusion     2. Hold & Wait', 1025, 502, { font: 'code', size: 14 });
+          drawText(c, '3. No Preemption        4. Circular Wait (Fix: Numbering!)', 1025, 542, { font: 'code', size: 13.5 });
+          drawText(c, 'Min Resources for Freedom = Σ(max_i - 1) + 1', 1025, 586, { font: 'code', size: 14, color: P.c3.stroke });
+          break;
+        }
+
+        case 'OS-08': { // Paging + TLB Hardware + Segmentation
+          drawText(c, '1. Paging + TLB Address Translation Pipeline', 625, 168, { font: 'title', size: 22, color: P.c2.stroke });
+          drawBox(rc, 625, 225, 115, 76, P.c2, { seed: 590 });
+          drawText(c, 'CPU', 682, 258, { font: 'title', size: 22, align: 'center' });
+          drawText(c, '(P | d)', 682, 286, { font: 'code', size: 14, align: 'center' });
+
+          drawArrow(rc, c, 744, 250, 835, 215, { stroke: P.c3.stroke, label: 'P', seed: 591 });
+          drawBox(rc, 840, 180, 215, 88, P.c3, { seed: 592 });
+          drawText(c, 'TLB (Parallel)', 947, 214, { font: 'title', size: 21, align: 'center' });
+          drawText(c, 'Hit: C + M ✓', 947, 246, { font: 'code', size: 13.5, align: 'center', color: P.c3.stroke });
+
+          drawArrow(rc, c, 744, 275, 835, 325, { stroke: P.c4.stroke, label: 'Miss', seed: 593 });
+          drawBox(rc, 840, 295, 215, 92, P.c5, { seed: 594 });
+          drawText(c, 'Page Table (RAM)', 947, 330, { font: 'title', size: 20, align: 'center' });
+          drawText(c, 'Miss: C + 2M', 947, 362, { font: 'code', size: 13.5, align: 'center', color: P.c4.stroke });
+
+          drawArrow(rc, c, 1060, 225, 1175, 265, { stroke: P.c3.stroke, label: 'Frame F', seed: 595 });
+          drawArrow(rc, c, 1060, 340, 1175, 295, { stroke: P.c5.stroke, seed: 596 });
+
+          drawBox(rc, 1180, 242, 130, 76, P.c1, { seed: 597 });
+          drawText(c, 'PA', 1245, 274, { font: 'title', size: 22, align: 'center' });
+          drawText(c, '(F | d)', 1245, 302, { font: 'code', size: 14, align: 'center' });
+
+          drawArrow(rc, c, 1315, 280, 1385, 280, { stroke: P.ink, seed: 598 });
+          drawBox(rc, 1390, 212, 160, 140, P.c2, { seed: 599 });
+          drawText(c, 'Physical', 1470, 268, { font: 'title', size: 23, align: 'center' });
+          drawText(c, 'RAM', 1470, 302, { font: 'title', size: 23, align: 'center' });
+
+          // Bottom: Multi-Level Paging & Segmentation
+          drawBox(rc, 625, 430, 445, 180, P.c1, { seed: 600 });
+          drawText(c, '2. Multi-Level Paging Split:', 645, 464, { font: 'title', size: 22 });
+          drawBox(rc, 645, 486, 130, 52, P.c2, { seed: 601 }); drawText(c, 'P1 (Outer)', 710, 518, { font: 'code', size: 12.5, align: 'center' });
+          drawBox(rc, 775, 486, 130, 52, P.c5, { seed: 602 }); drawText(c, 'D1 (Inner)', 840, 518, { font: 'code', size: 12.5, align: 'center' });
+          drawBox(rc, 905, 486, 145, 52, P.c3, { seed: 603 }); drawText(c, 'd (Offset)', 977, 518, { font: 'code', size: 12.5, align: 'center' });
+          drawText(c, 'Prevents huge contiguous Page Tables in RAM!', 645, 578, { size: 16 });
+
+          drawBox(rc, 1095, 430, 455, 180, P.c4, { seed: 604 });
+          drawText(c, '3. Segmentation Hardware Check:', 1115, 464, { font: 'title', size: 22, color: P.c4.stroke });
+          drawText(c, 'Logical Addr = (Seg S, Offset d)', 1115, 504, { font: 'code', size: 14 });
+          drawText(c, 'If d < Limit[S] -> PA = Base[S] + d ✓', 1115, 540, { font: 'code', size: 13.5, color: P.c3.stroke });
+          drawText(c, 'Else -> TRAP (Segmentation Fault!)', 1115, 576, { font: 'code', size: 13.5, color: P.c4.stroke });
+          break;
+        }
+
+        case 'OS-09': { // Page Fault Pipeline + Belady's + Thrashing Curve
+          // Top: Page Fault Pipeline
+          drawText(c, '1. Demand Paging — Page Fault Handling Pipeline', 625, 166, { font: 'title', size: 22, color: P.c4.stroke });
+          const pf = ['Valid=0\n(Trap)', 'OS VMM\nChecks', 'Disk Read\n(Swap)', 'Free/Victim\n(Dirty?)', 'Update PT\n& Restart'];
+          pf.forEach((s, i) => {
+            const x = 625 + i * 190;
+            drawBox(rc, x, 184, 155, 76, i === 0 ? P.c4 : (i === 4 ? P.c3 : P.c2), { seed: 610 + i });
+            const [l1, l2] = s.split('\n');
+            drawText(c, l1, x + 77, 216, { font: 'code', size: 13, align: 'center' });
+            drawText(c, l2, x + 77, 242, { font: 'code', size: 12.5, align: 'center', color: P.muted });
+            if (i < 4) drawArrow(rc, c, x + 158, 222, x + 186, 222, { stroke: P.ink, head: 7, seed: 616 + i });
+          });
+
+          // Bottom-Left: Belady's Anomaly Graph
+          drawText(c, "2. Belady's Anomaly (FIFO)", 795, 310, { font: 'title', size: 22, align: 'center', color: P.c4.stroke });
+          const bx = 655, by = 560;
+          drawArrow(rc, c, bx, by, bx + 290, by, { stroke: P.ink, label: 'Frames ↑', labelDx: 110, labelDy: 22, seed: 620 });
+          drawArrow(rc, c, bx, by, bx, by - 210, { stroke: P.ink, label: 'Faults', labelDx: -26, labelDy: -85, seed: 621 });
+          rc.linearPath([[bx+30, by-170], [bx+110, by-110], [bx+190, by-145], [bx+260, by-70]], { stroke: P.c4.stroke, strokeWidth: 3, seed: 622 });
+          drawText(c, 'Spike! (3→4 frames)', bx + 190, by - 156, { font: 'code', size: 12, align: 'center', color: P.c4.stroke });
+
+          // Bottom-Right: Thrashing Curve
+          drawText(c, '3. Thrashing Curve (CPU Util vs. Multiprogramming)', 1295, 310, { font: 'title', size: 22, align: 'center', color: P.c5.stroke });
+          const tx = 1045, ty = 560;
+          drawArrow(rc, c, tx, ty, tx + 490, ty, { stroke: P.ink, label: 'Degree of Multiprogramming ↑', labelDx: 150, labelDy: 22, seed: 625 });
+          drawArrow(rc, c, tx, ty, tx, ty - 210, { stroke: P.ink, label: 'CPU %', labelDx: -26, labelDy: -85, seed: 626 });
+          rc.curve([[tx+15, ty-20], [tx+150, ty-155], [tx+275, ty-190], [tx+360, ty-135], [tx+465, ty-25]], { stroke: P.c3.stroke, strokeWidth: 3.2, seed: 627 });
+          rc.line(tx + 295, ty - 200, tx + 295, ty, { stroke: P.c4.stroke, strokeLineDash: [6,5], strokeWidth: 2, seed: 628 });
+          drawText(c, 'THRASHING! (D > M)', tx + 400, ty - 140, { font: 'code', size: 13.5, align: 'center', color: P.c4.stroke });
+          drawText(c, 'MTS Suspends Jobs', tx + 400, ty - 114, { size: 15, align: 'center' });
+          break;
+        }
+
+        case 'OS-10': { // Disk Geometry + UNIX Inode + fork() Tree
+          // Top-Left: Disk Geometry
+          drawText(c, '1. Disk Geometry', 745, 166, { font: 'title', size: 21, align: 'center', color: P.c2.stroke });
+          drawCircle(rc, 745, 295, 195, P.c2, { seed: 630 });
+          drawCircle(rc, 745, 295, 130, P.c1, { seed: 631 });
+          drawCircle(rc, 745, 295, 42, P.c4, { seed: 632 });
+          rc.line(745, 197, 745, 392, { stroke: P.ink, seed: 633 });
+          rc.line(648, 295, 842, 295, { stroke: P.ink, seed: 634 });
+          drawText(c, 'Tracks + Sectors', 745, 420, { font: 'code', size: 13, align: 'center' });
+
+          // Top-Right: UNIX Inode
+          drawText(c, '2. UNIX Inode Pointer Structure', 1225, 166, { font: 'title', size: 21, align: 'center', color: P.c5.stroke });
+          drawBox(rc, 905, 185, 645, 210, P.c5, { seed: 635 });
+          drawBox(rc, 925, 205, 160, 170, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 636 });
+          drawText(c, 'Metadata', 1005, 240, { font: 'code', size: 13, align: 'center' });
+          drawText(c, 'Direct (12)', 1005, 275, { font: 'code', size: 12.5, align: 'center', color: P.c3.stroke });
+          drawText(c, 'Single Ind.', 1005, 305, { font: 'code', size: 12.5, align: 'center', color: P.c2.stroke });
+          drawText(c, 'Double Ind.', 1005, 335, { font: 'code', size: 12.5, align: 'center', color: P.c1.stroke });
+          drawText(c, 'Triple Ind.', 1005, 365, { font: 'code', size: 12.5, align: 'center', color: P.c4.stroke });
+
+          drawArrow(rc, c, 1090, 270, 1185, 245, { stroke: P.c3.stroke, seed: 637 });
+          drawBox(rc, 1190, 215, 155, 58, P.c3, { seed: 638 }); drawText(c, 'Data Blocks', 1267, 250, { size: 16, align: 'center' });
+          drawArrow(rc, c, 1090, 325, 1185, 335, { stroke: P.c1.stroke, seed: 639 });
+          drawBox(rc, 1190, 305, 155, 58, P.c1, { seed: 640 }); drawText(c, 'Index Block', 1267, 340, { size: 16, align: 'center' });
+          drawArrow(rc, c, 1350, 334, 1410, 334, { stroke: P.c4.stroke, seed: 641 });
+          drawBox(rc, 1415, 305, 115, 58, P.c4, { seed: 642 }); drawText(c, 'Huge File', 1472, 340, { size: 15, align: 'center' });
+
+          // Bottom: Booting Chain + fork() Binary Tree
+          drawBox(rc, 625, 450, 500, 165, P.c3, { seed: 645 });
+          drawText(c, '3. Booting Sequence:', 645, 482, { font: 'title', size: 22, color: P.c3.stroke });
+          drawText(c, 'Power → POST → BIOS → Bootstrap → MBR → Kernel', 645, 526, { font: 'code', size: 13 });
+          drawText(c, 'Threads: Share Code/Data/Heap; Private Stack & Regs', 645, 574, { size: 16.5 });
+
+          drawBox(rc, 1145, 450, 405, 165, P.c1, { seed: 646 });
+          drawText(c, '4. fork() Tree (2 forks -> 4 procs)', 1347, 482, { font: 'title', size: 21, align: 'center' });
+          drawCircle(rc, 1347, 520, 36, P.c2, { seed: 647 }); drawText(c, 'P', 1347, 525, { font: 'code', size: 13, align: 'center' });
+          drawCircle(rc, 1265, 582, 36, P.c3, { seed: 648 }); drawText(c, 'P', 1265, 587, { font: 'code', size: 13, align: 'center' });
+          drawCircle(rc, 1430, 582, 36, P.c4, { seed: 649 }); drawText(c, 'C1', 1430, 587, { font: 'code', size: 12, align: 'center' });
+          rc.line(1332, 535, 1280, 566, { stroke: P.ink, seed: 650 });
+          rc.line(1362, 535, 1415, 566, { stroke: P.ink, seed: 651 });
+          break;
+        }
+
+        // ---------------- PART 2: LINUX DIAGRAMS (LX-01 TO LX-06) ----------------
+        case 'LX-01': { // Layered Linux Stack + VirtualBox Architecture
+          drawText(c, '1. Layered Linux Architecture', 835, 168, { font: 'title', size: 22, align: 'center', color: P.c3.stroke });
+          const stk = [
+            ['User Applications (Firefox, VS Code, Terminal)', P.c2],
+            ['Desktop Environment (GNOME) & Shell (Bash)', P.c5],
+            ['GNU Core Utilities (Richard Stallman)', P.c1],
+            ['Linux Kernel (Linus Torvalds — OS Engine)', P.c3],
+            ['Physical Hardware (CPU, RAM, Disk, NIC)', P.c4]
+          ];
+          stk.forEach((s, i) => {
+            drawBox(rc, 625, 190 + i * 82, 420, 68, s[1], { seed: 700 + i });
+            drawText(c, s[0], 835, 230 + i * 82, { size: 17, align: 'center' });
+          });
+
+          drawText(c, '2. VirtualBox Type-2 Hypervisor', 1315, 168, { font: 'title', size: 22, align: 'center', color: P.c2.stroke });
+          drawBox(rc, 1085, 190, 465, 405, P.c2, { seed: 710 });
+          drawBox(rc, 1110, 215, 415, 150, P.c3, { seed: 711 });
+          drawText(c, 'Guest OS: Ubuntu 20.04 LTS', 1317, 255, { font: 'title', size: 24, align: 'center' });
+          drawText(c, 'Dynamic .VDI Virtual Hard Disk', 1317, 294, { font: 'code', size: 14, align: 'center' });
+          drawText(c, 'NAT Networking (Instant Internet)', 1317, 330, { size: 16, align: 'center' });
+
+          drawBox(rc, 1110, 385, 415, 82, P.c1, { seed: 712 });
+          drawText(c, 'Oracle VirtualBox (Type-2 Hypervisor)', 1317, 432, { font: 'title', size: 23, align: 'center' });
+
+          drawBox(rc, 1110, 488, 415, 82, P.c5, { seed: 713 });
+          drawText(c, 'Host OS (Windows / macOS) + Physical PC', 1317, 535, { font: 'title', size: 22, align: 'center' });
+          break;
+        }
+
+        case 'LX-02': { // Directory Tree (Absolute vs Relative) + ls -lah Dissection
+          drawText(c, '1. Absolute Path vs. Relative Path Tree', 845, 168, { font: 'title', size: 22, align: 'center', color: P.c3.stroke });
+          drawBox(rc, 795, 188, 100, 48, P.c4, { seed: 720 }); drawText(c, '/ (Root)', 845, 218, { font: 'code', size: 14, align: 'center' });
+          drawArrow(rc, c, 845, 240, 845, 282, { stroke: P.ink, seed: 721 });
+          drawBox(rc, 785, 286, 120, 48, P.c2, { seed: 722 }); drawText(c, '/home', 845, 316, { font: 'code', size: 14, align: 'center' });
+          drawArrow(rc, c, 845, 338, 845, 380, { stroke: P.ink, seed: 723 });
+          drawBox(rc, 765, 384, 160, 48, P.c3, { seed: 724 }); drawText(c, 'josh (~)', 845, 414, { font: 'code', size: 14, align: 'center' });
+          drawArrow(rc, c, 805, 436, 725, 488, { stroke: P.c3.stroke, label: 'Rel: Documents', labelDx: -42, seed: 725 });
+          drawArrow(rc, c, 885, 436, 965, 488, { stroke: P.c2.stroke, seed: 726 });
+          drawBox(rc, 635, 492, 180, 48, P.c1, { seed: 727 }); drawText(c, 'Documents', 725, 522, { font: 'code', size: 14, align: 'center' });
+          drawBox(rc, 875, 492, 180, 48, P.c5, { seed: 728 }); drawText(c, 'ansible-examples', 965, 522, { font: 'code', size: 13, align: 'center' });
+          drawText(c, 'Abs: /home/josh/Documents   |   Up 1: cd ..', 845, 588, { font: 'code', size: 13.5, align: 'center', color: P.c2.stroke });
+
+          // Right: ls -lah Output Column Dissection
+          drawText(c, '2. Dissecting `ls -lah` Output', 1320, 168, { font: 'title', size: 22, align: 'center', color: P.c2.stroke });
+          drawBox(rc, 1085, 195, 465, 410, P.c2, { seed: 730 });
+          drawBox(rc, 1105, 215, 425, 52, P.cardBg, { fill: P.codeBg, fillStyle: 'solid', seed: 731 });
+          drawText(c, 'drwxr-xr-x 2 josh josh 4.0K Oct 12 Docs', 1317, 246, { font: 'code', size: 12.5, align: 'center', color: P.codeInk });
+
+          const cols = [
+            ['drwxr-xr-x', 'Type (d=dir, -=file) + rwx Permissions'],
+            ['2', 'Number of hard links'],
+            ['josh  josh', 'Owner user & Owner group'],
+            ['4.0K', 'Human-readable size (-h flag)'],
+            ['Oct 12', 'Last modified timestamp'],
+            ['Docs', 'File/Dir name (.prefix = hidden!)']
+          ];
+          cols.forEach((cl, i) => {
+            drawText(c, cl[0], 1112, 308 + i * 48, { font: 'code', size: 13.5, color: P.c2.stroke });
+            drawText(c, '→ ' + cl[1], 1245, 308 + i * 48, { size: 16 });
+          });
+          break;
+        }
+
+        case 'LX-03': { // File Lifecycle & Content Pipeline
+          drawText(c, 'Linux File Lifecycle & Content Inspection Pipeline', 625, 168, { font: 'title', size: 23, color: P.c3.stroke });
+
+          const stages = [
+            { t: '1. Create', c: 'touch f\necho "hi" > f\ncat > f (^D)', col: P.c3 },
+            { t: '2. Inspect', c: 'file f\n(No ext needed!\nCase Sensitive)', col: P.c2 },
+            { t: '3. Copy / Move', c: 'cp -r src dst\nmv old new\n(Move/Rename)', col: P.c1 },
+            { t: '4. Read', c: 'cat / head -5\ntail / more\nless (scroll!)', col: P.c5 },
+            { t: '5. Delete', c: 'rm -i file\nrm -rf dir/\n(NO UNDO!)', col: P.c4 }
+          ];
+          stages.forEach((st, i) => {
+            const x = 622 + i * 190;
+            drawBox(rc, x, 200, 168, 225, st.col, { seed: 740 + i });
+            drawText(c, st.t, x + 84, 236, { font: 'title', size: 22, align: 'center' });
+            st.c.split('\n').forEach((ln, k) => {
+              drawText(c, ln, x + 84, 286 + k * 38, { font: 'code', size: 12.5, align: 'center' });
+            });
+            if (i < 4) drawArrow(rc, c, x + 170, 312, x + 188, 312, { stroke: P.ink, head: 7, seed: 750 + i });
+          });
+
+          // Bottom: Concatenation & Redirection Visual
+          drawBox(rc, 622, 462, 932, 148, P.c2, { seed: 760 });
+          drawText(c, 'Redirection & Concatenation:  cat file1.txt file2.txt > combined.txt', 1088, 502, { font: 'code', size: 15.5, align: 'center', color: P.c2.stroke });
+          drawText(c, '• >  Overwrites destination completely      • >> Appends safely to end of file', 1088, 548, { size: 18, align: 'center' });
+          drawText(c, '• more = Spacebar forward only              • less = Arrow keys Up/Down + q to quit', 1088, 584, { size: 18, align: 'center' });
+          break;
+        }
+
+        case 'LX-04': { // Full / Root FHS Tree
+          drawBox(rc, 1020, 146, 140, 48, P.c4, { seed: 770 });
+          drawText(c, '/  (Root)', 1090, 177, { font: 'code', size: 16, align: 'center', color: P.c4.stroke });
+
+          drawArrow(rc, c, 1020, 175, 765, 228, { stroke: P.c2.stroke, seed: 771 });
+          drawArrow(rc, c, 1090, 196, 1090, 228, { stroke: P.c4.stroke, seed: 772 });
+          drawArrow(rc, c, 1160, 175, 1410, 228, { stroke: P.c3.stroke, seed: 773 });
+
+          // Group 1: Binaries & Libs
+          drawBox(rc, 622, 232, 300, 382, P.c2, { seed: 775 });
+          drawText(c, 'Binaries & Libs', 772, 266, { font: 'title', size: 23, align: 'center', color: P.c2.stroke });
+          const g1 = ['/bin   User cmds (ls, cd)', '/sbin  Root admin cmds', '/lib   Shared libraries', '/usr   User utilities', '/opt   Optional 3rd-party', '/snap  Containerized Snaps'];
+          g1.forEach((l, i) => drawText(c, l, 640, 314 + i * 48, { font: 'code', size: 13 }));
+
+          // Group 2: System & Boot
+          drawBox(rc, 940, 232, 300, 382, P.c4, { seed: 776 });
+          drawText(c, 'System & Boot', 1090, 266, { font: 'title', size: 23, align: 'center', color: P.c4.stroke });
+          const g2 = ['/boot  Kernel + GRUB!', '/etc   .conf config files', '/proc  Virtual live procs', '/var   /var/log & /www', 'swap   Overflow RAM file'];
+          g2.forEach((l, i) => drawText(c, l, 958, 314 + i * 54, { font: 'code', size: 13 }));
+
+          // Group 3: Users & Devices
+          drawBox(rc, 1258, 232, 298, 382, P.c3, { seed: 777 });
+          drawText(c, 'Users & Devices', 1407, 266, { font: 'title', size: 23, align: 'center', color: P.c3.stroke });
+          const g3 = ['/home  /home/josh', '/root  Root user home', '/dev   Physical disks/USB', '/mnt   Manual mounts', '/media Auto-mounted USB', '/tmp   Cleared on reboot'];
+          g3.forEach((l, i) => drawText(c, l, 1276, 314 + i * 48, { font: 'code', size: 13 }));
+          break;
+        }
+
+        case 'LX-05': { // 3-Column SysAdmin Dashboard
+          drawText(c, '3-Column Linux SysAdmin Monitoring Dashboard', 1090, 168, { font: 'title', size: 23, align: 'center', color: P.c2.stroke });
+
+          // Col 1: CPU, RAM & Processes
+          drawBox(rc, 622, 190, 300, 424, P.c3, { seed: 780 });
+          drawText(c, '1. CPU, RAM & Procs', 772, 226, { font: 'title', size: 23, align: 'center', color: P.c3.stroke });
+          const s1 = [
+            ['uptime', 'Load avg: 1m, 5m, 15m'],
+            ['free -h', 'Total / Used / Free RAM'],
+            ['ps -A', 'Static PID list for kill'],
+            ['top', 'Built-in live monitor (q)'],
+            ['htop', 'Colorized UI (F10 / q)']
+          ];
+          s1.forEach((r, i) => {
+            drawBox(rc, 638, 248 + i * 70, 268, 58, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 781 + i });
+            drawText(c, r[0], 652, 274 + i * 70, { font: 'code', size: 14, color: P.c3.stroke });
+            drawText(c, r[1], 652, 296 + i * 70, { size: 15, color: P.muted });
+          });
+
+          // Col 2: Disks & Partitions
+          drawBox(rc, 940, 190, 300, 424, P.c1, { seed: 790 });
+          drawText(c, '2. Disks & Partitions', 1090, 226, { font: 'title', size: 23, align: 'center', color: P.c1.stroke });
+          const s2 = [
+            ['df -h', 'Disk free space & mount /'],
+            ['lsblk', 'Block tree (sda1, nvme0)'],
+            ['fdisk -l', 'Partition tables (sudo)'],
+            ['loop0..N', 'Snap virtual mounts (ignore)']
+          ];
+          s2.forEach((r, i) => {
+            drawBox(rc, 956, 248 + i * 86, 268, 70, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 791 + i });
+            drawText(c, r[0], 970, 278 + i * 86, { font: 'code', size: 14, color: P.c1.stroke });
+            drawText(c, r[1], 970, 304 + i * 86, { size: 15.5, color: P.muted });
+          });
+
+          // Col 3: Networking
+          drawBox(rc, 1258, 190, 298, 424, P.c2, { seed: 800 });
+          drawText(c, '3. Networking', 1407, 226, { font: 'title', size: 23, align: 'center', color: P.c2.stroke });
+          drawBox(rc, 1274, 250, 266, 155, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.c2.stroke, seed: 801 });
+          drawText(c, 'ip a  (Modern ✓)', 1407, 286, { font: 'code', size: 15, align: 'center', color: P.c2.stroke });
+          drawText(c, '• Interface (eth0 / enp0s3)', 1288, 322, { size: 15.5 });
+          drawText(c, '• IPv4 (inet) & IPv6', 1288, 352, { size: 15.5 });
+          drawText(c, '• Routing & tunnels', 1288, 382, { size: 15.5 });
+
+          drawBox(rc, 1274, 430, 266, 155, P.c4, { seed: 802 });
+          drawText(c, 'ifconfig  (Legacy)', 1407, 466, { font: 'code', size: 15, align: 'center', color: P.c4.stroke });
+          drawText(c, 'Requires:', 1407, 506, { size: 16, align: 'center' });
+          drawText(c, 'sudo apt install', 1407, 536, { font: 'code', size: 13, align: 'center' });
+          drawText(c, 'net-tools', 1407, 562, { font: 'code', size: 13, align: 'center' });
+          break;
+        }
+
+        case 'LX-06': { // sudo Flow + APT Lifecycle + Vim Mode State Machine
+          // Top-Left: sudo Privilege Flow
+          drawText(c, '1. sudo Privilege Elevation', 785, 166, { font: 'title', size: 21, align: 'center', color: P.c4.stroke });
+          drawBox(rc, 622, 184, 325, 180, P.c4, { seed: 810 });
+          drawBox(rc, 642, 204, 120, 52, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 811 });
+          drawText(c, 'User ($)', 702, 236, { font: 'code', size: 13.5, align: 'center' });
+          drawArrow(rc, c, 766, 230, 812, 230, { stroke: P.c4.stroke, label: 'sudo', seed: 812 });
+          drawBox(rc, 816, 204, 112, 52, P.c1, { seed: 813 });
+          drawText(c, 'Root (#)', 872, 236, { font: 'code', size: 13.5, align: 'center' });
+          drawText(c, 'Password cached ~5 mins!', 785, 304, { font: 'code', size: 13, align: 'center', color: P.c4.stroke });
+          drawText(c, 'Executes 1 cmd with admin power', 785, 338, { size: 16, align: 'center' });
+
+          // Top-Right: APT Package Lifecycle
+          drawText(c, '2. APT Package Manager Lifecycle', 1265, 166, { font: 'title', size: 21, align: 'center', color: P.c3.stroke });
+          drawBox(rc, 975, 184, 580, 180, P.c3, { seed: 815 });
+          drawBox(rc, 995, 212, 155, 62, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 816 });
+          drawText(c, 'apt update', 1072, 240, { font: 'code', size: 13, align: 'center', color: P.c2.stroke });
+          drawText(c, '(Refresh cache)', 1072, 262, { size: 13.5, align: 'center' });
+          drawArrow(rc, c, 1154, 243, 1192, 243, { stroke: P.ink, head: 7, seed: 817 });
+          drawBox(rc, 1196, 212, 155, 62, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 818 });
+          drawText(c, '--upgradable', 1273, 240, { font: 'code', size: 12.5, align: 'center' });
+          drawText(c, '(Inspect list)', 1273, 262, { size: 13.5, align: 'center' });
+          drawArrow(rc, c, 1355, 243, 1390, 243, { stroke: P.ink, head: 7, seed: 819 });
+          drawBox(rc, 1394, 212, 145, 62, P.c1, { seed: 820 });
+          drawText(c, 'apt upgrade', 1466, 240, { font: 'code', size: 13, align: 'center', color: P.c3.stroke });
+          drawText(c, '(Install all!)', 1466, 262, { size: 13.5, align: 'center' });
+          drawText(c, 'Also: apt search <pkg>  |  sudo apt install <pkg>  |  sudo apt remove <pkg>', 1265, 326, { font: 'code', size: 12.5, align: 'center' });
+
+          // Bottom: Vim Mode State Machine
+          drawText(c, '3. Vim Mode State Machine (Esc ALWAYS brings you back to Normal!)', 1090, 412, { font: 'title', size: 22, align: 'center', color: P.c5.stroke });
+          drawBox(rc, 622, 432, 932, 182, P.c5, { seed: 825 });
+
+          drawOval(rc, 765, 522, 185, 86, P.c2, { seed: 826 });
+          drawText(c, 'NORMAL MODE', 765, 518, { font: 'code', size: 14, align: 'center', color: P.c2.stroke });
+          drawText(c, '(Navigate / Default)', 765, 542, { size: 14.5, align: 'center' });
+
+          drawArrow(rc, c, 862, 502, 990, 502, { stroke: P.c3.stroke, label: 'Press i', seed: 827 });
+          drawArrow(rc, c, 990, 542, 862, 542, { stroke: P.c4.stroke, label: 'Press Esc', labelDy: 18, seed: 828 });
+
+          drawOval(rc, 1085, 522, 180, 86, P.c3, { seed: 829 });
+          drawText(c, 'INSERT MODE', 1085, 518, { font: 'code', size: 14, align: 'center', color: P.c3.stroke });
+          drawText(c, '(Type Text)', 1085, 542, { size: 14.5, align: 'center' });
+
+          drawArrow(rc, c, 1180, 522, 1295, 522, { stroke: P.c1.stroke, label: 'Esc then :', seed: 830 });
+
+          drawBox(rc, 1300, 466, 232, 112, P.c1, { seed: 831 });
+          drawText(c, 'COMMAND MODE', 1416, 496, { font: 'code', size: 14, align: 'center', color: P.c1.stroke });
+          drawText(c, ':w   Save    :q   Quit', 1416, 528, { font: 'code', size: 12.5, align: 'center' });
+          drawText(c, ':wq  Save+Q  :q!  ForceQ', 1416, 558, { font: 'code', size: 12.5, align: 'center', color: P.c4.stroke });
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. MAIN CANVAS RENDER LOOP (2x DPR + DOT GRID)
+    // =========================================================================
+    function renderModuleToContext(targetCtx, targetCanvas, modId) {
+      const mod = MODULES.find(m => m.id === modId) || MODULES[0];
+      const rc = rough.canvas(targetCanvas);
+      renderScaffold(rc, targetCtx, mod);
+      renderZone3(rc, targetCtx, mod.id);
+    }
+
+    function drawDotGrid(targetCtx, w, h, offsetX, offsetY, currentZoom) {
+      const P = getP();
+      const step = 28 * currentZoom;
+      if (step < 8) return;
+      targetCtx.fillStyle = P.dot;
+      const startX = ((offsetX % step) + step) % step;
+      const startY = ((offsetY % step) + step) % step;
+      for (let x = startX; x < w; x += step) {
+        for (let y = startY; y < h; y += step) {
+          targetCtx.beginPath();
+          targetCtx.arc(x, y, 1.35, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+    }
+
+    function renderCanvas() {
+      try {
+        const dpr = Math.max(window.devicePixelRatio || 1, 2);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        if (canvas.width !== Math.floor(vw * dpr) || canvas.height !== Math.floor(vh * dpr)) {
+          canvas.width = Math.floor(vw * dpr);
+          canvas.height = Math.floor(vh * dpr);
+        }
+
+        const P = getP();
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(0, 0, vw, vh);
+        drawDotGrid(ctx, vw, vh, panX, panY, zoom);
+
+        ctx.translate(panX, panY);
+        ctx.scale(zoom, zoom);
+
+        renderModuleToContext(ctx, canvas, activeModId);
+        ctx.restore();
+
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      } catch (err) {
+        console.error('Canvas render error:', err);
+      }
+    }
+
+    // =========================================================================
+    // 8. COLOUR SCHEME SWITCHER, SIDEBAR & NAVIGATION
+    // =========================================================================
+    function setScheme(key) {
+      if (!SCHEMES[key]) return;
+      activeScheme = key;
+      const u = SCHEMES[key].ui;
+      const root = document.documentElement.style;
+      root.setProperty('--bg-canvas', u.bgCanvas);
+      root.setProperty('--ui-bg', u.uiBg);
+      root.setProperty('--ui-border', u.uiBorder);
+      root.setProperty('--ui-text', u.uiText);
+      root.setProperty('--ui-muted', u.uiMuted);
+      root.setProperty('--ui-hover', u.uiHover);
+      root.setProperty('--ui-active-bg', u.activeBg);
+      root.setProperty('--ui-active-text', u.activeText);
+      root.setProperty('--ui-active-border', u.activeBorder);
+      root.setProperty('--input-bg', u.inputBg);
+
+      document.querySelectorAll('[data-scheme]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.scheme === key);
+      });
+      renderCanvas();
+      showToast(`Theme: ${SCHEMES[key].name}`);
+    }
+
+    function getFilteredModules() {
+      const q = searchQuery.trim().toLowerCase();
+      return MODULES.filter(m => {
+        if (activeTrack !== 'all' && m.track !== activeTrack) return false;
+        if (!q) return true;
+        const hay = `${m.id} ${m.title} ${m.time} ${m.analogy} ${m.rules.join(' ')} ${m.code.join(' ')} ${m.traps.join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function setTrack(track) {
+      activeTrack = track;
+      document.querySelectorAll('[data-track]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.track === track);
+      });
+      renderSidebar();
+    }
+
+    function onSearch(val) {
+      searchQuery = val;
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('module-list');
+      listEl.innerHTML = '';
+
+      const filtered = getFilteredModules();
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="p-4 text-center text-sm opacity-60">No matching modules found.</div>';
+      }
+
+      filtered.forEach(mod => {
+        const isActive = mod.id === activeModId;
+        const isDone = mastered.has(mod.id);
+
+        const card = document.createElement('div');
+        card.className = `mod-card p-2.5 flex items-start gap-2 ${isActive ? 'active' : ''}`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isDone;
+        cb.className = 'mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0';
+        cb.title = 'Mark module as mastered';
+        cb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (cb.checked) mastered.add(mod.id);
+          else mastered.delete(mod.id);
+          saveProgress();
+          updateProgressUI();
+        });
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+        info.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-mono font-bold opacity-90">${mod.id}</span>
+            <span class="text-[11px] font-mono opacity-65">${mod.time}</span>
+          </div>
+          <div class="font-bold text-sm leading-snug mt-0.5 truncate">${mod.title}</div>
+        `;
+
+        card.appendChild(cb);
+        card.appendChild(info);
+        card.addEventListener('click', () => {
+          activeModId = mod.id;
+          renderSidebar();
+          updateHeaderBadge();
+          fitToScreen();
+        });
+        listEl.appendChild(card);
+      });
+
+      updateProgressUI();
+      updateHeaderBadge();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('os_linux_16_mastered', JSON.stringify([...mastered]));
+      } catch (e) {}
+    }
+
+    function updateProgressUI() {
+      const done = mastered.size;
+      document.getElementById('progress-text').textContent = `${done} / 16 Mastered`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / 16) * 100)}%`;
+    }
+
+    function updateHeaderBadge() {
+      const idx = MODULES.findIndex(m => m.id === activeModId);
+      const mod = MODULES[idx] || MODULES[0];
+      document.getElementById('top-mod-code').textContent = mod.id;
+      document.getElementById('top-mod-title').textContent = mod.title;
+      document.getElementById('top-mod-time').textContent = mod.time;
+      document.getElementById('prev-btn').disabled = idx <= 0;
+      document.getElementById('next-btn').disabled = idx >= MODULES.length - 1;
+    }
+
+    function navigateModule(delta) {
+      const idx = MODULES.findIndex(m => m.id === activeModId);
+      const next = idx + delta;
+      if (next >= 0 && next < MODULES.length) {
+        activeModId = MODULES[next].id;
+        renderSidebar();
+        fitToScreen();
+      }
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      fitToScreen();
+    }
+
+    // =========================================================================
+    // 9. PAN, ZOOM, KEYBOARD SHORTCUTS & 2x PNG EXPORT
+    // =========================================================================
+    function fitToScreen() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 314 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+
+      zoom = Math.min(availW / BOARD_W, availH / BOARD_H, 1.05);
+      panX = leftOffset + (availW - BOARD_W * zoom) / 2;
+      panY = 74 + (availH - BOARD_H * zoom) / 2;
+      renderCanvas();
+    }
+
+    function zoomBy(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      const nextZoom = Math.min(Math.max(zoom * factor, 0.25), 3.0);
+      const ratio = nextZoom / zoom;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      zoom = nextZoom;
+      renderCanvas();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function exportPNG() {
+      try {
+        const exportScale = 2;
+        const off = document.createElement('canvas');
+        off.width = BOARD_W * exportScale;
+        off.height = BOARD_H * exportScale;
+        const octx = off.getContext('2d');
+        const P = getP();
+
+        octx.scale(exportScale, exportScale);
+        octx.fillStyle = P.bg;
+        octx.fillRect(0, 0, BOARD_W, BOARD_H);
+        drawDotGrid(octx, BOARD_W, BOARD_H, 0, 0, 1);
+
+        renderModuleToContext(octx, off, activeModId);
+
+        const link = document.createElement('a');
+        link.download = `${activeModId.toLowerCase()}-${activeScheme}.png`;
+        link.href = off.toDataURL('image/png');
+        link.click();
+        showToast(`Exported ${activeModId} (${SCHEMES[activeScheme].name}) as 2× PNG!`);
+      } catch (err) {
+        console.error('PNG export failed:', err);
+        showToast('Export failed.');
+      }
+    }
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') navigateModule(1);
+      else if (e.key === 'ArrowLeft') navigateModule(-1);
+      else if (e.key === '+' || e.key === '=') zoomBy(1.18);
+      else if (e.key === '-') zoomBy(0.85);
+      else if (e.key === '0') fitToScreen();
+    });
+
+    // Double-click to fit
+    canvasWrap.addEventListener('dblclick', () => fitToScreen());
+
+    // Mouse Pan & Wheel Zoom
+    canvasWrap.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      canvasWrap.classList.add('grabbing');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      renderCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      canvasWrap.classList.remove('grabbing');
+    });
+
+    canvasWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 0.91, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Touch Pan & Pinch Zoom
+    canvasWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        lastTouchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvasWrap.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        renderCanvas();
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomBy(dist / lastTouchDist, cx, cy);
+        lastTouchDist = dist;
+      }
+    }, { passive: false });
+
+    canvasWrap.addEventListener('touchend', () => {
+      isDragging = false;
+      lastTouchDist = null;
+    });
+
+    // =========================================================================
+    // 10. INITIALIZATION & DEEP-LINKING
+    // =========================================================================
+    function focusBoardRect(rx, ry, rw, rh) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 314 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+      zoom = Math.min(availW / rw, availH / rh, 1.55);
+      panX = leftOffset + (availW - rw * zoom) / 2 - rx * zoom;
+      panY = 74 + (availH - rh * zoom) / 2 - ry * zoom;
+      renderCanvas();
+    }
+    function showSubtopicPill(label, mod) {
+      let pill = document.getElementById('os-subtopic-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'os-subtopic-pill';
+        pill.style.cssText = 'position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:60;background:#1e293b;color:#f8fafc;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.22);';
+        document.body.appendChild(pill);
+      }
+      pill.innerHTML = `<span>Focused: ${label}</span><button onclick="document.getElementById('os-subtopic-pill').style.display='none';fitToScreen();" style="background:#3b82f6;color:#fff;border:none;border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer;">Full Module</button>`;
+      pill.style.display = 'flex';
+    }
+    function getDeepLinkTopic() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('topic=')) return decodeURIComponent(h.slice(6));
+      const p = new URLSearchParams(window.location.search).get('topic');
+      return p || '';
+    }
+    function applyDeepLinkTopic(raw) {
+      if (!raw) return false;
+      const [id, subPart] = raw.split('@');
+      if (!id || !MODULES.some(m => m.id === id)) return false;
+      activeModId = id;
+      if (typeof activeTrack !== 'undefined' && activeTrack !== 'all') {
+        const mod = MODULES.find(m => m.id === id);
+        if (mod && mod.track && mod.track !== activeTrack) {
+          setTrack('all');
+        }
+      }
+      if (subPart) {
+        sidebarOpen = false;
+        sidebarEl.style.transform = 'translateX(-120%)';
+      }
+      renderSidebar();
+      if (subPart) {
+        // Focus Zone 3 (Diagram) & Zone 2 (Rules) cleanly for the subtopic
+        focusBoardRect(24, 84, 1552, 554);
+        showSubtopicPill(subPart);
+      } else {
+        fitToScreen();
+      }
+      return true;
+    }
+    window.addEventListener('hashchange', () => applyDeepLinkTopic(getDeepLinkTopic()));
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'jumpToTopic') applyDeepLinkTopic(e.data.topicId);
+    });
+    window.addEventListener('resize', () => fitToScreen());
+    window.addEventListener('load', () => {
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      if (!applyDeepLinkTopic(getDeepLinkTopic())) {
+        renderSidebar();
+        fitToScreen();
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    });
+  </script>
+</body>
+</html>

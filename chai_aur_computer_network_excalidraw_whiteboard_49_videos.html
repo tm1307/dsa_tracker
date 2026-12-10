@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chai aur Computer Network (49 Videos) — Excalidraw Whiteboard</title>
+
+  <!-- Tailwind CSS for Excalidraw-style floating UI chrome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Rough.js for authentic hand-drawn sketchy canvas graphics -->
+  <script src="https://unpkg.com/roughjs@latest/bundled/rough.js"></script>
+
+  <!-- Handwritten & Monospace Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fira+Code:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-canvas: #f8f9fa;
+      --ui-bg: rgba(255, 255, 255, 0.94);
+      --ui-border: #e4e4e7;
+      --ui-text: #1e1e1e;
+      --ui-muted: #52525b;
+      --ui-hover: #f4f4f5;
+      --ui-active-bg: #e0e7ff;
+      --ui-active-text: #3730a3;
+      --ui-active-border: #818cf8;
+    }
+
+    body.dark {
+      --bg-canvas: #121212;
+      --ui-bg: rgba(28, 28, 32, 0.94);
+      --ui-border: #383842;
+      --ui-text: #f4f4f5;
+      --ui-muted: #a1a1aa;
+      --ui-hover: #27272e;
+      --ui-active-bg: #312e81;
+      --ui-active-text: #c7d2fe;
+      --ui-active-border: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ui-text);
+      font-family: 'Patrick Hand', cursive, sans-serif;
+    }
+
+    .excali-panel {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      color: var(--ui-text);
+    }
+
+    .excali-btn {
+      font-family: 'Patrick Hand', sans-serif;
+      font-size: 15px;
+      color: var(--ui-text);
+      border-radius: 8px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .excali-btn:hover {
+      background: var(--ui-hover);
+    }
+
+    .excali-btn.active {
+      background: var(--ui-active-bg);
+      color: var(--ui-active-text);
+    }
+
+    .module-card {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .module-card:hover {
+      background: var(--ui-hover);
+    }
+
+    .module-card.active {
+      background: var(--ui-active-bg);
+      border-color: var(--ui-active-border);
+      color: var(--ui-active-text);
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-wrap.grabbing {
+      cursor: grabbing;
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Custom thin scrollbar for sidebar */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 999px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 70;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Full-Viewport HTML5 Canvas -->
+  <div id="canvas-wrap" aria-label="Excalidraw Interactive Whiteboard">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <!-- Top Excalidraw Floating Toolbar -->
+  <header class="fixed top-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left Group: Sidebar Toggle + App Title -->
+    <div class="excali-panel rounded-xl px-2 py-1.5 flex items-center gap-2 pointer-events-auto">
+      <button id="sidebar-toggle" class="excali-btn px-2.5 py-1 text-base flex items-center gap-1.5" onclick="toggleSidebar()" title="Toggle Playlist Navigator">
+        <span>☰</span>
+        <span class="hidden sm:inline">Modules</span>
+      </button>
+      <div class="w-px h-5 bg-zinc-300 dark:bg-zinc-600"></div>
+      <div class="flex items-center gap-2 px-1">
+        <span class="text-lg">☕</span>
+        <span class="font-bold text-base sm:text-lg tracking-wide" style="font-family: 'Caveat', cursive;">
+          Chai aur Computer Network
+        </span>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 font-mono">
+          49 Videos
+        </span>
+      </div>
+    </div>
+
+    <!-- Center Group: Order Toggle -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button id="order-btn" class="excali-btn active px-3 py-1 text-sm sm:text-base font-medium flex items-center gap-1.5" onclick="toggleOrder()" title="Flip Playlist Order">
+        <span id="order-label">↓ Bottom → Top (#49 → #01)</span>
+      </button>
+    </div>
+
+    <!-- Right Group: Zoom, Theme, Export -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(0.85)" title="Zoom Out">−</button>
+      <span id="zoom-label" class="px-1.5 text-xs sm:text-sm font-mono min-w-[48px] text-center">100%</span>
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(1.18)" title="Zoom In">+</button>
+      <button class="excali-btn px-2 py-1 text-sm" onclick="fitToScreen()" title="Fit to Screen">Fit</button>
+      <div class="w-px h-5 bg-zinc-300 dark:bg-zinc-600 mx-0.5"></div>
+      <button class="excali-btn px-2.5 py-1 text-sm flex items-center gap-1" onclick="toggleTheme()" title="Toggle Light / Dark Mode">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-text" class="hidden md:inline">Dark</span>
+      </button>
+      <button class="excali-btn px-2.5 py-1 text-sm flex items-center gap-1" onclick="exportPNG()" title="Export Current Module as High-Res PNG">
+        <span>📸</span>
+        <span class="hidden md:inline">Export PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Left Sidebar (Playlist Navigator) -->
+  <aside id="sidebar" class="excali-panel fixed top-20 bottom-4 left-3 w-80 max-w-[88vw] rounded-2xl z-40 flex flex-col overflow-hidden transition-transform duration-200 ease-out">
+    <!-- Sidebar Header & Progress -->
+    <div class="p-3.5 border-b border-zinc-200 dark:border-zinc-700">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="font-bold text-lg" style="font-family: 'Caveat', cursive;">Playlist Navigator</span>
+        <span id="progress-text" class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+          0 / 7 Done
+        </span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
+        <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Module List -->
+    <div id="module-list" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-2">
+      <!-- Populated dynamically by JS -->
+    </div>
+
+    <!-- Prev / Next Navigation Footer -->
+    <div class="p-2.5 border-t border-zinc-200 dark:border-zinc-700 flex items-center justify-between gap-2">
+      <button id="prev-btn" class="excali-btn flex-1 py-1.5 px-2 text-sm border border-zinc-300 dark:border-zinc-600" onclick="navigateModule(-1)">
+        ← Prev Module
+      </button>
+      <button id="next-btn" class="excali-btn flex-1 py-1.5 px-2 text-sm border border-zinc-300 dark:border-zinc-600" onclick="navigateModule(1)">
+        Next Module →
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="excali-panel rounded-xl px-4 py-2 text-sm shadow-lg">
+    Exported high-res PNG!
+  </div>
+
+  <!-- Subtle Bottom-Right Controls Hint -->
+  <div class="fixed bottom-3 right-3 z-30 hidden lg:block excali-panel rounded-lg px-3 py-1.5 text-xs opacity-80">
+    Drag to pan • Scroll to zoom • Click sidebar modules to switch boards
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PLAYLIST DATA (7 MODULES COVERING ALL 49 VIDEOS)
+    // =========================================================================
+    const MODULES = [
+      {
+        id: 7,
+        range: '#49–#47',
+        title: 'IPv4 Packet Anatomy, Wireshark & NAT',
+        subtitle: '20-Byte IPv4 Header, PAT Translation Table & Wireshark Filters',
+        videos: [
+          { num: 49, title: 'IPv4 Packet Analysis in Wireshark' },
+          { num: 48, title: 'IP Packet Anatomy (Header Fields)' },
+          { num: 47, title: 'NAT & PAT Explained' }
+        ]
+      },
+      {
+        id: 6,
+        range: '#46–#41',
+        title: 'TLS, HTTPS & Cryptography Math',
+        subtitle: 'TLS 1.2 vs 1.3 Handshakes, Diffie-Hellman, RSA & Certificate Chain',
+        videos: [
+          { num: 46, title: 'TLS 1.3 Handshake & Forward Secrecy' },
+          { num: 45, title: 'TLS 1.2 Handshake Deep Dive' },
+          { num: 44, title: 'Diffie-Hellman Key Exchange Math' },
+          { num: 43, title: 'TLS Certificates & Chain of Trust' },
+          { num: 42, title: 'RSA Asymmetric Encryption Math' },
+          { num: 41, title: 'TLS & HTTPS Overview' }
+        ]
+      },
+      {
+        id: 5,
+        range: '#40–#29',
+        title: 'HTTP/1.0 → HTTP/1.1 → HTTP/2 → HTTP/3 & QUIC',
+        subtitle: 'HoL Blocking, Binary Multiplexing, HPACK & QUIC over UDP',
+        videos: [
+          { num: 40, title: 'HTTP/3 & QUIC Connection Migration' },
+          { num: 39, title: 'Why QUIC? Solving TCP HoL Blocking' },
+          { num: 38, title: 'HTTP/2 TCP-Level HoL Blocking' },
+          { num: 37, title: 'HPACK Header Compression' },
+          { num: 36, title: 'HTTP/2 Streams & Multiplexing' },
+          { num: 35, title: 'HTTP/2 Binary Framing Layer' },
+          { num: 34, title: 'Introduction to HTTP/2' },
+          { num: 33, title: 'HTTP/1.1 Head-of-Line Blocking' },
+          { num: 32, title: 'HTTP/1.1 Persistent Connections' },
+          { num: 31, title: 'HTTP Headers, Methods & Status Codes' },
+          { num: 30, title: 'HTTP/1.0 Request & Response Anatomy' },
+          { num: 29, title: 'Evolution of HTTP Protocol' }
+        ]
+      },
+      {
+        id: 4,
+        range: '#28–#26',
+        title: 'DNS & Wireshark',
+        subtitle: '8-Step Recursive Resolution, DNS Records & UDP/TCP Port 53',
+        videos: [
+          { num: 28, title: 'DNS Packet Analysis in Wireshark' },
+          { num: 27, title: 'Major DNS Records (A, AAAA, CNAME, MX, TXT)' },
+          { num: 26, title: 'How DNS Works (Root, TLD, Auth NS)' }
+        ]
+      },
+      {
+        id: 3,
+        range: '#25–#17',
+        title: 'TCP Deep Dive (Reliability, Flow & Congestion)',
+        subtitle: '3-Way Handshake, 4-Way Termination, MTU/MSS & Congestion Sawtooth',
+        videos: [
+          { num: 25, title: 'TCP Analysis in Wireshark' },
+          { num: 24, title: 'TCP Congestion Control (Slow Start, AIMD)' },
+          { num: 23, title: 'TCP Flow Control (rwnd & Sliding Window)' },
+          { num: 22, title: 'MTU, MSS & Path MTU Discovery (PMTUD)' },
+          { num: 21, title: 'TCP Segment Header Anatomy' },
+          { num: 20, title: 'Sequence & Acknowledgement Numbers' },
+          { num: 19, title: 'TCP 4-Way Connection Termination' },
+          { num: 18, title: 'TCP 3-Way Handshake Explained' },
+          { num: 17, title: 'Introduction to TCP Reliability' }
+        ]
+      },
+      {
+        id: 2,
+        range: '#16–#11',
+        title: 'OSI/TCP-IP Models, Routing, ICMP & UDP',
+        subtitle: '7-Layer vs 4-Layer Encapsulation, Longest Prefix Match, PING & UDP',
+        videos: [
+          { num: 16, title: 'UDP Packet Analysis in Wireshark' },
+          { num: 15, title: 'TCP vs UDP Real-World Use Cases' },
+          { num: 14, title: 'UDP 8-Byte Header Explained' },
+          { num: 13, title: 'ICMP, PING & Traceroute (TTL=0)' },
+          { num: 12, title: 'IP Routing & Longest Prefix Match' },
+          { num: 11, title: 'OSI Model vs TCP/IP Model & PDUs' }
+        ]
+      },
+      {
+        id: 1,
+        range: '#10–#01',
+        title: 'IP Binary, CIDR, Subnetting, MAC, ARP & HTTP Journey',
+        subtitle: 'Bitwise AND Subnetting, ARP Broadcast/Reply & Full HTTP Lifecycle',
+        videos: [
+          { num: 10, title: 'ARP Broadcast & Unicast Reply' },
+          { num: 9, title: 'IP (Logical) vs MAC (Physical) Addressing' },
+          { num: 8, title: 'Switches, Routers & LAN Communication' },
+          { num: 7, title: 'Default Gateway Explained' },
+          { num: 6, title: 'Private vs Public IP Addresses' },
+          { num: 5, title: 'Subnetting & Usable Host Calculation' },
+          { num: 4, title: 'CIDR Notation & Subnet Masking' },
+          { num: 3, title: 'IPv4 Binary Math & Bitwise AND' },
+          { num: 2, title: 'What Happens When You Type a URL?' },
+          { num: 1, title: 'Chai aur Computer Network — Course Intro' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const BOARD_W = 1600;
+    const BOARD_H = 1100;
+
+    let isDark = false;
+    let isBottomToTop = true; // Default: #49 -> #01 (Module 7 first)
+    let activeModuleId = 7;   // Default: Module 7
+    let sidebarOpen = window.innerWidth >= 1024;
+    let expandedModules = new Set([7]);
+    let completedModules = new Set();
+
+    // Load saved progress safely
+    try {
+      const saved = JSON.parse(localStorage.getItem('chai_cn_completed') || '[]');
+      if (Array.isArray(saved)) completedModules = new Set(saved);
+    } catch (e) {}
+
+    // Pan & Zoom state
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastTouchDist = null;
+
+    const canvasWrap = document.getElementById('canvas-wrap');
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const zoomLabel = document.getElementById('zoom-label');
+    const sidebarEl = document.getElementById('sidebar');
+
+    // =========================================================================
+    // 3. EXCALIDRAW COLOR PALETTES
+    // =========================================================================
+    function getPalette() {
+      if (!isDark) {
+        return {
+          canvasBg: '#f8f9fa',
+          dot: '#d4d4d8',
+          ink: '#1e1e1e',
+          muted: '#52525b',
+          zoneBg: '#ffffff',
+          zoneBorder: '#a1a1aa',
+          cardBg: '#ffffff',
+          blue: { fill: '#a5d8ff', stroke: '#1971c2' },
+          green: { fill: '#b2f2bb', stroke: '#2f9e44' },
+          yellow: { fill: '#ffec99', stroke: '#e67700' },
+          red: { fill: '#ffc9c9', stroke: '#e03131' },
+          purple: { fill: '#d0bfff', stroke: '#7048e8' },
+          orange: { fill: '#ffd8a8', stroke: '#d9480f' },
+          teal: { fill: '#96f2d7', stroke: '#099268' }
+        };
+      }
+      return {
+        canvasBg: '#121212',
+        dot: '#2c2c34',
+        ink: '#f4f4f5',
+        muted: '#a1a1aa',
+        zoneBg: '#1a1a20',
+        zoneBorder: '#4b4b57',
+        cardBg: '#23232b',
+        blue: { fill: '#1d3557', stroke: '#74c0fc' },
+        green: { fill: '#1b4332', stroke: '#69db7c' },
+        yellow: { fill: '#4a3b12', stroke: '#ffd43b' },
+        red: { fill: '#4c1d1d', stroke: '#ff8787' },
+        purple: { fill: '#332259', stroke: '#b197fc' },
+        orange: { fill: '#4a2511', stroke: '#ffa94d' },
+        teal: { fill: '#114232', stroke: '#63e6be' }
+      };
+    }
+
+    // =========================================================================
+    // 4. ROUGH.JS & CANVAS DRAWING HELPERS
+    // =========================================================================
+    function drawText(c, str, x, y, opts = {}) {
+      const P = getPalette();
+      const font = opts.font || 'hand';
+      const size = opts.size || 18;
+      const weight = opts.weight || (font === 'title' ? '700' : '500');
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'Fira Code', monospace" :
+        "'Patrick Hand', cursive";
+
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = opts.baseline || 'alphabetic';
+      c.fillText(str, x, y);
+      c.restore();
+    }
+
+    function drawWrapText(c, str, x, y, maxW, lineH, opts = {}) {
+      const P = getPalette();
+      const font = opts.font || 'hand';
+      const size = opts.size || 17;
+      const weight = opts.weight || '500';
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'Fira Code', monospace" :
+        "'Patrick Hand', cursive";
+
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = opts.baseline || 'alphabetic';
+
+      const words = str.split(' ');
+      let line = '';
+      let curY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (c.measureText(test).width > maxW && line) {
+          c.fillText(line, x, curY);
+          line = words[i];
+          curY += lineH;
+        } else {
+          line = test;
+        }
+      }
+      if (line) c.fillText(line, x, curY);
+      c.restore();
+      return curY + lineH;
+    }
+
+    function drawBox(rc, x, y, w, h, colorObj, opts = {}) {
+      const P = getPalette();
+      rc.rectangle(x, y, w, h, {
+        fill: opts.fill !== undefined ? opts.fill : (colorObj ? colorObj.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        fillWeight: opts.fillWeight || 1.2,
+        hachureGap: opts.hachureGap || 9,
+        stroke: opts.stroke || (colorObj ? colorObj.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 2,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.15,
+        seed: opts.seed || 101
+      });
+    }
+
+    function drawZone(rc, c, x, y, w, h, title, colorObj, seed) {
+      const P = getPalette();
+      // Outer zone container
+      rc.rectangle(x, y, w, h, {
+        fill: P.zoneBg,
+        fillStyle: 'solid',
+        stroke: P.zoneBorder,
+        strokeWidth: 1.8,
+        roughness: 1.0,
+        seed
+      });
+      // Title ribbon at top of zone
+      rc.rectangle(x + 14, y + 12, w - 28, 40, {
+        fill: colorObj.fill,
+        fillStyle: 'hachure',
+        hachureGap: 8,
+        stroke: colorObj.stroke,
+        strokeWidth: 1.8,
+        roughness: 1.0,
+        seed: seed + 1
+      });
+      drawText(c, title, x + 28, y + 39, { font: 'title', size: 25, color: P.ink });
+    }
+
+    function drawArrow(rc, c, x1, y1, x2, y2, opts = {}) {
+      const P = getPalette();
+      const stroke = opts.stroke || P.ink;
+      const sw = opts.strokeWidth || 2.2;
+      const lineOpts = {
+        stroke,
+        strokeWidth: sw,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.0,
+        seed: opts.seed || 200
+      };
+      if (opts.dashed) lineOpts.strokeLineDash = [8, 6];
+      rc.line(x1, y1, x2, y2, lineOpts);
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const head = opts.head || 11;
+      rc.line(x2, y2, x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.7, seed: (opts.seed || 200) + 1
+      });
+      rc.line(x2, y2, x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.7, seed: (opts.seed || 200) + 2
+      });
+
+      if (opts.label) {
+        const mx = (x1 + x2) / 2 + (opts.labelDx || 0);
+        const my = (y1 + y2) / 2 + (opts.labelDy || -8);
+        drawText(c, opts.label, mx, my, {
+          font: opts.labelFont || 'hand',
+          size: opts.labelSize || 15,
+          color: opts.labelColor || stroke,
+          align: 'center'
+        });
+      }
+    }
+
+    function drawBoardBanner(rc, c, mod) {
+      const P = getPalette();
+      drawBox(rc, 30, 18, 1540, 62, P.yellow, { fillStyle: 'hachure', hachureGap: 10, stroke: P.ink, strokeWidth: 2.2, seed: 10 + mod.id });
+      drawText(c, `Module ${mod.id} (${mod.range}): ${mod.title}`, 52, 57, { font: 'title', size: 32, color: P.ink });
+      drawText(c, mod.subtitle, 1548, 56, { font: 'hand', size: 18, color: P.muted, align: 'right' });
+    }
+
+    // =========================================================================
+    // 5. MODULE 7 (#49–#47): IPv4 PACKET ANATOMY, WIRESHARK & NAT
+    // =========================================================================
+    function renderModule7(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 7));
+
+      // --- ZONE A: IPv4 20-Byte Header Grid (Top-Left) ---
+      drawZone(rc, c, 30, 96, 945, 485, 'Zone A (#48): IPv4 Header Anatomy (5 Rows × 32 Bits = 20 Bytes)', P.blue, 700);
+
+      const gx = 55, gy = 175, gw = 895, rowH = 66;
+      const bitW = gw / 32;
+
+      // Bit ruler labels
+      [0, 4, 8, 14, 16, 19, 31].forEach(b => {
+        drawText(c, `${b}`, gx + b * bitW + 2, gy - 8, { font: 'code', size: 12, color: P.muted });
+      });
+
+      const rows = [
+        [
+          { label: 'Ver (4)', bits: 4, col: P.blue },
+          { label: 'IHL (4)', bits: 4, col: P.blue },
+          { label: 'DSCP (6)', bits: 6, col: P.teal },
+          { label: 'ECN (2)', bits: 2, col: P.yellow },
+          { label: 'Total Length (16 bits)', bits: 16, col: P.purple }
+        ],
+        [
+          { label: 'Identification (16 bits)', bits: 16, col: P.orange },
+          { label: 'Flags (3: R,DF,MF)', bits: 3, col: P.red },
+          { label: 'Fragment Offset (13 bits)', bits: 13, col: P.orange }
+        ],
+        [
+          { label: 'TTL (8 bits)', bits: 8, col: P.yellow },
+          { label: 'Protocol (8) TCP=6, UDP=17, ICMP=1', bits: 8, col: P.green },
+          { label: 'Header Checksum (16 bits)', bits: 16, col: P.blue }
+        ],
+        [{ label: 'Source IPv4 Address (32 bits)', bits: 32, col: P.teal }],
+        [{ label: 'Destination IPv4 Address (32 bits)', bits: 32, col: P.teal }]
+      ];
+
+      rows.forEach((row, rIdx) => {
+        let curBit = 0;
+        const ry = gy + rIdx * rowH;
+        row.forEach((cell, cIdx) => {
+          const cx = gx + curBit * bitW;
+          const cw = cell.bits * bitW;
+          drawBox(rc, cx, ry, cw, rowH, cell.col, { fillStyle: 'hachure', hachureGap: 11, strokeWidth: 1.7, seed: 710 + rIdx * 10 + cIdx });
+          drawText(c, cell.label, cx + cw / 2, ry + rowH / 2 + 6, {
+            font: cell.bits <= 4 ? 'code' : 'hand',
+            size: cell.bits <= 3 ? 11 : (cell.bits <= 8 ? 14 : 18),
+            align: 'center'
+          });
+          curBit += cell.bits;
+        });
+      });
+
+      // Annotations below IPv4 grid
+      drawBox(rc, 55, 515, 435, 52, P.yellow, { fillStyle: 'solid', strokeWidth: 1.5, seed: 760 });
+      drawText(c, 'TTL: Decremented by 1 at every router hop (0 → ICMP Drop)', 70, 547, { size: 16, color: P.ink });
+
+      drawBox(rc, 505, 515, 445, 52, P.red, { fillStyle: 'solid', strokeWidth: 1.5, seed: 761 });
+      drawText(c, 'ECN (2 bits): 11 = Congestion Experienced (No Packet Drop!)', 520, 547, { size: 16, color: P.ink });
+
+      // --- ZONE C: IPv4 Wireshark (Top-Right) ---
+      drawZone(rc, c, 995, 96, 575, 485, 'Zone C (#49): IPv4 Wireshark Dissection', P.purple, 770);
+
+      const layers = [
+        { name: 'Frame 42: 74 bytes on wire', col: P.orange },
+        { name: 'Ethernet II: Src MAC → Dst MAC (0x0800)', col: P.teal },
+        { name: 'Internet Protocol v4: Src 192.168.1.2 → Dst 93.184.216.34', col: P.blue },
+        { name: 'TCP / UDP Segment: Src Port 5001 → Dst Port 443', col: P.green }
+      ];
+      layers.forEach((l, i) => {
+        drawBox(rc, 1020, 165 + i * 56, 525, 46, l.col, { fillStyle: 'hachure', hachureGap: 10, seed: 775 + i });
+        drawText(c, l.name, 1036, 194 + i * 56, { font: 'code', size: 13.5, color: P.ink });
+      });
+
+      // Wireshark Filter Sticky Note
+      drawBox(rc, 1020, 402, 525, 160, P.yellow, { fillStyle: 'hachure', hachureGap: 12, strokeWidth: 2, seed: 785 });
+      drawText(c, 'Handy Wireshark Filters:', 1038, 430, { font: 'title', size: 24 });
+      drawText(c, '• ip.addr == 192.168.1.2   (Filter by host IP)', 1038, 462, { font: 'code', size: 14 });
+      drawText(c, '• ip.ttl < 64              (Detect multi-hop packets)', 1038, 492, { font: 'code', size: 14 });
+      drawText(c, '• ip.flags.mf == 1         (Fragmented IPv4 packets)', 1038, 522, { font: 'code', size: 14 });
+      drawText(c, '• ip.proto == 6            (TCP traffic only)', 1038, 550, { font: 'code', size: 14 });
+
+      // --- ZONE B: NAT / PAT Architecture (Bottom) ---
+      drawZone(rc, c, 30, 600, 1540, 475, 'Zone B (#47): NAT & PAT (Port Address Translation) Explained', P.green, 790);
+
+      // Private LAN Box
+      drawBox(rc, 55, 675, 310, 365, P.blue, { fillStyle: 'solid', stroke: P.blue.stroke, strokeWidth: 2, seed: 792 });
+      drawText(c, 'Private LAN (RFC 1918)', 210, 706, { font: 'title', size: 24, align: 'center' });
+
+      drawBox(rc, 80, 730, 260, 115, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 793 });
+      drawText(c, 'Laptop A', 210, 762, { font: 'title', size: 22, align: 'center' });
+      drawText(c, '192.168.1.2 : 5001', 210, 795, { font: 'code', size: 15, align: 'center', color: P.blue.stroke });
+      drawText(c, 'Private IP (Non-routable)', 210, 825, { size: 15, align: 'center', color: P.muted });
+
+      drawBox(rc, 80, 875, 260, 115, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 794 });
+      drawText(c, 'Phone B', 210, 907, { font: 'title', size: 22, align: 'center' });
+      drawText(c, '192.168.1.3 : 5002', 210, 940, { font: 'code', size: 15, align: 'center', color: P.blue.stroke });
+      drawText(c, 'Private IP (Non-routable)', 210, 970, { size: 15, align: 'center', color: P.muted });
+
+      // Arrows LAN -> NAT Router
+      drawArrow(rc, c, 345, 788, 520, 788, { stroke: P.blue.stroke, label: 'Src: .1.2:5001', labelFont: 'code', labelSize: 13, seed: 795 });
+      drawArrow(rc, c, 345, 932, 520, 932, { stroke: P.blue.stroke, label: 'Src: .1.3:5002', labelFont: 'code', labelSize: 13, seed: 796 });
+
+      // NAT Router + PAT Table
+      drawBox(rc, 530, 675, 560, 365, P.orange, { fillStyle: 'hachure', hachureGap: 12, strokeWidth: 2.2, seed: 797 });
+      drawText(c, 'NAT Router (Public IP: 203.0.113.5)', 810, 710, { font: 'title', size: 26, align: 'center' });
+
+      // PAT Table inside router
+      drawBox(rc, 555, 735, 510, 215, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 798 });
+      drawText(c, 'PAT Translation Table', 810, 764, { font: 'title', size: 22, align: 'center', color: P.orange.stroke });
+      rc.line(555, 776, 1065, 776, { stroke: P.ink, strokeWidth: 1.5, seed: 799 });
+      rc.line(810, 776, 810, 950, { stroke: P.ink, strokeWidth: 1.5, seed: 800 });
+
+      drawText(c, 'Private IP : Port', 682, 804, { font: 'code', size: 14, align: 'center', color: P.muted });
+      drawText(c, 'Public IP : Port', 938, 804, { font: 'code', size: 14, align: 'center', color: P.muted });
+      rc.line(555, 818, 1065, 818, { stroke: P.zoneBorder, strokeWidth: 1.2, seed: 801 });
+
+      drawText(c, '192.168.1.2 : 5001', 682, 858, { font: 'code', size: 15, align: 'center', color: P.blue.stroke });
+      drawText(c, '203.0.113.5 : 4001', 938, 858, { font: 'code', size: 15, align: 'center', color: P.green.stroke });
+      rc.line(555, 882, 1065, 882, { stroke: P.zoneBorder, strokeWidth: 1.2, seed: 802 });
+
+      drawText(c, '192.168.1.3 : 5002', 682, 922, { font: 'code', size: 15, align: 'center', color: P.blue.stroke });
+      drawText(c, '203.0.113.5 : 4002', 938, 922, { font: 'code', size: 15, align: 'center', color: P.green.stroke });
+
+      drawText(c, 'Rewrites Src IP/Port on outbound, restores Dst IP/Port on inbound!', 810, 1005, { size: 17, align: 'center', color: P.ink });
+
+      // Arrows NAT Router -> Public Server
+      drawArrow(rc, c, 1098, 795, 1255, 840, { stroke: P.green.stroke, label: '203.0.113.5:4001', labelFont: 'code', labelSize: 13, labelDy: -12, seed: 803 });
+      drawArrow(rc, c, 1098, 925, 1255, 880, { stroke: P.green.stroke, label: '203.0.113.5:4002', labelFont: 'code', labelSize: 13, labelDy: 22, seed: 804 });
+
+      // Public Internet Server
+      drawBox(rc, 1265, 735, 280, 240, P.green, { fillStyle: 'cross-hatch', hachureGap: 14, strokeWidth: 2.2, seed: 805 });
+      drawText(c, 'Public Server', 1405, 785, { font: 'title', size: 26, align: 'center' });
+      drawBox(rc, 1290, 808, 230, 88, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 806 });
+      drawText(c, '93.184.216.34 : 443', 1405, 845, { font: 'code', size: 15, align: 'center', color: P.green.stroke });
+      drawText(c, 'HTTPS Web Server', 1405, 875, { size: 16, align: 'center', color: P.muted });
+      drawText(c, 'Only sees 203.0.113.5!', 1405, 945, { size: 17, align: 'center', color: P.ink });
+    }
+
+    // =========================================================================
+    // 6. MODULE 6 (#46–#41): TLS, HTTPS & CRYPTOGRAPHY MATH
+    // =========================================================================
+    function renderModule6(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 6));
+
+      // --- ZONE A: TLS 1.2 vs TLS 1.3 Side-by-Side (Top) ---
+      drawZone(rc, c, 30, 96, 1540, 490, 'Zone A (#45 & #46): TLS 1.2 (2-RTT) vs. TLS 1.3 (1-RTT + Forward Secrecy)', P.blue, 600);
+
+      // Left: TLS 1.2
+      drawBox(rc, 55, 162, 725, 404, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.orange.stroke, seed: 601 });
+      drawText(c, 'TLS 1.2 Handshake (2 Round Trips)', 417, 194, { font: 'title', size: 25, align: 'center', color: P.orange.stroke });
+      rc.line(150, 215, 150, 545, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 602 });
+      rc.line(685, 215, 685, 545, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 603 });
+      drawText(c, 'Client', 150, 210, { font: 'code', size: 15, align: 'center' });
+      drawText(c, 'Server', 685, 210, { font: 'code', size: 15, align: 'center' });
+
+      drawArrow(rc, c, 155, 255, 680, 255, { stroke: P.blue.stroke, label: '1. ClientHello (Cipher Suites, Random)', seed: 604 });
+      drawArrow(rc, c, 680, 320, 155, 320, { stroke: P.orange.stroke, label: '2. ServerHello + Certificate + ServerHelloDone', seed: 605 });
+      drawArrow(rc, c, 155, 390, 680, 390, { stroke: P.blue.stroke, label: '3. ClientKeyExchange + ChangeCipherSpec + Finished', seed: 606 });
+      drawArrow(rc, c, 680, 455, 155, 455, { stroke: P.orange.stroke, label: '4. ChangeCipherSpec + Finished', seed: 607 });
+      drawArrow(rc, c, 155, 515, 680, 515, { stroke: P.green.stroke, label: 'Encrypted HTTP Application Data (Starts after 2-RTT)', seed: 608 });
+
+      // Right: TLS 1.3
+      drawBox(rc, 815, 162, 730, 404, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 610 });
+      drawText(c, 'TLS 1.3 Handshake (1-RTT + Perfect Forward Secrecy)', 1180, 194, { font: 'title', size: 25, align: 'center', color: P.green.stroke });
+      rc.line(910, 215, 910, 545, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 611 });
+      rc.line(1450, 215, 1450, 545, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 612 });
+      drawText(c, 'Client', 910, 210, { font: 'code', size: 15, align: 'center' });
+      drawText(c, 'Server', 1450, 210, { font: 'code', size: 15, align: 'center' });
+
+      drawArrow(rc, c, 915, 270, 1445, 270, { stroke: P.blue.stroke, label: '1. ClientHello + KeyShare (Ephemeral DH Public Key)', seed: 613 });
+      drawArrow(rc, c, 1445, 355, 915, 355, { stroke: P.green.stroke, label: '2. ServerHello + KeyShare + [Encrypted Cert + Finished]', seed: 614 });
+      drawArrow(rc, c, 915, 440, 1445, 440, { stroke: P.purple.stroke, label: '3. Finished + Encrypted HTTP App Data (1-RTT!)', seed: 615 });
+
+      drawBox(rc, 945, 475, 470, 68, P.green, { fillStyle: 'hachure', hachureGap: 10, seed: 616 });
+      drawText(c, '✓ Drops weak RSA key exchange & SHA-1', 1180, 503, { size: 16, align: 'center' });
+      drawText(c, '✓ Ephemeral ECDHE guarantees Forward Secrecy', 1180, 529, { size: 16, align: 'center' });
+
+      // --- ZONE B: Diffie-Hellman & RSA Math (Bottom-Left) ---
+      drawZone(rc, c, 30, 605, 960, 470, 'Zone B (#44 & #42): Cryptography Math Chalkboxes', P.purple, 620);
+
+      // Diffie-Hellman Chalkbox
+      drawBox(rc, 55, 672, 445, 380, P.blue, { fillStyle: 'hachure', hachureGap: 12, seed: 621 });
+      drawText(c, 'Diffie-Hellman Key Exchange (#44)', 277, 706, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'Publicly agreed: prime p, generator g', 75, 745, { font: 'code', size: 14, color: P.blue.stroke });
+      drawText(c, '1. Alice picks secret a → sends A = g^a mod p', 75, 785, { size: 17 });
+      drawText(c, '2. Bob picks secret b → sends B = g^b mod p', 75, 822, { size: 17 });
+      drawText(c, '3. Alice computes:  B^a mod p = g^(ab) mod p', 75, 865, { font: 'code', size: 13.5 });
+      drawText(c, '4. Bob computes:    A^b mod p = g^(ab) mod p', 75, 898, { font: 'code', size: 13.5 });
+      drawBox(rc, 75, 935, 405, 92, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 622 });
+      drawText(c, 'Shared Secret = g^(ab) mod p', 277, 972, { font: 'code', size: 17, align: 'center', color: P.blue.stroke });
+      drawText(c, 'Eavesdropper sees p, g, A, B — cannot find a or b!', 277, 1006, { size: 15, align: 'center', color: P.muted });
+
+      // RSA Chalkbox
+      drawBox(rc, 520, 672, 445, 380, P.purple, { fillStyle: 'hachure', hachureGap: 12, seed: 623 });
+      drawText(c, 'RSA Asymmetric Math (#42)', 742, 706, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '1. Pick two large primes: p, q', 540, 748, { size: 17 });
+      drawText(c, '2. Compute modulus: n = p × q', 540, 783, { font: 'code', size: 14.5 });
+      drawText(c, '3. Totient: φ(n) = (p - 1)(q - 1)', 540, 818, { font: 'code', size: 14.5 });
+      drawText(c, '4. Public Key (e, n)  |  Private Key (d, n)', 540, 855, { size: 17 });
+      drawText(c, '   where (e × d) ≡ 1 mod φ(n)', 540, 886, { font: 'code', size: 14, color: P.purple.stroke });
+      drawBox(rc, 540, 920, 405, 108, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 624 });
+      drawText(c, 'Encrypt:  c = m^e mod n', 742, 960, { font: 'code', size: 16, align: 'center', color: P.purple.stroke });
+      drawText(c, 'Decrypt:  m = c^d mod n', 742, 1000, { font: 'code', size: 16, align: 'center', color: P.green.stroke });
+
+      // --- ZONE C: Chain of Trust & Hybrid Encryption (Bottom-Right) ---
+      drawZone(rc, c, 1015, 605, 555, 470, 'Zone C (#43 & #41): Chain of Trust & Hybrid TLS', P.teal, 630);
+
+      drawBox(rc, 1085, 675, 415, 62, P.yellow, { fillStyle: 'hachure', hachureGap: 9, seed: 631 });
+      drawText(c, 'Root CA (Pre-installed in OS / Browser)', 1292, 713, { size: 18, align: 'center' });
+      drawArrow(rc, c, 1292, 740, 1292, 778, { stroke: P.ink, label: 'Signs', labelDx: 32, seed: 632 });
+
+      drawBox(rc, 1085, 782, 415, 62, P.teal, { fillStyle: 'hachure', hachureGap: 9, seed: 633 });
+      drawText(c, 'Intermediate CA (e.g. Let\'s Encrypt R3)', 1292, 820, { size: 18, align: 'center' });
+      drawArrow(rc, c, 1292, 847, 1292, 885, { stroke: P.ink, label: 'Signs', labelDx: 32, seed: 634 });
+
+      drawBox(rc, 1085, 889, 415, 62, P.green, { fillStyle: 'hachure', hachureGap: 9, seed: 635 });
+      drawText(c, 'Leaf Server Cert (*.chaicode.com)', 1292, 927, { size: 18, align: 'center' });
+
+      drawBox(rc, 1045, 972, 495, 80, P.yellow, { fillStyle: 'solid', stroke: P.yellow.stroke, seed: 636 });
+      drawText(c, 'Hybrid Encryption Rule (#41):', 1065, 1002, { font: 'title', size: 22 });
+      drawText(c, 'Asymmetric (ECDHE/RSA) for Key Exchange → Symmetric (AES-GCM) for fast bulk data!', 1065, 1034, { size: 15 });
+    }
+
+    // =========================================================================
+    // 7. MODULE 5 (#40–#29): HTTP/1.0 -> HTTP/1.1 -> HTTP/2 -> HTTP/3 & QUIC
+    // =========================================================================
+    function renderModule5(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 5));
+
+      // --- ZONE A: HTTP/1.0 & 1.1 + HoL Blocking (Left) ---
+      drawZone(rc, c, 30, 96, 490, 975, 'Zone A (#29–#33): HTTP/1.0 & 1.1', P.orange, 500);
+
+      drawBox(rc, 55, 165, 440, 210, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.orange.stroke, seed: 501 });
+      drawText(c, 'HTTP/1.1 Request Anatomy', 75, 196, { font: 'title', size: 23, color: P.orange.stroke });
+      drawText(c, 'GET /courses HTTP/1.1', 75, 228, { font: 'code', size: 14.5 });
+      drawText(c, 'Host: chaicode.com', 75, 254, { font: 'code', size: 14.5 });
+      drawText(c, 'Connection: keep-alive', 75, 280, { font: 'code', size: 14.5, color: P.green.stroke });
+      drawText(c, 'Accept: text/html', 75, 306, { font: 'code', size: 14.5 });
+      drawText(c, 'HTTP/1.0: New TCP conn per request!', 75, 352, { size: 16, color: P.red.stroke });
+
+      drawBox(rc, 55, 405, 440, 315, P.red, { fillStyle: 'hachure', hachureGap: 11, seed: 502 });
+      drawText(c, 'HTTP/1.1 Head-of-Line (HoL) Blocking', 275, 440, { font: 'title', size: 24, align: 'center', color: P.red.stroke });
+      drawText(c, '1 TCP Connection (Sequential Queue):', 75, 476, { size: 17 });
+
+      drawBox(rc, 75, 495, 120, 68, P.red, { fillStyle: 'solid', stroke: P.red.stroke, seed: 503 });
+      drawText(c, 'Req 1', 135, 526, { font: 'code', size: 15, align: 'center' });
+      drawText(c, '(SLOW!)', 135, 548, { size: 14, align: 'center', color: P.red.stroke });
+
+      drawBox(rc, 215, 495, 120, 68, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 504 });
+      drawText(c, 'Req 2', 275, 526, { font: 'code', size: 15, align: 'center' });
+      drawText(c, 'Stalled ⏳', 275, 548, { size: 14, align: 'center', color: P.muted });
+
+      drawBox(rc, 355, 495, 120, 68, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 505 });
+      drawText(c, 'Req 3', 415, 526, { font: 'code', size: 15, align: 'center' });
+      drawText(c, 'Stalled ⏳', 415, 548, { size: 14, align: 'center', color: P.muted });
+
+      drawWrapText(c, 'Workaround: Browsers open 6 parallel TCP connections per domain + domain sharding (wasteful!).', 75, 600, 400, 24, { size: 16 });
+
+      drawBox(rc, 55, 755, 440, 285, P.yellow, { fillStyle: 'hachure', hachureGap: 11, seed: 506 });
+      drawText(c, 'HTTP/1.1 Limitations:', 75, 792, { font: 'title', size: 24 });
+      drawText(c, '• Text-based (slower parsing)', 75, 832, { size: 18 });
+      drawText(c, '• Repeated huge uncompressed headers', 75, 868, { size: 18 });
+      drawText(c, '  (Cookies sent on every single request)', 75, 896, { size: 16, color: P.muted });
+      drawText(c, '• Application-layer HoL blocking', 75, 936, { size: 18 });
+      drawText(c, '• Multiple TCP handshakes + slow start', 75, 972, { size: 18 });
+
+      // --- ZONE B: HTTP/2 Deep Dive (Middle) ---
+      drawZone(rc, c, 545, 96, 510, 975, 'Zone B (#34–#38): HTTP/2 Deep Dive', P.blue, 510);
+
+      drawText(c, 'Binary Framing & Multiplexing (1 TCP Pipe):', 570, 178, { font: 'title', size: 23, color: P.blue.stroke });
+
+      // Interleaved frames inside 1 TCP pipe
+      drawBox(rc, 570, 195, 460, 165, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, strokeWidth: 2.2, seed: 511 });
+      const frames = [
+        { x: 585, w: 72, txt: 'S1:HDR', col: P.blue },
+        { x: 667, w: 72, txt: 'S3:HDR', col: P.green },
+        { x: 749, w: 72, txt: 'S1:DAT', col: P.blue },
+        { x: 831, w: 72, txt: 'S5:HDR', col: P.purple },
+        { x: 913, w: 98, txt: 'S3:DATA', col: P.green }
+      ];
+      frames.forEach((f, i) => {
+        drawBox(rc, f.x, 225, f.w, 66, f.col, { fillStyle: 'hachure', hachureGap: 7, seed: 512 + i });
+        drawText(c, f.txt, f.x + f.w / 2, 264, { font: 'code', size: 12.5, align: 'center' });
+      });
+      drawText(c, 'Streams 1, 3, 5 interleaved concurrently over 1 TCP connection!', 800, 330, { size: 16, align: 'center', color: P.blue.stroke });
+
+      // HPACK Compression Box
+      drawBox(rc, 570, 395, 460, 275, P.teal, { fillStyle: 'hachure', hachureGap: 11, seed: 520 });
+      drawText(c, 'HPACK Header Compression (#37)', 800, 430, { font: 'title', size: 24, align: 'center' });
+      drawBox(rc, 592, 450, 200, 145, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 521 });
+      drawText(c, 'Static Table', 692, 480, { font: 'title', size: 20, align: 'center' });
+      drawText(c, '2 → :method GET', 606, 512, { font: 'code', size: 12.5 });
+      drawText(c, '6 → :scheme http', 606, 538, { font: 'code', size: 12.5 });
+      drawText(c, '8 → :status 200', 606, 564, { font: 'code', size: 12.5 });
+
+      drawBox(rc, 808, 450, 200, 145, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 522 });
+      drawText(c, 'Dynamic Table', 908, 480, { font: 'title', size: 20, align: 'center' });
+      drawText(c, '62 → host: chai...', 822, 512, { font: 'code', size: 12.5 });
+      drawText(c, '63 → cookie: ...', 822, 538, { font: 'code', size: 12.5 });
+      drawText(c, 'Huffman Encoded!', 822, 568, { size: 14, color: P.teal.stroke });
+
+      drawText(c, 'Sends integer indices instead of repeating full header text!', 800, 636, { size: 16, align: 'center' });
+
+      // TCP-Level HoL Blocking Callout
+      drawBox(rc, 570, 705, 460, 335, P.red, { fillStyle: 'hachure', hachureGap: 11, seed: 525 });
+      drawText(c, 'The Catch: TCP-Level HoL Blocking (#38)', 800, 742, { font: 'title', size: 24, align: 'center', color: P.red.stroke });
+      drawText(c, 'TCP only sees a single ordered byte stream.', 595, 784, { size: 17 });
+      drawBox(rc, 595, 808, 410, 86, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.red.stroke, seed: 526 });
+      drawText(c, '1 Lost TCP Packet (Stream 1)', 800, 842, { font: 'code', size: 14.5, align: 'center', color: P.red.stroke });
+      drawText(c, '→ OS Kernel stalls Stream 3 & Stream 5 too!', 800, 874, { size: 16, align: 'center' });
+      drawWrapText(c, 'Even though Stream 3 & 5 arrived intact, TCP waits for Stream 1 retransmission before delivering anything to HTTP/2.', 595, 932, 410, 24, { size: 16 });
+
+      // --- ZONE C: HTTP/3 & QUIC (Right) ---
+      drawZone(rc, c, 1080, 96, 490, 975, 'Zone C (#39–#40): HTTP/3 & QUIC', P.green, 530);
+
+      drawText(c, 'HTTP/3 Protocol Stack:', 1105, 178, { font: 'title', size: 23, color: P.green.stroke });
+
+      drawBox(rc, 1110, 196, 430, 64, P.green, { fillStyle: 'hachure', hachureGap: 9, seed: 531 });
+      drawText(c, 'HTTP/3 (QPACK Compression)', 1325, 236, { font: 'title', size: 24, align: 'center' });
+
+      drawBox(rc, 1110, 272, 430, 150, P.purple, { fillStyle: 'hachure', hachureGap: 10, seed: 532 });
+      drawText(c, 'QUIC (Transport in User Space)', 1325, 306, { font: 'title', size: 24, align: 'center' });
+      drawBox(rc, 1130, 322, 122, 78, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 533 });
+      drawText(c, 'Independent', 1191, 354, { size: 15, align: 'center' });
+      drawText(c, 'Streams', 1191, 378, { size: 15, align: 'center' });
+      drawBox(rc, 1264, 322, 122, 78, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 534 });
+      drawText(c, 'Built-in', 1325, 354, { size: 15, align: 'center' });
+      drawText(c, 'TLS 1.3', 1325, 378, { size: 15, align: 'center' });
+      drawBox(rc, 1398, 322, 122, 78, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 535 });
+      drawText(c, 'Congestion', 1459, 354, { size: 15, align: 'center' });
+      drawText(c, 'Control', 1459, 378, { size: 15, align: 'center' });
+
+      drawBox(rc, 1110, 434, 430, 56, P.blue, { fillStyle: 'hachure', hachureGap: 9, seed: 536 });
+      drawText(c, 'UDP (Port 443 — Fast, No OS HoL)', 1325, 469, { font: 'code', size: 15, align: 'center' });
+
+      drawBox(rc, 1110, 502, 430, 52, P.teal, { fillStyle: 'hachure', hachureGap: 9, seed: 537 });
+      drawText(c, 'IP (IPv4 / IPv6)', 1325, 535, { font: 'code', size: 15, align: 'center' });
+
+      // Zero HoL Blocking Box
+      drawBox(rc, 1105, 588, 440, 175, P.green, { fillStyle: 'solid', stroke: P.green.stroke, seed: 538 });
+      drawText(c, '✓ No Transport HoL Blocking!', 1125, 622, { font: 'title', size: 23, color: P.green.stroke });
+      drawWrapText(c, 'If a packet in Stream 1 is lost, ONLY Stream 1 pauses. Stream 3 & Stream 5 keep flowing smoothly without delay!', 1125, 658, 400, 25, { size: 17 });
+
+      // Connection Migration Box
+      drawBox(rc, 1105, 795, 440, 245, P.yellow, { fillStyle: 'hachure', hachureGap: 11, seed: 539 });
+      drawText(c, 'Connection Migration (Conn ID)', 1325, 830, { font: 'title', size: 24, align: 'center' });
+      drawBox(rc, 1128, 855, 145, 70, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 540 });
+      drawText(c, 'Home Wi-Fi', 1200, 885, { size: 16, align: 'center' });
+      drawText(c, 'IP: 10.0.0.5', 1200, 910, { font: 'code', size: 12, align: 'center' });
+
+      drawArrow(rc, c, 1280, 890, 1368, 890, { stroke: P.green.stroke, label: 'Same CID', labelSize: 13, seed: 541 });
+
+      drawBox(rc, 1375, 855, 145, 70, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 542 });
+      drawText(c, 'Mobile 5G', 1447, 885, { size: 16, align: 'center' });
+      drawText(c, 'IP: 49.36.x.x', 1447, 910, { font: 'code', size: 12, align: 'center' });
+
+      drawWrapText(c, 'QUIC identifies sessions by Connection ID (not IP:Port 4-tuple), so switching Wi-Fi → 5G doesn\'t drop your call or video!', 1128, 956, 395, 24, { size: 15.5 });
+    }
+
+    // =========================================================================
+    // 8. MODULE 4 (#28–#26): DNS & WIRESHARK
+    // =========================================================================
+    function renderModule4(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 4));
+
+      // --- ZONE A: 8-Step DNS Resolution (Top) ---
+      drawZone(rc, c, 30, 96, 1540, 490, 'Zone A (#26): How DNS Works — Full 8-Step Resolution Flow', P.blue, 400);
+
+      // Actors
+      drawBox(rc, 65, 290, 210, 120, P.blue, { fillStyle: 'hachure', hachureGap: 10, seed: 401 });
+      drawText(c, 'Browser / Stub', 170, 336, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'chaicode.com?', 170, 368, { font: 'code', size: 14, align: 'center' });
+
+      drawBox(rc, 435, 290, 240, 120, P.purple, { fillStyle: 'hachure', hachureGap: 10, seed: 402 });
+      drawText(c, 'Recursive Resolver', 555, 336, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'ISP / 8.8.8.8 / 1.1.1.1', 555, 368, { font: 'code', size: 13.5, align: 'center' });
+
+      // Right 3 Servers
+      drawBox(rc, 1180, 175, 340, 90, P.orange, { fillStyle: 'hachure', hachureGap: 10, seed: 403 });
+      drawText(c, 'Root Server ( . )', 1350, 212, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '13 Root Clusters (A–M)', 1350, 242, { size: 16, align: 'center' });
+
+      drawBox(rc, 1180, 305, 340, 90, P.teal, { fillStyle: 'hachure', hachureGap: 10, seed: 404 });
+      drawText(c, 'TLD Server ( .com )', 1350, 342, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'Knows Auth NS for .com', 1350, 372, { size: 16, align: 'center' });
+
+      drawBox(rc, 1180, 435, 340, 90, P.green, { fillStyle: 'hachure', hachureGap: 10, seed: 405 });
+      drawText(c, 'Authoritative NS', 1350, 472, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'Holds actual A Record IP!', 1350, 502, { size: 16, align: 'center' });
+
+      // 8 Step Arrows
+      drawArrow(rc, c, 280, 325, 430, 325, { stroke: P.blue.stroke, label: '1. Query', seed: 406 });
+      drawArrow(rc, c, 430, 375, 280, 375, { stroke: P.green.stroke, label: '8. IP + TTL', labelDy: 20, seed: 407 });
+
+      drawArrow(rc, c, 680, 310, 1172, 200, { stroke: P.orange.stroke, label: '2. Where is .com?', labelDy: -10, seed: 408 });
+      drawArrow(rc, c, 1172, 232, 680, 330, { stroke: P.orange.stroke, dashed: true, label: '3. TLD IP', labelDy: 16, seed: 409 });
+
+      drawArrow(rc, c, 680, 348, 1172, 335, { stroke: P.teal.stroke, label: '4. Where is chaicode.com?', labelDy: -10, seed: 410 });
+      drawArrow(rc, c, 1172, 365, 680, 368, { stroke: P.teal.stroke, dashed: true, label: '5. Auth NS IP', labelDy: 18, seed: 411 });
+
+      drawArrow(rc, c, 680, 388, 1172, 462, { stroke: P.green.stroke, label: '6. IP of chaicode.com?', labelDy: -10, seed: 412 });
+      drawArrow(rc, c, 1172, 495, 680, 408, { stroke: P.green.stroke, dashed: true, label: '7. 104.21.x.x (Cached TTL)', labelDy: 22, seed: 413 });
+
+      drawBox(rc, 65, 455, 585, 95, P.yellow, { fillStyle: 'solid', stroke: P.yellow.stroke, seed: 414 });
+      drawText(c, 'Caching & TTL: Browser → OS → Recursive Resolver all cache answers for TTL seconds to avoid repeating steps 2–7!', 85, 508, { size: 16 });
+
+      // --- ZONE B: Major DNS Records Table (Bottom-Left) ---
+      drawZone(rc, c, 30, 605, 960, 470, 'Zone B (#27): Major DNS Record Types', P.teal, 420);
+
+      const records = [
+        ['A', 'Maps domain → IPv4 address (32-bit)', 'chaicode.com → 104.21.45.12'],
+        ['AAAA', 'Maps domain → IPv6 address (128-bit)', 'chaicode.com → 2606:4700::1'],
+        ['CNAME', 'Canonical Name (Alias to another domain)', 'www.site.com → site.com'],
+        ['MX', 'Mail Exchange servers (+ priority)', '10 mail.google.com'],
+        ['TXT', 'Arbitrary text (SPF, DKIM, domain verify)', 'v=spf1 include:_spf...'],
+        ['NS', 'Authoritative Name Servers for zone', 'ns1.cloudflare.com'],
+        ['PTR', 'Pointer (Reverse DNS: IP → Domain)', '1.1.1.1 → one.one.one.one']
+      ];
+
+      records.forEach((r, idx) => {
+        const ry = 672 + idx * 54;
+        drawBox(rc, 55, ry, 110, 44, P.teal, { fillStyle: 'hachure', hachureGap: 8, seed: 421 + idx });
+        drawText(c, r[0], 110, ry + 28, { font: 'code', size: 16, align: 'center', color: P.teal.stroke });
+
+        drawBox(rc, 175, ry, 445, 44, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 431 + idx });
+        drawText(c, r[1], 190, ry + 28, { size: 17 });
+
+        drawBox(rc, 630, ry, 335, 44, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 441 + idx });
+        drawText(c, r[2], 644, ry + 28, { font: 'code', size: 13.5, color: P.blue.stroke });
+      });
+
+      // --- ZONE C: DNS & Wireshark (Bottom-Right) ---
+      drawZone(rc, c, 1015, 605, 555, 470, 'Zone C (#28): DNS Transport & Wireshark', P.purple, 450);
+
+      drawBox(rc, 1040, 675, 505, 160, P.blue, { fillStyle: 'hachure', hachureGap: 11, seed: 451 });
+      drawText(c, 'UDP Port 53 (Default)', 1060, 708, { font: 'title', size: 24 });
+      drawText(c, '• Fast, lightweight single-packet Query & Response.', 1060, 742, { size: 17 });
+      drawText(c, '• TCP Port 53 Fallback when:', 1060, 774, { size: 17, color: P.red.stroke });
+      drawText(c, '  Response > 512 bytes, DNSSEC, or Zone Transfers (AXFR).', 1060, 804, { size: 16 });
+
+      drawBox(rc, 1040, 865, 505, 180, P.yellow, { fillStyle: 'hachure', hachureGap: 11, seed: 452 });
+      drawText(c, 'Wireshark DNS Filters:', 1060, 900, { font: 'title', size: 24 });
+      drawText(c, '• dns                       (All DNS packets)', 1060, 938, { font: 'code', size: 14 });
+      drawText(c, '• dns.qry.name == "x.com"   (Specific domain)', 1060, 972, { font: 'code', size: 14 });
+      drawText(c, '• dns.flags.response == 1   (DNS Replies only)', 1060, 1006, { font: 'code', size: 14 });
+    }
+
+    // =========================================================================
+    // 9. MODULE 3 (#25–#17): TCP DEEP DIVE
+    // =========================================================================
+    function renderModule3(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 3));
+
+      // --- ZONE A: 3-Way Handshake & 4-Way Termination (Top-Left) ---
+      drawZone(rc, c, 30, 96, 760, 480, 'Zone A (#18 & #19): 3-Way Handshake & 4-Way Termination', P.blue, 300);
+
+      // Left: 3-Way Handshake
+      drawBox(rc, 55, 162, 345, 392, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 301 });
+      drawText(c, '3-Way Handshake', 227, 194, { font: 'title', size: 24, align: 'center', color: P.blue.stroke });
+      rc.line(115, 215, 115, 520, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 302 });
+      rc.line(340, 215, 340, 520, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 303 });
+      drawText(c, 'Client', 115, 210, { font: 'code', size: 14, align: 'center' });
+      drawText(c, 'Server', 340, 210, { font: 'code', size: 14, align: 'center' });
+
+      drawArrow(rc, c, 120, 265, 335, 295, { stroke: P.blue.stroke, label: 'SYN (Seq=x)', labelFont: 'code', labelSize: 13, seed: 304 });
+      drawArrow(rc, c, 335, 345, 120, 380, { stroke: P.green.stroke, label: 'SYN-ACK (y, x+1)', labelFont: 'code', labelSize: 13, seed: 305 });
+      drawArrow(rc, c, 120, 435, 335, 465, { stroke: P.purple.stroke, label: 'ACK (Ack=y+1)', labelFont: 'code', labelSize: 13, seed: 306 });
+      drawText(c, 'ESTABLISHED ✓', 227, 525, { font: 'code', size: 15, align: 'center', color: P.green.stroke });
+
+      // Right: 4-Way Termination
+      drawBox(rc, 420, 162, 345, 392, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.red.stroke, seed: 307 });
+      drawText(c, '4-Way Termination', 592, 194, { font: 'title', size: 24, align: 'center', color: P.red.stroke });
+      rc.line(480, 215, 480, 520, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 308 });
+      rc.line(705, 215, 705, 520, { stroke: P.zoneBorder, strokeLineDash: [6, 6], seed: 309 });
+      drawText(c, 'Client', 480, 210, { font: 'code', size: 14, align: 'center' });
+      drawText(c, 'Server', 705, 210, { font: 'code', size: 14, align: 'center' });
+
+      drawArrow(rc, c, 485, 250, 700, 272, { stroke: P.red.stroke, label: '1. FIN', labelFont: 'code', labelSize: 13, seed: 310 });
+      drawArrow(rc, c, 700, 305, 485, 327, { stroke: P.orange.stroke, label: '2. ACK', labelFont: 'code', labelSize: 13, seed: 311 });
+      drawArrow(rc, c, 700, 368, 485, 390, { stroke: P.red.stroke, label: '3. FIN', labelFont: 'code', labelSize: 13, seed: 312 });
+      drawArrow(rc, c, 485, 430, 700, 452, { stroke: P.orange.stroke, label: '4. ACK', labelFont: 'code', labelSize: 13, seed: 313 });
+      drawBox(rc, 445, 482, 295, 54, P.yellow, { fillStyle: 'solid', stroke: P.yellow.stroke, seed: 314 });
+      drawText(c, 'TIME_WAIT (2×MSL) handles late packets', 592, 515, { size: 15, align: 'center' });
+
+      // --- ZONE B: TCP Segment Header & MTU/MSS (Top-Right) ---
+      drawZone(rc, c, 815, 96, 755, 480, 'Zone B (#20–#22): TCP 20-Byte Header & MTU / MSS', P.purple, 320);
+
+      const hx = 840, hy = 165, hw = 705, rh = 46;
+      const tcpRows = [
+        [{ t: 'Source Port (16)', w: 0.5, c: P.blue }, { t: 'Destination Port (16)', w: 0.5, c: P.blue }],
+        [{ t: 'Sequence Number (32 bits)', w: 1, c: P.purple }],
+        [{ t: 'Acknowledgement Number (32 bits)', w: 1, c: P.teal }],
+        [{ t: 'Off(4)|Res', w: 0.25, c: P.orange }, { t: 'Flags: SYN,ACK,FIN,RST,PSH', w: 0.4, c: P.red }, { t: 'Window Size (rwnd)', w: 0.35, c: P.green }],
+        [{ t: 'Checksum (16)', w: 0.5, c: P.yellow }, { t: 'Urgent Pointer (16)', w: 0.5, c: P.yellow }]
+      ];
+      tcpRows.forEach((row, r) => {
+        let cx = hx;
+        row.forEach((cell, k) => {
+          const cw = hw * cell.w;
+          drawBox(rc, cx, hy + r * rh, cw, rh, cell.c, { fillStyle: 'hachure', hachureGap: 10, seed: 325 + r * 5 + k });
+          drawText(c, cell.t, cx + cw / 2, hy + r * rh + 29, { font: 'hand', size: 15.5, align: 'center' });
+          cx += cw;
+        });
+      });
+
+      // MTU vs MSS Encapsulation Bar
+      drawText(c, 'Ethernet MTU = 1500 Bytes (Path MTU Discovery avoids fragmentation):', 840, 434, { font: 'title', size: 22 });
+      drawBox(rc, 840, 450, 120, 62, P.orange, { fillStyle: 'hachure', hachureGap: 8, seed: 350 });
+      drawText(c, 'IP Header', 900, 476, { size: 15, align: 'center' });
+      drawText(c, '20 Bytes', 900, 498, { font: 'code', size: 13, align: 'center' });
+
+      drawBox(rc, 960, 450, 120, 62, P.purple, { fillStyle: 'hachure', hachureGap: 8, seed: 351 });
+      drawText(c, 'TCP Hdr', 1020, 476, { size: 15, align: 'center' });
+      drawText(c, '20 Bytes', 1020, 498, { font: 'code', size: 13, align: 'center' });
+
+      drawBox(rc, 1080, 450, 465, 62, P.green, { fillStyle: 'hachure', hachureGap: 10, seed: 352 });
+      drawText(c, 'MSS (Max Segment Size Payload) = 1460 Bytes', 1312, 488, { font: 'code', size: 15, align: 'center' });
+
+      drawText(c, '1500B MTU = 20B IP + 20B TCP + 1460B MSS', 1192, 545, { font: 'code', size: 15, align: 'center', color: P.purple.stroke });
+
+      // --- ZONE C: Flow Control, Congestion Control Sawtooth & Wireshark (Bottom) ---
+      drawZone(rc, c, 30, 595, 1540, 480, 'Zone C (#23–#25): Flow Control, Congestion Control Sawtooth & Wireshark', P.green, 360);
+
+      // Left: Formula & Wireshark
+      drawBox(rc, 55, 665, 455, 115, P.yellow, { fillStyle: 'hachure', hachureGap: 10, seed: 361 });
+      drawText(c, 'Core Sending Rate Formula:', 282, 700, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'Sender Window = min(rwnd, cwnd)', 282, 742, { font: 'code', size: 17, align: 'center', color: P.ink });
+
+      drawBox(rc, 55, 800, 455, 130, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 362 });
+      drawText(c, '• rwnd (Flow Control): Protects Receiver Buffer', 75, 836, { size: 17 });
+      drawText(c, '• cwnd (Congestion Control): Protects Routers', 75, 868, { size: 17 });
+      drawText(c, '• AIMD: Additive Increase, Multiplicative Decrease', 75, 900, { size: 17, color: P.blue.stroke });
+
+      drawBox(rc, 55, 950, 455, 100, P.red, { fillStyle: 'hachure', hachureGap: 10, seed: 363 });
+      drawText(c, 'Wireshark TCP Filter (#25):', 75, 984, { font: 'title', size: 22 });
+      drawText(c, 'tcp.analysis.retransmission || tcp.flags.syn==1', 75, 1020, { font: 'code', size: 13.5, color: P.red.stroke });
+
+      // Right: Sawtooth Graph
+      const gx = 580, gy = 1020, gw = 950, gh = 340;
+      drawArrow(rc, c, gx, gy, gx + gw, gy, { stroke: P.ink, label: 'Time / RTT', labelDx: 420, labelDy: 26, seed: 370 });
+      drawArrow(rc, c, gx, gy, gx, gy - gh, { stroke: P.ink, seed: 371 });
+      drawText(c, 'cwnd', gx - 38, gy - gh + 20, { font: 'code', size: 14 });
+
+      // ssthresh dashed line
+      rc.line(gx, gy - 120, gx + 420, gy - 120, { stroke: P.purple.stroke, strokeLineDash: [8, 6], strokeWidth: 1.8, seed: 372 });
+      drawText(c, 'ssthresh', gx + 10, gy - 128, { font: 'code', size: 13, color: P.purple.stroke });
+
+      // Slow Start (Exponential)
+      rc.curve([[gx + 10, gy - 10], [gx + 60, gy - 22], [gx + 110, gy - 55], [gx + 160, gy - 120]], {
+        stroke: P.blue.stroke, strokeWidth: 3.2, seed: 373
+      });
+      drawText(c, 'Slow Start (2×/RTT)', gx + 35, gy - 68, { size: 15, color: P.blue.stroke });
+
+      // Congestion Avoidance (Linear)
+      rc.line(gx + 160, gy - 120, gx + 420, gy - 290, { stroke: P.purple.stroke, strokeWidth: 3.2, seed: 374 });
+      drawText(c, 'Congestion Avoidance (+1/RTT)', gx + 205, gy - 235, { size: 16, color: P.purple.stroke });
+
+      // Peak Loss dot
+      rc.circle(gx + 420, gy - 290, 14, { fill: P.red.stroke, fillStyle: 'solid', stroke: P.ink, seed: 375 });
+      drawText(c, 'Packet Loss!', gx + 420, gy - 310, { font: 'code', size: 14, align: 'center', color: P.red.stroke });
+
+      // Path A: 3 Dup ACKs (Green) -> cwnd/2
+      rc.line(gx + 420, gy - 290, gx + 430, gy - 145, { stroke: P.green.stroke, strokeWidth: 2.8, strokeLineDash: [5, 4], seed: 376 });
+      rc.line(gx + 430, gy - 145, gx + 880, gy - 265, { stroke: P.green.stroke, strokeWidth: 3.2, seed: 377 });
+      drawText(c, '3 Dup ACKs → cwnd = cwnd/2 (Fast Recovery)', gx + 655, gy - 232, { size: 16, align: 'center', color: P.green.stroke });
+
+      // Path B: RTO Timeout (Red) -> 1 MSS
+      rc.line(gx + 420, gy - 290, gx + 430, gy - 10, { stroke: P.red.stroke, strokeWidth: 2.8, strokeLineDash: [5, 4], seed: 378 });
+      rc.curve([[gx + 430, gy - 10], [gx + 510, gy - 35], [gx + 580, gy - 90], [gx + 640, gy - 145]], {
+        stroke: P.red.stroke, strokeWidth: 3.2, seed: 379
+      });
+      rc.line(gx + 640, gy - 145, gx + 900, gy - 210, { stroke: P.red.stroke, strokeWidth: 3.2, seed: 380 });
+      drawText(c, 'RTO Timeout → Reset to 1 MSS + Slow Start', gx + 710, gy - 55, { size: 16, align: 'center', color: P.red.stroke });
+    }
+
+    // =========================================================================
+    // 10. MODULE 2 (#16–#11): OSI/TCP-IP MODELS, ROUTING, ICMP & UDP
+    // =========================================================================
+    function renderModule2(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 2));
+
+      // --- ZONE A: OSI vs TCP/IP Stack (Left) ---
+      drawZone(rc, c, 30, 96, 560, 975, 'Zone A (#11): OSI vs. TCP/IP & PDUs', P.purple, 200);
+
+      drawText(c, '7-Layer OSI', 145, 178, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '4-Layer TCP/IP', 375, 178, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'PDU', 530, 178, { font: 'title', size: 24, align: 'center' });
+
+      const osi = [
+        { n: '7. Application', col: P.purple },
+        { n: '6. Presentation', col: P.purple },
+        { n: '5. Session', col: P.purple },
+        { n: '4. Transport', col: P.blue },
+        { n: '3. Network', col: P.green },
+        { n: '2. Data Link', col: P.orange },
+        { n: '1. Physical', col: P.orange }
+      ];
+      osi.forEach((l, i) => {
+        drawBox(rc, 55, 195 + i * 116, 180, 102, l.col, { fillStyle: 'hachure', hachureGap: 10, seed: 205 + i });
+        drawText(c, l.n, 145, 253 + i * 116, { size: 18, align: 'center' });
+      });
+
+      // TCP/IP 4 Layers mapped
+      drawBox(rc, 275, 195, 195, 334, P.purple, { fillStyle: 'hachure', hachureGap: 12, seed: 215 });
+      drawText(c, 'Application', 372, 355, { font: 'title', size: 26, align: 'center' });
+      drawText(c, '(HTTP, DNS, TLS)', 372, 388, { size: 15, align: 'center' });
+
+      drawBox(rc, 275, 543, 195, 102, P.blue, { fillStyle: 'hachure', hachureGap: 10, seed: 216 });
+      drawText(c, 'Transport', 372, 592, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '(TCP / UDP)', 372, 620, { size: 15, align: 'center' });
+
+      drawBox(rc, 275, 659, 195, 102, P.green, { fillStyle: 'hachure', hachureGap: 10, seed: 217 });
+      drawText(c, 'Internet', 372, 708, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '(IP / ICMP)', 372, 736, { size: 15, align: 'center' });
+
+      drawBox(rc, 275, 775, 195, 218, P.orange, { fillStyle: 'hachure', hachureGap: 12, seed: 218 });
+      drawText(c, 'Network Access', 372, 878, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '(Ethernet / Wi-Fi)', 372, 910, { size: 15, align: 'center' });
+
+      // PDU labels
+      drawText(c, 'Data', 530, 365, { font: 'code', size: 15, align: 'center', color: P.purple.stroke });
+      drawText(c, 'Segment', 530, 600, { font: 'code', size: 14, align: 'center', color: P.blue.stroke });
+      drawText(c, 'Packet', 530, 715, { font: 'code', size: 15, align: 'center', color: P.green.stroke });
+      drawText(c, 'Frame', 530, 835, { font: 'code', size: 15, align: 'center', color: P.orange.stroke });
+      drawText(c, 'Bits', 530, 950, { font: 'code', size: 15, align: 'center', color: P.red.stroke });
+
+      // --- ZONE B: Routing & ICMP/PING (Top-Right) ---
+      drawZone(rc, c, 615, 96, 955, 500, 'Zone B (#12 & #13): IP Routing (Longest Prefix Match) & ICMP / PING', P.green, 220);
+
+      // Multi-hop Routers
+      drawBox(rc, 645, 175, 145, 75, P.blue, { fillStyle: 'hachure', hachureGap: 9, seed: 221 });
+      drawText(c, 'Host A', 717, 218, { font: 'title', size: 23, align: 'center' });
+      drawArrow(rc, c, 795, 212, 895, 212, { stroke: P.ink, label: 'TTL=64', labelFont: 'code', labelSize: 12, seed: 222 });
+
+      drawBox(rc, 902, 175, 165, 75, P.orange, { fillStyle: 'hachure', hachureGap: 9, seed: 223 });
+      drawText(c, 'Router 1', 984, 218, { font: 'title', size: 23, align: 'center' });
+      drawArrow(rc, c, 1072, 212, 1172, 212, { stroke: P.ink, label: 'TTL=63', labelFont: 'code', labelSize: 12, seed: 224 });
+
+      drawBox(rc, 1180, 175, 165, 75, P.orange, { fillStyle: 'hachure', hachureGap: 9, seed: 225 });
+      drawText(c, 'Router 2', 1262, 218, { font: 'title', size: 23, align: 'center' });
+      drawArrow(rc, c, 1350, 212, 1425, 212, { stroke: P.ink, label: 'TTL=62', labelFont: 'code', labelSize: 12, seed: 226 });
+
+      drawBox(rc, 1432, 175, 115, 75, P.green, { fillStyle: 'hachure', hachureGap: 9, seed: 227 });
+      drawText(c, 'Host B', 1489, 218, { font: 'title', size: 23, align: 'center' });
+
+      // Routing Table
+      drawBox(rc, 645, 285, 465, 285, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 228 });
+      drawText(c, 'Routing Table (Longest Prefix Match)', 877, 320, { font: 'title', size: 23, align: 'center', color: P.green.stroke });
+      drawText(c, 'Destination       Next Hop     Rule', 665, 358, { font: 'code', size: 13.5, color: P.muted });
+      rc.line(660, 368, 1095, 368, { stroke: P.zoneBorder, seed: 229 });
+      drawText(c, '0.0.0.0/0         ISP-GW       Default', 665, 402, { font: 'code', size: 13.5 });
+      drawText(c, '10.1.0.0/16       Router 1     Broad', 665, 442, { font: 'code', size: 13.5 });
+      drawText(c, '10.1.5.0/24       Router 2     ✓ WINS!', 665, 482, { font: 'code', size: 13.5, color: P.green.stroke });
+      drawText(c, 'For 10.1.5.42 → /24 is most specific match!', 665, 535, { size: 16, color: P.green.stroke });
+
+      // ICMP / PING / Traceroute Box
+      drawBox(rc, 1135, 285, 412, 285, P.yellow, { fillStyle: 'hachure', hachureGap: 11, seed: 230 });
+      drawText(c, 'ICMP: PING & Traceroute (#13)', 1341, 320, { font: 'title', size: 23, align: 'center' });
+      drawText(c, '• PING: Echo Request (Type 8)', 1155, 364, { size: 17 });
+      drawText(c, '        → Echo Reply (Type 0)', 1155, 394, { size: 17, color: P.green.stroke });
+      drawText(c, '• Traceroute: Sends TTL=1, 2, 3...', 1155, 440, { size: 17 });
+      drawText(c, '  Each router drops at TTL=0 & sends', 1155, 470, { size: 16 });
+      drawText(c, '  ICMP Time Exceeded (Type 11)!', 1155, 500, { font: 'code', size: 13.5, color: P.red.stroke });
+
+      // --- ZONE C: UDP 8-Byte Header & Comparison (Bottom-Right) ---
+      drawZone(rc, c, 615, 615, 955, 456, 'Zone C (#14–#16): UDP 8-Byte Header, Use Cases & Wireshark', P.blue, 240);
+
+      // 8-Byte UDP Header Grid
+      drawText(c, 'Minimal 8-Byte UDP Header (Connectionless, No Handshake):', 645, 695, { font: 'title', size: 22 });
+      drawBox(rc, 645, 715, 225, 75, P.blue, { fillStyle: 'hachure', hachureGap: 9, seed: 241 });
+      drawText(c, 'Source Port (16 bits)', 757, 758, { size: 17, align: 'center' });
+      drawBox(rc, 870, 715, 225, 75, P.blue, { fillStyle: 'hachure', hachureGap: 9, seed: 242 });
+      drawText(c, 'Dest Port (16 bits)', 982, 758, { size: 17, align: 'center' });
+
+      drawBox(rc, 645, 790, 225, 75, P.teal, { fillStyle: 'hachure', hachureGap: 9, seed: 243 });
+      drawText(c, 'Length (16 bits)', 757, 833, { size: 17, align: 'center' });
+      drawBox(rc, 870, 790, 225, 75, P.teal, { fillStyle: 'hachure', hachureGap: 9, seed: 244 });
+      drawText(c, 'Checksum (16 bits)', 982, 833, { size: 17, align: 'center' });
+
+      drawBox(rc, 645, 895, 450, 145, P.yellow, { fillStyle: 'solid', stroke: P.yellow.stroke, seed: 245 });
+      drawText(c, 'Wireshark UDP Filter (#16):', 665, 932, { font: 'title', size: 22 });
+      drawText(c, '• udp                  (All UDP traffic)', 665, 970, { font: 'code', size: 14 });
+      drawText(c, '• udp.port == 53       (DNS over UDP)', 665, 1005, { font: 'code', size: 14 });
+
+      // TCP vs UDP Sticky Note
+      drawBox(rc, 1125, 715, 420, 325, P.green, { fillStyle: 'hachure', hachureGap: 11, seed: 246 });
+      drawText(c, 'When to Use UDP (#15):', 1148, 752, { font: 'title', size: 24 });
+      drawText(c, '✓ Live Video / Voice Streaming', 1148, 794, { size: 18 });
+      drawText(c, '✓ Online Multiplayer Gaming', 1148, 830, { size: 18 });
+      drawText(c, '✓ DNS Lookups (Fast 1-packet)', 1148, 866, { size: 18 });
+      drawText(c, '✓ QUIC / HTTP/3 (Custom reliability)', 1148, 902, { size: 18 });
+      drawText(c, 'Speed > Guaranteed Retransmission!', 1148, 960, { font: 'code', size: 14.5, color: P.green.stroke });
+    }
+
+    // =========================================================================
+    // 11. MODULE 1 (#10–#01): IP BINARY, CIDR, SUBNETTING, MAC, ARP & HTTP
+    // =========================================================================
+    function renderModule1(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES.find(m => m.id === 1));
+
+      // --- ZONE A: IP Binary, CIDR & Bitwise AND (Top-Left) ---
+      drawZone(rc, c, 30, 96, 760, 490, 'Zone A (#03–#05): IP Binary, CIDR & Bitwise AND Subnetting', P.blue, 100);
+
+      drawBox(rc, 55, 165, 710, 240, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 101 });
+      drawText(c, 'Worked Example: 192.168.1.10 /24', 78, 200, { font: 'title', size: 25, color: P.blue.stroke });
+
+      drawText(c, 'IP Addr:    11000000 . 10101000 . 00000001 . 00001010  (.10)', 78, 242, { font: 'code', size: 13.5 });
+      drawText(c, 'Mask /24:   11111111 . 11111111 . 11111111 . 00000000  (255.255.255.0)', 78, 276, { font: 'code', size: 13.5, color: P.purple.stroke });
+      rc.line(78, 294, 735, 294, { stroke: P.ink, strokeWidth: 2, seed: 102 });
+      drawText(c, 'AND Result: 11000000 . 10101000 . 00000001 . 00000000  (192.168.1.0)', 78, 326, { font: 'code', size: 13.5, color: P.green.stroke });
+
+      drawText(c, 'Network Portion (24 bits)                  Host Portion (8 bits)', 78, 376, { size: 16, color: P.muted });
+
+      drawBox(rc, 55, 428, 345, 132, P.green, { fillStyle: 'hachure', hachureGap: 10, seed: 103 });
+      drawText(c, 'Network ID:  192.168.1.0', 75, 464, { font: 'code', size: 15 });
+      drawText(c, 'Host ID:     .10', 75, 498, { font: 'code', size: 15 });
+      drawText(c, 'Broadcast:   192.168.1.255', 75, 532, { font: 'code', size: 15 });
+
+      drawBox(rc, 420, 428, 345, 132, P.yellow, { fillStyle: 'hachure', hachureGap: 10, seed: 104 });
+      drawText(c, 'Usable Hosts Formula:', 440, 464, { font: 'title', size: 22 });
+      drawText(c, '2^(32 - 24) - 2 = 2^8 - 2', 440, 498, { font: 'code', size: 15 });
+      drawText(c, '= 254 Usable Hosts!', 440, 532, { font: 'code', size: 16, color: P.orange.stroke });
+
+      // --- ZONE B: Default Gateway, MAC & ARP (Top-Right) ---
+      drawZone(rc, c, 815, 96, 755, 490, 'Zone B (#06–#10): Default Gateway, MAC & ARP Protocol', P.orange, 110);
+
+      drawBox(rc, 845, 175, 165, 105, P.blue, { fillStyle: 'hachure', hachureGap: 9, seed: 111 });
+      drawText(c, 'PC (Host)', 927, 212, { font: 'title', size: 23, align: 'center' });
+      drawText(c, '192.168.1.10', 927, 240, { font: 'code', size: 13, align: 'center' });
+      drawText(c, 'MAC: AA:AA', 927, 264, { font: 'code', size: 12, align: 'center', color: P.muted });
+
+      drawBox(rc, 1105, 185, 165, 85, P.teal, { fillStyle: 'hachure', hachureGap: 9, seed: 112 });
+      drawText(c, 'L2 Switch', 1187, 234, { font: 'title', size: 23, align: 'center' });
+
+      drawBox(rc, 1365, 175, 175, 105, P.orange, { fillStyle: 'hachure', hachureGap: 9, seed: 113 });
+      drawText(c, 'Default GW', 1452, 212, { font: 'title', size: 23, align: 'center' });
+      drawText(c, '192.168.1.1', 1452, 240, { font: 'code', size: 13, align: 'center' });
+      drawText(c, 'MAC: BB:BB', 1452, 264, { font: 'code', size: 12, align: 'center', color: P.muted });
+
+      drawArrow(rc, c, 1015, 210, 1100, 210, { stroke: P.ink, seed: 114 });
+      drawArrow(rc, c, 1275, 210, 1360, 210, { stroke: P.ink, seed: 115 });
+
+      // ARP Flow
+      drawArrow(rc, c, 930, 315, 1450, 315, { stroke: P.red.stroke, label: '1. ARP Broadcast (FF:FF:FF:FF:FF:FF): "Who has 192.168.1.1?"', seed: 116 });
+      drawArrow(rc, c, 1450, 370, 930, 370, { stroke: P.green.stroke, label: '2. Unicast ARP Reply: "192.168.1.1 is at MAC BB:BB" (Cached in ARP Table)', seed: 117 });
+
+      // IP vs MAC Sticky Note
+      drawBox(rc, 845, 420, 695, 140, P.yellow, { fillStyle: 'hachure', hachureGap: 11, seed: 118 });
+      drawText(c, 'Golden Rule — IP vs. MAC (#09):', 868, 456, { font: 'title', size: 24 });
+      drawText(c, '• IP Address (Logical, L3): End-to-End — stays same across routers (except NAT).', 868, 494, { size: 17 });
+      drawText(c, '• MAC Address (Physical, L2): Hop-by-Hop — changes at EVERY router hop!', 868, 528, { size: 17, color: P.orange.stroke });
+
+      // --- ZONE C: Master End-to-End HTTP Journey (Bottom) ---
+      drawZone(rc, c, 30, 605, 1540, 470, 'Zone C (#01–#02): Master End-to-End Journey of an HTTP Request', P.green, 120);
+
+      const steps = [
+        { num: '1', title: 'DNS Lookup', desc: 'Resolve domain → IP', col: P.purple },
+        { num: '2', title: 'ARP Request', desc: 'Find Gateway MAC', col: P.orange },
+        { num: '3', title: 'TCP 3-Way', desc: 'SYN → SYN-ACK → ACK', col: P.blue },
+        { num: '4', title: 'TLS Handshake', desc: 'Cert + AES Keys', col: P.teal },
+        { num: '5', title: 'HTTP Request', desc: 'GET /index.html', col: P.yellow },
+        { num: '6', title: 'IP Routing', desc: 'Hop-by-Hop to Server', col: P.red },
+        { num: '7', title: 'HTTP Response', desc: '200 OK + Render Page', col: P.green }
+      ];
+
+      steps.forEach((s, i) => {
+        const sx = 55 + i * 215;
+        const sy = 715;
+        drawBox(rc, sx, sy, 185, 175, s.col, { fillStyle: 'hachure', hachureGap: 10, seed: 130 + i });
+        drawBox(rc, sx + 12, sy + 12, 34, 34, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 140 + i });
+        drawText(c, s.num, sx + 29, sy + 35, { font: 'code', size: 16, align: 'center' });
+        drawText(c, s.title, sx + 92, sy + 92, { font: 'title', size: 24, align: 'center' });
+        drawText(c, s.desc, sx + 92, sy + 132, { size: 16, align: 'center', color: P.muted });
+
+        if (i < steps.length - 1) {
+          drawArrow(rc, c, sx + 188, sy + 88, sx + 212, sy + 88, { stroke: P.ink, head: 9, seed: 150 + i });
+        }
+      });
+
+      drawBox(rc, 55, 935, 1490, 105, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 160 });
+      drawText(c, 'Full Playlist Summary: Every time you load a website, all 7 modules work together seamlessly — from Binary IP & ARP (L2/L3), through TCP/UDP & DNS (L4/L7), secured by TLS, delivered over HTTP/2 or QUIC, and inspectable in Wireshark!', 800, 996, { size: 18, align: 'center', color: P.ink });
+    }
+
+    // =========================================================================
+    // 12. MAIN CANVAS RENDER LOOP (DPR + DOT GRID + ACTIVE MODULE)
+    // =========================================================================
+    function renderModuleToContext(targetCtx, targetCanvas, modId) {
+      const rc = rough.canvas(targetCanvas);
+      switch (modId) {
+        case 7: renderModule7(rc, targetCtx); break;
+        case 6: renderModule6(rc, targetCtx); break;
+        case 5: renderModule5(rc, targetCtx); break;
+        case 4: renderModule4(rc, targetCtx); break;
+        case 3: renderModule3(rc, targetCtx); break;
+        case 2: renderModule2(rc, targetCtx); break;
+        case 1: renderModule1(rc, targetCtx); break;
+      }
+    }
+
+    function drawDotGrid(targetCtx, w, h, offsetX, offsetY, currentZoom) {
+      const P = getPalette();
+      const step = 28 * currentZoom;
+      if (step < 8) return;
+      targetCtx.fillStyle = P.dot;
+      const startX = ((offsetX % step) + step) % step;
+      const startY = ((offsetY % step) + step) % step;
+      for (let x = startX; x < w; x += step) {
+        for (let y = startY; y < h; y += step) {
+          targetCtx.beginPath();
+          targetCtx.arc(x, y, 1.35, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+    }
+
+    function renderCanvas() {
+      try {
+        const dpr = window.devicePixelRatio || 1;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        if (canvas.width !== Math.floor(vw * dpr) || canvas.height !== Math.floor(vh * dpr)) {
+          canvas.width = Math.floor(vw * dpr);
+          canvas.height = Math.floor(vh * dpr);
+        }
+
+        const P = getPalette();
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background + Dot Grid
+        ctx.fillStyle = P.canvasBg;
+        ctx.fillRect(0, 0, vw, vh);
+        drawDotGrid(ctx, vw, vh, panX, panY, zoom);
+
+        // World Transform
+        ctx.translate(panX, panY);
+        ctx.scale(zoom, zoom);
+
+        renderModuleToContext(ctx, canvas, activeModuleId);
+        ctx.restore();
+
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      } catch (err) {
+        console.error('Canvas render error:', err);
+      }
+    }
+
+    // =========================================================================
+    // 13. SIDEBAR & ORDER MANAGEMENT
+    // =========================================================================
+    function getOrderedModules() {
+      return isBottomToTop ? [...MODULES] : [...MODULES].reverse();
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('module-list');
+      listEl.innerHTML = '';
+
+      const ordered = getOrderedModules();
+
+      ordered.forEach((mod) => {
+        const isActive = mod.id === activeModuleId;
+        const isDone = completedModules.has(mod.id);
+        const isExpanded = expandedModules.has(mod.id);
+
+        const card = document.createElement('div');
+        card.className = `module-card p-2.5 ${isActive ? 'active' : ''}`;
+
+        // Header Row
+        const header = document.createElement('div');
+        header.className = 'flex items-start gap-2';
+
+        // Checkbox
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isDone;
+        cb.className = 'mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0';
+        cb.title = 'Mark module as completed';
+        cb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (cb.checked) completedModules.add(mod.id);
+          else completedModules.delete(mod.id);
+          saveProgress();
+          updateProgressUI();
+        });
+
+        // Title & Meta
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+        info.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-mono opacity-80">Module ${mod.id} • ${mod.range}</span>
+            <span class="text-xs opacity-60">${isExpanded ? '▾' : '▸'}</span>
+          </div>
+          <div class="font-bold text-base leading-tight mt-0.5">${mod.title}</div>
+        `;
+
+        header.appendChild(cb);
+        header.appendChild(info);
+        card.appendChild(header);
+
+        // Video list (expandable)
+        if (isExpanded) {
+          const vList = document.createElement('ul');
+          vList.className = 'mt-2 pl-6 space-y-1 text-xs opacity-85 border-t border-zinc-200/70 dark:border-zinc-700/70 pt-1.5';
+          const vids = isBottomToTop ? mod.videos : [...mod.videos].reverse();
+          vids.forEach(v => {
+            const li = document.createElement('li');
+            li.className = 'truncate';
+            li.innerHTML = `<span class="font-mono font-semibold">#${String(v.num).padStart(2, '0')}</span> ${v.title}`;
+            vList.appendChild(li);
+          });
+          card.appendChild(vList);
+        }
+
+        card.addEventListener('click', () => {
+          if (activeModuleId === mod.id) {
+            if (expandedModules.has(mod.id)) expandedModules.delete(mod.id);
+            else expandedModules.add(mod.id);
+          } else {
+            activeModuleId = mod.id;
+            expandedModules.add(mod.id);
+            fitToScreen();
+          }
+          renderSidebar();
+          renderCanvas();
+        });
+
+        listEl.appendChild(card);
+      });
+
+      updateProgressUI();
+      updateNavButtons();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('chai_cn_completed', JSON.stringify([...completedModules]));
+      } catch (e) {}
+    }
+
+    function updateProgressUI() {
+      const done = completedModules.size;
+      document.getElementById('progress-text').textContent = `${done} / 7 Done`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / 7) * 100)}%`;
+    }
+
+    function updateNavButtons() {
+      const ordered = getOrderedModules();
+      const idx = ordered.findIndex(m => m.id === activeModuleId);
+      document.getElementById('prev-btn').disabled = idx <= 0;
+      document.getElementById('prev-btn').style.opacity = idx <= 0 ? '0.45' : '1';
+      document.getElementById('next-btn').disabled = idx >= ordered.length - 1;
+      document.getElementById('next-btn').style.opacity = idx >= ordered.length - 1 ? '0.45' : '1';
+    }
+
+    function navigateModule(delta) {
+      const ordered = getOrderedModules();
+      const idx = ordered.findIndex(m => m.id === activeModuleId);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < ordered.length) {
+        activeModuleId = ordered[nextIdx].id;
+        expandedModules.add(activeModuleId);
+        renderSidebar();
+        fitToScreen();
+      }
+    }
+
+    function toggleOrder() {
+      isBottomToTop = !isBottomToTop;
+      document.getElementById('order-label').textContent = isBottomToTop
+        ? '↓ Bottom → Top (#49 → #01)'
+        : '↑ Top → Bottom (#01 → #49)';
+      renderSidebar();
+      showToast(isBottomToTop ? 'Order: Bottom → Top (#49 → #01)' : 'Order: Top → Bottom (#01 → #49)');
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      fitToScreen();
+    }
+
+    // =========================================================================
+    // 14. PAN, ZOOM, THEME & PNG EXPORT
+    // =========================================================================
+    function fitToScreen() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 340 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+
+      zoom = Math.min(availW / BOARD_W, availH / BOARD_H, 1.05);
+      panX = leftOffset + (availW - BOARD_W * zoom) / 2;
+      panY = 74 + (availH - BOARD_H * zoom) / 2;
+      renderCanvas();
+    }
+
+    function zoomBy(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      const nextZoom = Math.min(Math.max(zoom * factor, 0.25), 3.0);
+      const ratio = nextZoom / zoom;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      zoom = nextZoom;
+      renderCanvas();
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-text').textContent = isDark ? 'Light' : 'Dark';
+      renderCanvas();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function exportPNG() {
+      try {
+        const exportScale = 2;
+        const off = document.createElement('canvas');
+        off.width = BOARD_W * exportScale;
+        off.height = BOARD_H * exportScale;
+        const octx = off.getContext('2d');
+        const P = getPalette();
+
+        octx.scale(exportScale, exportScale);
+        octx.fillStyle = P.canvasBg;
+        octx.fillRect(0, 0, BOARD_W, BOARD_H);
+        drawDotGrid(octx, BOARD_W, BOARD_H, 0, 0, 1);
+
+        renderModuleToContext(octx, off, activeModuleId);
+
+        const link = document.createElement('a');
+        link.download = `chai-cn-module-${activeModuleId}-${isDark ? 'dark' : 'light'}.png`;
+        link.href = off.toDataURL('image/png');
+        link.click();
+        showToast(`Exported Module ${activeModuleId} as High-Res PNG!`);
+      } catch (err) {
+        console.error('PNG export failed:', err);
+        showToast('Export failed.');
+      }
+    }
+
+    // Mouse Pan & Wheel Zoom
+    canvasWrap.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      canvasWrap.classList.add('grabbing');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      renderCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      canvasWrap.classList.remove('grabbing');
+    });
+
+    canvasWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 0.91, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Touch Pan & Pinch Zoom
+    canvasWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        lastTouchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvasWrap.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        renderCanvas();
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomBy(dist / lastTouchDist, cx, cy);
+        lastTouchDist = dist;
+      }
+    }, { passive: false });
+
+    canvasWrap.addEventListener('touchend', () => {
+      isDragging = false;
+      lastTouchDist = null;
+    });
+
+    // =========================================================================
+    // 15. INITIALIZATION & DEEP-LINKING
+    // =========================================================================
+    const CN_SUBTOPIC_RECTS = {
+      '1|Subnetting': { x: 30, y: 96, w: 760, h: 490 },
+      '1|CIDR': { x: 30, y: 96, w: 760, h: 490 },
+      '1|MAC Address': { x: 815, y: 96, w: 755, h: 490 },
+      '1|ARP': { x: 815, y: 96, w: 755, h: 490 },
+      '1|Ethernet': { x: 30, y: 600, w: 1540, h: 475 },
+      '1|Switching': { x: 815, y: 96, w: 755, h: 490 },
+      '1|CRC': { x: 30, y: 600, w: 1540, h: 475 },
+      '2|7 OSI Layers': { x: 30, y: 96, w: 560, h: 975 },
+      '2|TCP/IP Model': { x: 30, y: 96, w: 560, h: 975 },
+      '2|Encapsulation': { x: 30, y: 96, w: 560, h: 975 },
+      '2|PDUs': { x: 30, y: 96, w: 560, h: 975 },
+      '2|Protocols': { x: 615, y: 615, w: 955, h: 455 },
+      '2|Routing Protocols': { x: 615, y: 96, w: 955, h: 500 },
+      '3|TCP vs UDP': { x: 815, y: 96, w: 755, h: 480 },
+      '3|3-Way Handshake': { x: 30, y: 96, w: 760, h: 480 },
+      '3|Flow Control': { x: 30, y: 595, w: 1540, h: 480 },
+      '3|Congestion Control': { x: 30, y: 595, w: 1540, h: 480 },
+      '3|Ports': { x: 815, y: 96, w: 755, h: 480 },
+      '4|DNS': { x: 30, y: 96, w: 1540, h: 490 },
+      '5|HTTP/HTTPS': { x: 30, y: 96, w: 1025, h: 975 },
+      '5|REST': { x: 30, y: 96, w: 490, h: 975 },
+      '5|SMTP': { x: 30, y: 96, w: 490, h: 975 },
+      '5|FTP': { x: 30, y: 96, w: 490, h: 975 },
+      '6|TLS Handshake': { x: 30, y: 96, w: 1540, h: 490 },
+      '6|Symmetric/Asymmetric': { x: 30, y: 605, w: 960, h: 470 },
+      '6|Firewalls': { x: 1010, y: 605, w: 560, h: 470 },
+      '6|VPN': { x: 1010, y: 605, w: 560, h: 470 },
+      '6|Attacks': { x: 1010, y: 605, w: 560, h: 470 },
+      '7|IPv4/IPv6': { x: 30, y: 96, w: 945, h: 485 },
+      '7|NAT': { x: 30, y: 600, w: 1540, h: 475 }
+    };
+    function focusBoardRect(rx, ry, rw, rh) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 340 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+      zoom = Math.min(availW / rw, availH / rh, 1.55);
+      panX = leftOffset + (availW - rw * zoom) / 2 - rx * zoom;
+      panY = 74 + (availH - rh * zoom) / 2 - ry * zoom;
+      renderCanvas();
+    }
+    function showSubtopicPill(label) {
+      let pill = document.getElementById('cn-subtopic-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'cn-subtopic-pill';
+        pill.style.cssText = 'position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:60;background:#1e293b;color:#f8fafc;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.22);';
+        document.body.appendChild(pill);
+      }
+      pill.innerHTML = `<span>Focused: ${label}</span><button onclick="document.getElementById('cn-subtopic-pill').style.display='none';fitToScreen();" style="background:#3b82f6;color:#fff;border:none;border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer;">Full Module</button>`;
+      pill.style.display = 'flex';
+    }
+    function getDeepLinkTopic() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('topic=')) return decodeURIComponent(h.slice(6));
+      const p = new URLSearchParams(window.location.search).get('topic');
+      return p || '';
+    }
+    function applyDeepLinkTopic(raw) {
+      if (!raw) return false;
+      const [modPart, subPart] = raw.split('@');
+      const numId = Number(modPart);
+      if (!numId || !MODULES.some(m => m.id === numId)) return false;
+      activeModuleId = numId;
+      expandedModules.add(numId);
+      if (subPart) {
+        sidebarOpen = false;
+        sidebarEl.style.transform = 'translateX(-120%)';
+      }
+      renderSidebar();
+      const rect = subPart ? CN_SUBTOPIC_RECTS[`${numId}|${subPart}`] : null;
+      if (rect) {
+        focusBoardRect(rect.x, rect.y, rect.w, rect.h);
+        showSubtopicPill(subPart);
+      } else {
+        fitToScreen();
+        if (subPart) showSubtopicPill(subPart);
+      }
+      return true;
+    }
+    window.addEventListener('hashchange', () => applyDeepLinkTopic(getDeepLinkTopic()));
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'jumpToTopic') applyDeepLinkTopic(e.data.topicId);
+    });
+    window.addEventListener('resize', () => fitToScreen());
+    window.addEventListener('load', () => {
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      if (!applyDeepLinkTopic(getDeepLinkTopic())) {
+        renderSidebar();
+        fitToScreen();
+      }
+      // Re-render once fonts finish loading for crisp Caveat / Patrick Hand metrics
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    });
+  </script>
+</body>
+</html>

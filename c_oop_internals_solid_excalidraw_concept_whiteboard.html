@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>C++ OOP, Internals &amp; SOLID — Excalidraw Concept Whiteboard</title>
+
+  <!-- Tailwind CSS for floating UI chrome & deep-dive drawer -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Rough.js for authentic hand-drawn Excalidraw SVG graphics -->
+  <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+
+  <!-- Fonts: Caveat (Handwritten), Inter (Clean UI), JetBrains Mono (C++ Code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-canvas: #fdfcf7;
+      --dot-color: #d6d3c7;
+      --ui-bg: rgba(253, 252, 247, 0.94);
+      --ui-border: #e2dfd5;
+      --ui-text: #1e293b;
+      --ui-muted: #64748b;
+      --ui-hover: #f2efe6;
+      --ui-active-bg: #dbeafe;
+      --ui-active-text: #1d4ed8;
+      --ui-active-border: #3b82f6;
+      --drawer-bg: #ffffff;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input[type="text"], pre, code, .selectable {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ui-text);
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Infinite-feel dot-grid viewport */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.35px, transparent 1.35px);
+      background-size: 24px 24px;
+      touch-action: none;
+    }
+
+    #viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #stage.smooth {
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Floating Excalidraw chrome */
+    .excali-bar {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.10);
+      color: var(--ui-text);
+    }
+
+    .excali-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ui-text);
+      border-radius: 8px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .excali-btn:hover:not(:disabled) {
+      background: var(--ui-hover);
+    }
+
+    .excali-btn.active {
+      background: var(--ui-active-bg);
+      color: var(--ui-active-text);
+      font-weight: 600;
+    }
+
+    .scheme-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      border: 1.5px solid rgba(128, 128, 128, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* SVG Typography */
+    .svg-title {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+    }
+
+    .svg-hand {
+      font-family: 'Caveat', cursive;
+      font-weight: 600;
+    }
+
+    .svg-ui {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .svg-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+    }
+
+    /* Interactive Concept Cards inside SVG */
+    .concept-card {
+      cursor: pointer;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    .concept-card:hover {
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.14));
+    }
+
+    .concept-card.dimmed, .zone-group.dimmed {
+      opacity: 0.22;
+    }
+
+    .concept-card.search-hit {
+      filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.85));
+    }
+
+    /* Slide-Over Deep-Dive Drawer */
+    #drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.38);
+      backdrop-filter: blur(2px);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    #drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #concept-drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: 560px;
+      max-width: calc(100vw - 24px);
+      background: var(--drawer-bg);
+      border: 1px solid var(--ui-border);
+      color: var(--ui-text);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      z-index: 80;
+      transform: translateX(110%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #concept-drawer.open {
+      transform: translateX(0);
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 999px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 90;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Floating Toolbar -->
+  <header class="fixed top-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left: App Title + Progress + Search -->
+    <div class="excali-bar rounded-xl px-2.5 py-1.5 flex items-center gap-2 pointer-events-auto max-w-full">
+      <div class="flex items-center gap-1.5 pr-1">
+        <span class="text-lg">📐</span>
+        <span class="font-bold text-lg leading-none" style="font-family: 'Caveat', cursive;">C++ OOP &amp; SOLID</span>
+      </div>
+      <div class="w-px h-5 opacity-25 bg-current hidden sm:block"></div>
+      <!-- Mastery Progress Pill -->
+      <div class="hidden sm:flex items-center gap-2 px-1" title="Mastery Progress">
+        <div class="w-20 h-2 rounded-full overflow-hidden" style="background: var(--ui-border);">
+          <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <span id="progress-text" class="text-xs font-mono font-semibold opacity-85">0/34</span>
+      </div>
+      <div class="w-px h-5 opacity-25 bg-current"></div>
+      <!-- Live Search -->
+      <div class="relative flex items-center">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search vtable, SRP, const..."
+          class="w-36 sm:w-48 px-2.5 py-1 text-xs rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-400"
+          style="background: var(--drawer-bg); border-color: var(--ui-border); color: var(--ui-text);"
+          oninput="onSearch(this.value)"
+        />
+        <button id="clear-search-btn" class="hidden absolute right-1.5 text-xs opacity-60 hover:opacity-100" onclick="clearSearch()">✕</button>
+      </div>
+    </div>
+
+    <!-- Center: Track Filter Pills -->
+    <div class="excali-bar rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
+      <button class="excali-btn active px-2.5 py-1 text-xs whitespace-nowrap" data-track="all" onclick="setTrack('all')">All</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-track="foundations" onclick="setTrack('foundations')">OOP Foundations</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-track="pillars" onclick="setTrack('pillars')">4 Pillars</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-track="internals" onclick="setTrack('internals')">C++ Internals</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-track="solid" onclick="setTrack('solid')">SOLID Design</button>
+    </div>
+
+    <!-- Right: 5 Switchable Colour Schemes + Export PNG -->
+    <div class="excali-bar rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto overflow-x-auto">
+      <button class="excali-btn active px-2 py-1 text-xs flex items-center gap-1" data-scheme="paper" onclick="setScheme('paper')" title="Paper Sketch">
+        <span class="scheme-dot" style="background:#fdfcf7;"></span><span class="hidden xl:inline">Paper</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs flex items-center gap-1" data-scheme="chalkboard" onclick="setScheme('chalkboard')" title="Dark Chalkboard">
+        <span class="scheme-dot" style="background:#14171f; border-color:#38bdf8;"></span><span class="hidden xl:inline">Chalk</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs flex items-center gap-1" data-scheme="blueprint" onclick="setScheme('blueprint')" title="Architect Blueprint">
+        <span class="scheme-dot" style="background:#0c2340; border-color:#7dd3fc;"></span><span class="hidden xl:inline">Blueprint</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs flex items-center gap-1" data-scheme="parchment" onclick="setScheme('parchment')" title="Warm Parchment">
+        <span class="scheme-dot" style="background:#f5ecd7; border-color:#9a3412;"></span><span class="hidden xl:inline">Parchment</span>
+      </button>
+      <button class="excali-btn px-2 py-1 text-xs flex items-center gap-1" data-scheme="sage" onclick="setScheme('sage')" title="Sage Studio">
+        <span class="scheme-dot" style="background:#eef4ec; border-color:#166534;"></span><span class="hidden xl:inline">Sage</span>
+      </button>
+      <div class="w-px h-5 opacity-25 bg-current mx-0.5"></div>
+      <button class="excali-btn px-2.5 py-1 text-xs flex items-center gap-1" onclick="exportPNG()" title="Export Whiteboard as PNG">
+        <span>📸</span><span class="hidden md:inline">Export PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="excali-bar rounded-xl px-4 py-2 text-xs font-medium shadow-lg">
+    Exported PNG!
+  </div>
+
+  <!-- Infinite-Feel Spatial Whiteboard Viewport -->
+  <main id="viewport" aria-label="Interactive C++ OOP and SOLID Whiteboard">
+    <div id="stage">
+      <svg id="board-svg" width="4600" height="3180" viewBox="0 0 4600 3180" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </main>
+
+  <!-- Bottom Floating Quick-Jump Zone Bar + Zoom Controls -->
+  <footer class="fixed bottom-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Quick-Jump Zone Pills -->
+    <nav class="excali-bar rounded-xl px-1.5 py-1 flex items-center gap-1 overflow-x-auto max-w-full lg:max-w-[74vw] pointer-events-auto thin-scroll">
+      <button class="excali-btn active px-2.5 py-1 text-xs whitespace-nowrap" data-zone="overview" onclick="jumpToZone('overview', this)">Overview</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z1" onclick="jumpToZone('Z1', this)">1. Foundations</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z2" onclick="jumpToZone('Z2', this)">2. Pointers &amp; Vector</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z3" onclick="jumpToZone('Z3', this)">3. Encapsulation</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z4" onclick="jumpToZone('Z4', this)">4. Inheritance</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z5" onclick="jumpToZone('Z5', this)">5. Polymorphism</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z6" onclick="jumpToZone('Z6', this)">6. Abstraction</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z7" onclick="jumpToZone('Z7', this)">7. C++ Internals</button>
+      <button class="excali-btn px-2.5 py-1 text-xs whitespace-nowrap" data-zone="Z8" onclick="jumpToZone('Z8', this)">8. SOLID Design</button>
+    </nav>
+
+    <!-- Zoom Controls -->
+    <div class="excali-bar rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button class="excali-btn px-2 py-1 text-base leading-none" onclick="zoomBy(0.84)" title="Zoom Out (-)">−</button>
+      <span id="zoom-label" class="px-1 text-xs font-mono min-w-[44px] text-center">100%</span>
+      <button class="excali-btn px-2 py-1 text-base leading-none" onclick="zoomBy(1.18)" title="Zoom In (+)">+</button>
+      <div class="w-px h-4 opacity-25 bg-current mx-0.5"></div>
+      <button class="excali-btn px-2 py-1 text-xs" onclick="fitToScreen(true)" title="Fit to Screen (0)">Fit</button>
+      <button class="excali-btn px-2 py-1 text-xs" onclick="resetZoom100()" title="Reset 100%">100%</button>
+    </div>
+  </footer>
+
+  <!-- Concept Deep-Dive Drawer -->
+  <div id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside id="concept-drawer" aria-hidden="true">
+    <div class="p-4 border-b flex items-start justify-between gap-3" style="border-color: var(--ui-border);">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span id="drawer-zone-badge" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md" style="background: var(--ui-active-bg); color: var(--ui-active-text);">ZONE 1</span>
+          <span id="drawer-track-badge" class="text-[11px] font-medium opacity-70">OOP Foundations</span>
+        </div>
+        <h2 id="drawer-title" class="text-2xl font-bold leading-tight" style="font-family: 'Caveat', cursive;">Concept Title</h2>
+      </div>
+      <button class="excali-btn px-2.5 py-1 text-base" onclick="closeDrawer()" title="Close (Esc)">✕</button>
+    </div>
+
+    <div id="drawer-body" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4 selectable">
+      <!-- Populated dynamically -->
+    </div>
+
+    <div class="p-3.5 border-t flex items-center justify-between gap-3" style="border-color: var(--ui-border);">
+      <span class="text-xs opacity-70">Click any card on the board to inspect</span>
+      <button id="drawer-master-btn" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer" onclick="toggleCurrentMastered()">
+        ✓ Mark as Mastered
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. 5 SWITCHABLE COLOUR SCHEMES (PERSISTED IN LOCALSTORAGE)
+    // =========================================================================
+    const SCHEMES = {
+      paper: {
+        name: 'Paper Sketch',
+        ui: {
+          bgCanvas: '#fdfcf7', dotColor: '#d6d3c7', uiBg: 'rgba(253,252,247,0.95)',
+          uiBorder: '#e2dfd5', uiText: '#1e293b', uiMuted: '#64748b', uiHover: '#f2efe6',
+          activeBg: '#dbeafe', activeText: '#1d4ed8', activeBorder: '#3b82f6',
+          drawerBg: '#ffffff', codeBg: '#0f172a', codeText: '#e2e8f0'
+        },
+        svg: {
+          bg: '#fdfcf7', ink: '#1e293b', muted: '#475569', zoneBg: '#ffffff', zoneStroke: '#cbd5e1',
+          cardBg: '#ffffff',
+          blue:   { fill: '#dbeafe', stroke: '#2563eb' },
+          green:  { fill: '#d1fae5', stroke: '#059669' },
+          yellow: { fill: '#fef3c7', stroke: '#d97706' },
+          red:    { fill: '#ffe4e6', stroke: '#e11d48' },
+          purple: { fill: '#ede9fe', stroke: '#7c3aed' },
+          orange: { fill: '#ffedd5', stroke: '#ea580c' }
+        }
+      },
+      chalkboard: {
+        name: 'Dark Chalkboard',
+        ui: {
+          bgCanvas: '#14171f', dotColor: '#283042', uiBg: 'rgba(20,23,31,0.95)',
+          uiBorder: '#313a4f', uiText: '#f1f5f9', uiMuted: '#94a3b8', uiHover: '#1f2533',
+          activeBg: '#164e63', activeText: '#67e8f9', activeBorder: '#22d3ee',
+          drawerBg: '#1a1f2b', codeBg: '#0b0e14', codeText: '#e2e8f0'
+        },
+        svg: {
+          bg: '#14171f', ink: '#f1f5f9', muted: '#94a3b8', zoneBg: '#1a1f2b', zoneStroke: '#334155',
+          cardBg: '#202636',
+          blue:   { fill: '#0c4a6e', stroke: '#38bdf8' },
+          green:  { fill: '#064e3b', stroke: '#34d399' },
+          yellow: { fill: '#451a03', stroke: '#fbbf24' },
+          red:    { fill: '#4c0519', stroke: '#fb7185' },
+          purple: { fill: '#2e1065', stroke: '#a78bfa' },
+          orange: { fill: '#431407', stroke: '#fb923c' }
+        }
+      },
+      blueprint: {
+        name: 'Architect Blueprint',
+        ui: {
+          bgCanvas: '#0c2340', dotColor: '#1d4473', uiBg: 'rgba(12,35,64,0.95)',
+          uiBorder: '#25548a', uiText: '#f0f9ff', uiMuted: '#93c5fd', uiHover: '#13345c',
+          activeBg: '#0369a1', activeText: '#e0f2fe', activeBorder: '#38bdf8',
+          drawerBg: '#102c4f', codeBg: '#07172b', codeText: '#e0f2fe'
+        },
+        svg: {
+          bg: '#0c2340', ink: '#f0f9ff', muted: '#93c5fd', zoneBg: '#102d50', zoneStroke: '#3b82f6',
+          cardBg: '#13355e',
+          blue:   { fill: '#0c4a6e', stroke: '#7dd3fc' },
+          green:  { fill: '#0f4c5c', stroke: '#5eead4' },
+          yellow: { fill: '#3b3216', stroke: '#fde047' },
+          red:    { fill: '#4c1d2e', stroke: '#fda4af' },
+          purple: { fill: '#26235c', stroke: '#c4b5fd' },
+          orange: { fill: '#472816', stroke: '#fdba74' }
+        }
+      },
+      parchment: {
+        name: 'Warm Parchment',
+        ui: {
+          bgCanvas: '#f5ecd7', dotColor: '#d4c3a1', uiBg: 'rgba(245,236,215,0.95)',
+          uiBorder: '#d6c5a3', uiText: '#3b2618', uiMuted: '#785a40', uiHover: '#eadcc0',
+          activeBg: '#fed7aa', activeText: '#9a3412', activeBorder: '#c2410c',
+          drawerBg: '#faf4e6', codeBg: '#271c15', codeText: '#f5ecd7'
+        },
+        svg: {
+          bg: '#f5ecd7', ink: '#3b2618', muted: '#785a40', zoneBg: '#faf4e6', zoneStroke: '#c9b38c',
+          cardBg: '#fffbf0',
+          blue:   { fill: '#dbe7e4', stroke: '#2c5f63' },
+          green:  { fill: '#e0e7cf', stroke: '#4d6b2a' },
+          yellow: { fill: '#f7e5b7', stroke: '#b45309' },
+          red:    { fill: '#f5d0c5', stroke: '#b91c1c' },
+          purple: { fill: '#e8d9e6', stroke: '#6b3fa0' },
+          orange: { fill: '#f9dcc4', stroke: '#c2410c' }
+        }
+      },
+      sage: {
+        name: 'Sage Studio',
+        ui: {
+          bgCanvas: '#eef4ec', dotColor: '#c3d4be', uiBg: 'rgba(238,244,236,0.95)',
+          uiBorder: '#cad9c6', uiText: '#1a2e22', uiMuted: '#4e6b58', uiHover: '#e0ecdc',
+          activeBg: '#dcfce7', activeText: '#166534', activeBorder: '#22c55e',
+          drawerBg: '#f9fcf8', codeBg: '#16241b', codeText: '#ecfdf5'
+        },
+        svg: {
+          bg: '#eef4ec', ink: '#1a2e22', muted: '#4e6b58', zoneBg: '#f8fbf7', zoneStroke: '#b2c8ad',
+          cardBg: '#ffffff',
+          blue:   { fill: '#d8ebe9', stroke: '#0f766e' },
+          green:  { fill: '#d3f0d8', stroke: '#15803d' },
+          yellow: { fill: '#f7ecc5', stroke: '#a16207' },
+          red:    { fill: '#f9d8d3', stroke: '#c2410c' },
+          purple: { fill: '#e5dff2', stroke: '#6d28d9' },
+          orange: { fill: '#f6e1c8', stroke: '#b45309' }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. SPATIAL ZONES & COMPLETE CONCEPT DATABASE (34 INTERACTIVE CARDS)
+    // =========================================================================
+    const BOARD_W = 4600;
+    const BOARD_H = 3180;
+
+    const ZONES = [
+      { id: 'Z1', num: '1', track: 'foundations', trackLabel: 'OOP Foundations', title: 'Zone 1: OOP Foundations & Object Lifecycle', x: 80, y: 200, w: 1420, h: 720, col: 'blue' },
+      { id: 'Z2', num: '2', track: 'foundations', trackLabel: 'OOP Foundations', title: 'Zone 2: Pointers, Heap & Custom Data Structures', x: 1580, y: 200, w: 1420, h: 720, col: 'green' },
+      { id: 'Z3', num: '3', track: 'pillars', trackLabel: '4 Pillars', title: 'Zone 3: Encapsulation & Access Control', x: 3080, y: 200, w: 1440, h: 720, col: 'purple' },
+      { id: 'Z4', num: '4', track: 'pillars', trackLabel: '4 Pillars', title: 'Zone 4: Inheritance & Hierarchies', x: 80, y: 980, w: 1420, h: 820, col: 'orange' },
+      { id: 'Z5', num: '5', track: 'pillars', trackLabel: '4 Pillars', title: 'Zone 5: Polymorphism & Virtual Internals', x: 1580, y: 980, w: 1420, h: 820, col: 'red' },
+      { id: 'Z6', num: '6', track: 'pillars', trackLabel: '4 Pillars', title: 'Zone 6: Abstraction & Interfaces', x: 3080, y: 980, w: 1440, h: 820, col: 'yellow' },
+      { id: 'Z7', num: '7', track: 'internals', trackLabel: 'C++ Internals', title: 'Zone 7: C++ Internals, Memory & Keywords', x: 80, y: 1860, w: 2160, h: 1260, col: 'blue' },
+      { id: 'Z8', num: '8', track: 'solid', trackLabel: 'SOLID Design', title: 'Zone 8: SOLID Design Principles (S, O, L Deep Dive + I, D)', x: 2320, y: 1860, w: 2200, h: 1260, col: 'green' }
+    ];
+
+    const CONCEPTS = [
+      // ---------------- ZONE 1 ----------------
+      {
+        id: 'z1-proc-vs-oop', zone: 'Z1', track: 'foundations', col: 'blue',
+        x: 110, y: 270, w: 430, h: 185,
+        title: 'Procedural vs. OOP',
+        bullets: ['Parallel arrays & global state mess', 'Class = Blueprint (State + Behavior)', 'Object = Runtime Instance in RAM'],
+        summary: 'Procedural programming separates data (global arrays/structs) from functions, making large systems fragile. OOP bundles data (attributes) and operations (methods) into self-contained Class blueprints instantiated as Objects.',
+        takeaways: [
+          'Class occupies 0 runtime memory until instantiated as an Object.',
+          'Eliminates parallel-array index drift (e.g. names[i], rollNos[i], gpas[i]).',
+          'Models real-world entities cleanly with clear ownership of state.'
+        ],
+        code: `// Class Blueprint (State + Behavior)
+class Student {
+public:
+    std::string name;
+    int rollNo;
+    double gpa;
+
+    void study() const {
+        std::cout << name << " is studying.\\n";
+    }
+}; // <-- trailing semicolon is mandatory!`,
+        gotchas: ['Forgetting the trailing semicolon `;` after a class definition causes confusing compiler errors in the next declaration.']
+      },
+      {
+        id: 'z1-classes-dot', zone: 'Z1', track: 'foundations', col: 'yellow',
+        x: 570, y: 270, w: 430, h: 185,
+        title: 'Classes, Objects & Dot (.)',
+        bullets: ['PascalCase class naming convention', 'Dot operator `.` accesses members', 'Empty class has sizeof() == 1 byte'],
+        summary: 'An object is an instance of a class. Members (data & methods) on a direct object or reference are accessed via the dot operator (`.`).',
+        takeaways: [
+          'By default, `class` members are `private`; `struct` members are `public`.',
+          'An empty class has `sizeof(Empty) == 1` so two distinct instances always have unique memory addresses.'
+        ],
+        code: `Student s1;           // Stack-allocated object
+s1.name = "Aarav";    // Dot operator access
+s1.rollNo = 101;
+s1.gpa = 9.2;
+s1.study();`,
+        gotchas: ['Uninitialized primitive members (`int`, `double`) inside a stack object hold garbage values unless initialized in-class or via constructor.']
+      },
+      {
+        id: 'z1-pass-obj', zone: 'Z1', track: 'foundations', col: 'green',
+        x: 1030, y: 270, w: 440, h: 185,
+        title: 'Passing Objects to Functions',
+        bullets: ['Pass by Value = Copy by default', 'Pass by Reference (&) = No copy, mutates', 'const T& = Zero-copy read-only'],
+        summary: 'In C++, passing an object by value invokes the Copy Constructor and duplicates the entire object. Pass by `const T&` for read-only efficiency or `T&` / `T*` when mutation is required.',
+        takeaways: [
+          'Prefer `const Student& s` for read-only functions — avoids expensive deep copies.',
+          'Pass by value changes do NOT reflect in the caller.'
+        ],
+        code: `void printInfo(const Student& s) { // Zero copy, safe
+    std::cout << s.name << "\\n";
+}
+void updateGPA(Student& s, double g) { // Mutates original
+    s.gpa = g;
+}
+void copyOnly(Student s) { // Invokes Copy Constructor!
+    s.gpa = 0.0;           // Caller unaffected
+}`,
+        gotchas: ['Passing large objects (like `std::vector` or custom classes) by value inside loops is a classic performance bottleneck.']
+      },
+      {
+        id: 'z1-lifecycle', zone: 'Z1', track: 'foundations', col: 'purple',
+        x: 110, y: 485, w: 430, h: 195,
+        title: 'Object Lifecycle (ctor → ~dtor)',
+        bullets: ['Constructor runs on creation', 'Destructor (~Class) runs on scope exit', 'Reverse destruction order on Stack'],
+        summary: 'Every C++ object has a deterministic lifecycle (RAII): Constructor initializes resources on creation, methods operate on state, and Destructor (`~ClassName()`) cleans up automatically when leaving scope or on `delete`.',
+        takeaways: [
+          'Destructors take NO parameters and CANNOT be overloaded.',
+          'Stack objects are destroyed in LIFO (reverse creation) order.'
+        ],
+        code: `class FileHandle {
+public:
+    FileHandle()  { /* acquire resource */ }
+    ~FileHandle() { /* release resource */ }
+};
+
+void work() {
+    FileHandle f1; // ctor
+    FileHandle f2; // ctor
+} // ~f2() runs first, then ~f1() automatically!`,
+        gotchas: ['Heap objects created with `new` NEVER run their destructor unless you explicitly call `delete` (or use smart pointers).']
+      },
+      {
+        id: 'z1-ctors', zone: 'Z1', track: 'foundations', col: 'orange',
+        x: 570, y: 485, w: 430, h: 195,
+        title: 'Constructors (4 Types)',
+        bullets: ['Default, Parameterized, Overloaded', 'Copy Ctor: Student s2 = s1;', 'Custom ctor suppresses default ctor'],
+        summary: 'Constructors share the class name and have no return type. C++ supports Default, Parameterized, Overloaded (multiple signatures), and Copy Constructors.',
+        takeaways: [
+          'If you define ANY custom constructor, the compiler stops generating the implicit default constructor.',
+          'Copy constructor signature MUST take `const ClassName&` (by reference, else infinite recursion).'
+        ],
+        code: `class Student {
+public:
+    std::string name; int age;
+    Student() : name("NA"), age(0) {}                    // Default
+    Student(std::string n, int a) : name(n), age(a) {}   // Param
+    Student(const Student& o) : name(o.name), age(o.age) {} // Copy
+};
+Student s1("Maya", 21);
+Student s2 = s1;  // Calls Copy Constructor (NOT assignment!)`,
+        gotchas: ['`Student s2 = s1;` calls the Copy Constructor; `s2 = s1;` (when `s2` already exists) calls the Copy Assignment Operator `operator=`.']
+      },
+      {
+        id: 'z1-this', zone: 'Z1', track: 'foundations', col: 'red',
+        x: 1030, y: 485, w: 440, h: 195,
+        title: 'The `this` Pointer',
+        bullets: ['Hidden pointer to current instance', 'Resolves shadowing: this->x = x;', 'Enables method chaining (*this)'],
+        summary: 'Every non-static member function receives an implicit hidden pointer `this` pointing to the invoking object. It resolves parameter name shadowing and enables fluent method chaining.',
+        takeaways: [
+          'Inside `const` member functions, `this` has type `const ClassName* const`.',
+          'Static member functions do NOT have a `this` pointer.'
+        ],
+        code: `class Counter {
+    int count = 0;
+public:
+    Counter& set(int count) {
+        this->count = count; // Resolves name shadowing
+        return *this;        // Enables chaining
+    }
+    Counter& inc() { ++count; return *this; }
+};
+Counter c;
+c.set(10).inc().inc(); // count == 12`,
+        gotchas: ['Writing `name = name;` without `this->` assigns the parameter to itself, leaving the member variable uninitialized!']
+      },
+
+      // ---------------- ZONE 2 ----------------
+      {
+        id: 'z2-ptr-arrow', zone: 'Z2', track: 'foundations', col: 'green',
+        x: 1610, y: 270, w: 660, h: 175,
+        title: 'Object Pointers & Arrow Operator (->)',
+        bullets: ['ptr->member  ===  (*ptr).member', 'Essential for heap objects & polymorphism', 'Always initialize pointers to nullptr'],
+        summary: 'When holding a pointer to an object (`Student* ptr`), the arrow operator `->` dereferences the pointer and accesses the member in one clean step.',
+        takeaways: [
+          'Dot `.` has higher precedence than `*`, so `(*ptr).name` needs parentheses — `ptr->name` is cleaner.',
+          'Check `if (ptr != nullptr)` before dereferencing to avoid segmentation faults.'
+        ],
+        code: `Student s("Riya", 20);
+Student* ptr = &s;
+ptr->age = 21;       // Equivalent to (*ptr).age = 21;
+ptr->study();`,
+        gotchas: ['Dereferencing a dangling or `nullptr` pointer causes Undefined Behavior (immediate crash / segfault).']
+      },
+      {
+        id: 'z2-stack-heap', zone: 'Z2', track: 'foundations', col: 'yellow',
+        x: 2300, y: 270, w: 670, h: 175,
+        title: 'Stack vs. Heap Allocation (new / delete)',
+        bullets: ['Stack: fast, auto-freed, compile-time size', 'Heap: runtime `new` / `delete`, manual cleanup', 'Always pair `new[]` with `delete[]`'],
+        summary: 'Stack allocation is fast and automatically reclaimed on scope exit. Heap allocation (`new`) persists until explicitly freed with `delete`, allowing dynamic runtime sizing.',
+        takeaways: [
+          'Memory Leak = losing the pointer to heap memory without calling `delete`.',
+          'Always free owned heap buffers inside the class destructor `~Class()`.'
+        ],
+        code: `// Stack (auto-cleaned)
+Student s1("Dev", 22);
+
+// Heap (manual lifetime)
+Student* s2 = new Student("Dev", 22);
+s2->study();
+delete s2;         // Calls ~Student() & frees memory
+s2 = nullptr;      // Prevent dangling pointer!`,
+        gotchas: ['Using `delete arr` instead of `delete[] arr` for heap arrays is Undefined Behavior and leaks element destructors.']
+      },
+      {
+        id: 'z2-custom-vec', zone: 'Z2', track: 'foundations', col: 'blue',
+        x: 1610, y: 470, w: 1360, h: 420,
+        isDiagramCard: true,
+        title: 'User-Defined Data Structure: Custom Dynamic Vector (1 → 2 → 4 → 8)',
+        bullets: ['Maintains `size` vs `capacity` + heap `int* arr`', 'Doubles capacity on full: allocate 2x, copy, delete old, swap ptr', 'Amortized O(1) push_back / add()'],
+        summary: 'A custom dynamic array (`Vector`) wraps a heap pointer, `size`, and `capacity`. When `size == capacity`, it allocates a new array of size `2 * capacity`, copies elements, deletes the old array, and swaps the pointer.',
+        takeaways: [
+          'Doubling capacity guarantees Amortized O(1) insertion time.',
+          'Destructor MUST call `delete[] arr` to prevent memory leaks.'
+        ],
+        code: `class Vector {
+    int size = 0, capacity = 1;
+    int* arr = new int[1];
+public:
+    void add(int val) {
+        if (size == capacity) {
+            capacity *= 2;
+            int* arr2 = new int[capacity];
+            for (int i = 0; i < size; i++) arr2[i] = arr[i];
+            delete[] arr;
+            arr = arr2;
+        }
+        arr[size++] = val;
+    }
+    int get(int idx) const { return (idx >= 0 && idx < size) ? arr[idx] : -1; }
+    void remove() { if (size > 0) size--; }
+    ~Vector() { delete[] arr; }
+};`,
+        gotchas: ['Forgetting `delete[] arr;` before `arr = arr2;` leaks the old array on every resize!']
+      },
+
+      // ---------------- ZONE 3 ----------------
+      {
+        id: 'z3-data-hiding', zone: 'Z3', track: 'pillars', col: 'purple',
+        x: 3110, y: 270, w: 670, h: 185,
+        title: 'Encapsulation & Data Hiding',
+        bullets: ['Bundle Data + Methods into 1 capsule', 'Hide internal state, expose clean API', 'Protects invariants & adds security layer'],
+        summary: 'Encapsulation wraps state and behavior together while hiding internal representation details. External code interacts only through controlled public methods.',
+        takeaways: [
+          'Allows changing internal data structures later without breaking callers.',
+          'Prevents invalid states (e.g., negative bank balance).'
+        ],
+        code: `class BankAccount {
+private:
+    double balance = 0.0; // Hidden internal state
+public:
+    void deposit(double amt) {
+        if (amt > 0) balance += amt;
+    }
+    double getBalance() const { return balance; }
+};`,
+        gotchas: ['Exposing raw references/pointers to private members breaks encapsulation completely.']
+      },
+      {
+        id: 'z3-access-mod', zone: 'Z3', track: 'pillars', col: 'blue',
+        x: 3810, y: 270, w: 680, h: 185,
+        title: 'Access Modifiers (public / private / protected)',
+        bullets: ['public: accessible everywhere', 'private: class & friends only (default)', 'protected: class + derived subclasses'],
+        summary: 'C++ enforces encapsulation at compile time using three access specifiers: `public`, `private`, and `protected`.',
+        takeaways: [
+          'Default access in `class` is `private`.',
+          '`protected` is accessible inside derived classes, but NOT from outside code.'
+        ],
+        code: `class Account {
+private:   std::string passwordHash; // Only Account
+protected: double balance;           // Account + Subclasses
+public:    std::string ownerName;    // Everyone
+};`,
+        gotchas: ['Access control in C++ is per-CLASS, not per-OBJECT: one `Student` instance can access private members of another `Student` instance inside `Student` methods.']
+      },
+      {
+        id: 'z3-perfect-encap', zone: 'Z3', track: 'pillars', col: 'green',
+        x: 3110, y: 485, w: 440, h: 195,
+        title: 'Perfect Encapsulation (Getters/Setters)',
+        bullets: ['All attributes strictly `private`', 'Public Getters (read) & Setters (write)', 'Validation & auth hooks inside setters'],
+        summary: 'Perfect encapsulation keeps 100% of data members private and provides getters/setters only where needed, injecting validation, logging, or authorization checks.',
+        takeaways: [
+          'Read-only properties: provide a getter, omit the setter.',
+          'Mark getters `const` so they work on `const` objects.'
+        ],
+        code: `class User {
+    int age = 0;
+public:
+    int getAge() const { return age; }
+    void setAge(int a) {
+        if (a < 0 || a > 130) throw std::invalid_argument("Invalid");
+        age = a;
+    }
+};`,
+        gotchas: ['Blindly generating public getters/setters for every field turns a class into a glorified struct—only expose what callers truly need.']
+      },
+      {
+        id: 'z3-friend', zone: 'Z3', track: 'pillars', col: 'orange',
+        x: 3580, y: 485, w: 440, h: 195,
+        title: '`friend` Classes & Functions',
+        bullets: ['Grants controlled access to private data', 'Not symmetric, not transitive, not inherited', 'Avoid overuse — increases tight coupling'],
+        summary: 'The `friend` keyword allows an external function or another class to access `private` and `protected` members. Useful for operator overloading (e.g., `operator<<`), but should be used sparingly.',
+        takeaways: [
+          'Friendship is granted, not taken — declared inside the class owning the private data.',
+          'If A is friend of B, B is NOT automatically friend of A.'
+        ],
+        code: `class Box {
+    int secret = 42;
+    friend void inspect(const Box& b);
+    friend class BoxAuditor;
+};
+void inspect(const Box& b) {
+    std::cout << b.secret << "\\n"; // Allowed!
+}`,
+        gotchas: ['Overusing `friend` breaks encapsulation and creates tight coupling between classes.']
+      },
+      {
+        id: 'z3-private-ctor', zone: 'Z3', track: 'pillars', col: 'red',
+        x: 4050, y: 485, w: 440, h: 195,
+        title: 'Private Constructors (Singleton/Factory)',
+        bullets: ['Prevents direct `Class obj;` creation', 'Enforces Factory or Singleton control', 'Instantiated via static member / friend'],
+        summary: 'Making a constructor `private` blocks arbitrary external instantiation, forcing callers to obtain instances through a controlled `static` factory method or Singleton.',
+        takeaways: [
+          'Meyers Singleton (`static T instance;`) is thread-safe since C++11.',
+          'Delete copy ctor & assignment (`= delete`) to prevent cloning a Singleton.'
+        ],
+        code: `class Logger {
+    Logger() = default; // Private!
+public:
+    Logger(const Logger&) = delete;
+    static Logger& getInstance() {
+        static Logger instance; // Thread-safe C++11
+        return instance;
+    }
+};`,
+        gotchas: ['A class with a private constructor cannot be inherited unless the constructor is `protected` or the subclass is a `friend`.']
+      },
+
+      // ---------------- ZONE 4 ----------------
+      {
+        id: 'z4-isa-dry', zone: 'Z4', track: 'pillars', col: 'orange',
+        x: 110, y: 1050, w: 440, h: 190,
+        title: 'IS-A, Generalization & DRY',
+        bullets: ['Derived IS-A Base (Dog IS-A Animal)', 'Generalization (up) vs Specialization (down)', 'Reuses shared code without duplication'],
+        summary: 'Inheritance models an IS-A hierarchy where a derived class inherits attributes and behaviors from a base class, promoting DRY (Don\'t Repeat Yourself) and extensibility.',
+        takeaways: [
+          'Use Inheritance for IS-A; use Composition for HAS-A (e.g., Car HAS-A Engine).',
+          'Prefer Composition over Inheritance when behavior needs to vary independently.'
+        ],
+        code: `class Vehicle {
+protected: int speed = 0;
+public:    void accelerate(int d) { speed += d; }
+};
+class Car : public Vehicle {
+public:    void honk() { std::cout << "Beep!\\n"; }
+};`,
+        gotchas: ['Abusing inheritance purely for code reuse (when IS-A does not hold) leads to fragile hierarchies and LSP violations.']
+      },
+      {
+        id: 'z4-ctor-order', zone: 'Z4', track: 'pillars', col: 'blue',
+        x: 580, y: 1050, w: 440, h: 190,
+        title: 'Ctor & Dtor Execution Order',
+        bullets: ['Construction: Base ctor → Derived ctor', 'Destruction: Derived dtor → Base dtor', 'Pass args via Base init list'],
+        summary: 'When creating a derived object, the Base sub-object is always constructed first so Derived can safely rely on it. Destruction happens in exact reverse order.',
+        takeaways: [
+          'Chain parameterized base constructors in the derived initializer list: `Derived(int x) : Base(x) {}`.',
+          'Virtual base classes (diamond) are constructed before non-virtual bases.'
+        ],
+        code: `class Base {
+public:
+    Base()  { std::cout << "1. Base ctor\\n"; }
+    ~Base() { std::cout << "4. Base dtor\\n"; }
+};
+class Derived : public Base {
+public:
+    Derived()  { std::cout << "2. Derived ctor\\n"; }
+    ~Derived() { std::cout << "3. Derived dtor\\n"; }
+};`,
+        gotchas: ['Calling a virtual function inside a Base constructor invokes Base\'s version, NOT Derived\'s, because Derived isn\'t constructed yet!']
+      },
+      {
+        id: 'z4-final', zone: 'Z4', track: 'pillars', col: 'red',
+        x: 1050, y: 1050, w: 420, h: 190,
+        title: 'The `final` Keyword (C++11)',
+        bullets: ['`class X final` blocks further inheritance', '`void f() override final` blocks override', 'Enables compiler devirtualization'],
+        summary: 'C++11\'s `final` specifier prevents a class from being subclassed or prevents a specific virtual method from being overridden further down the hierarchy.',
+        takeaways: [
+          'Improves safety for security-critical or value-type classes.',
+          'Allows compilers to devirtualize calls for better performance.'
+        ],
+        code: `class Base {
+public:
+    virtual void run() {}
+};
+class Sealed final : public Base {
+public:
+    void run() override final {}
+};
+// class Sub : public Sealed {}; // Compile Error!`,
+        gotchas: ['`final` on a method can only be applied to `virtual` member functions.']
+      },
+      {
+        id: 'z4-matrix', zone: 'Z4', track: 'pillars', col: 'yellow',
+        x: 110, y: 1270, w: 660, h: 495,
+        isDiagramCard: true,
+        title: 'Inheritance Mode Matrix (Base × Mode → Derived)',
+        bullets: ['Private base members are NEVER directly accessible', 'public inheritance preserves public & protected', 'private inheritance turns both into private'],
+        summary: 'The effective access level of an inherited member in the Derived class is the stricter of its Base access specifier and the Inheritance mode.',
+        takeaways: [
+          '`public` inheritance is used 95%+ of the time (models true IS-A).',
+          'Base `private` members ARE inherited in memory layout, just not directly accessible by name.'
+        ],
+        code: `// Base Access   | public inh | protected inh | private inh
+// --------------|------------|---------------|------------
+// public        | public     | protected     | private
+// protected     | protected  | protected     | private
+// private       | N/A        | N/A           | N/A`,
+        gotchas: ['Omitting the mode in `class D : B {}` defaults to `private` inheritance! Always write `public` explicitly.']
+      },
+      {
+        id: 'z4-types', zone: 'Z4', track: 'pillars', col: 'green',
+        x: 800, y: 1270, w: 670, h: 495,
+        isDiagramCard: true,
+        title: '5 Types of Inheritance & Diamond Problem',
+        bullets: ['Single, Multilevel, Hierarchical', 'Multiple & Hybrid (Diamond Problem)', 'Fix Diamond ambiguity with `virtual` inheritance'],
+        summary: 'C++ supports Single, Multilevel, Hierarchical, Multiple, and Hybrid inheritance. Hybrid diamond hierarchies duplicate the shared grandparent unless `virtual` inheritance is used.',
+        takeaways: [
+          'Diamond Problem: `D` inherits two copies of `A` via `B` and `C` → ambiguous `d.x`.',
+          'Fix: `class B : virtual public A` and `class C : virtual public A`.'
+        ],
+        code: `class A { public: int x = 10; };
+class B : virtual public A {};
+class C : virtual public A {};
+class D : public B, public C {}; // Only ONE copy of A!
+D obj;
+std::cout << obj.x; // Unambiguous!`,
+        gotchas: ['Without `virtual` inheritance, `D` contains two separate `A` sub-objects, wasting memory and causing ambiguity errors.']
+      },
+
+      // ---------------- ZONE 5 ----------------
+      {
+        id: 'z5-compile-poly', zone: 'Z5', track: 'pillars', col: 'blue',
+        x: 1610, y: 1050, w: 660, h: 205,
+        title: 'Compile-Time (Static) Polymorphism',
+        bullets: ['Function Overloading (param count/type, NOT return)', 'Constructor Overloading (multiple ctors)', 'Operator Overloading (Fraction/Complex +, -, *, ==)'],
+        summary: 'Resolved at compile time (Early Binding). The compiler selects the exact function or operator overload based on argument types and count.',
+        takeaways: [
+          'Return type alone CANNOT distinguish overloaded functions.',
+          'Operators like `::`, `.`, `.*`, `?:`, `sizeof` CANNOT be overloaded.'
+        ],
+        code: `class Complex {
+    double r, i;
+public:
+    Complex(double r, double i) : r(r), i(i) {}
+    Complex operator+(const Complex& o) const {
+        return Complex(r + o.r, i + o.i);
+    }
+    bool operator==(const Complex& o) const {
+        return r == o.r && i == o.i;
+    }
+};`,
+        gotchas: ['Default arguments can create ambiguous overload calls (e.g., `f(int)` vs `f(int, int=0)`).']
+      },
+      {
+        id: 'z5-runtime-poly', zone: 'Z5', track: 'pillars', col: 'purple',
+        x: 2300, y: 1050, w: 670, h: 205,
+        title: 'Run-Time (Dynamic) Polymorphism',
+        bullets: ['Upcasting: Base* b = new Derived();', 'Early Binding (no virtual) vs Late Binding (virtual)', 'Always use `override` keyword for safety'],
+        summary: 'Resolved at runtime via `virtual` functions. Calling a virtual method through a Base pointer or reference dispatches to the actual Derived object\'s implementation.',
+        takeaways: [
+          'Without `virtual`, `Base* b = new Derived(); b->speak();` calls `Base::speak()` (Early Binding).',
+          'Use `dynamic_cast<Derived*>(basePtr)` for safe runtime downcasting.'
+        ],
+        code: `class Animal {
+public:
+    virtual void speak() const { std::cout << "...\\n"; }
+    virtual ~Animal() = default;
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Woof!\\n"; }
+};
+Animal* a = new Dog();
+a->speak(); // Prints "Woof!" (Late Binding)`,
+        gotchas: ['Object Slicing: `Animal a = Dog();` copies only the `Animal` part and strips `Dog` behavior — polymorphism requires pointers or references!']
+      },
+      {
+        id: 'z5-vtable', zone: 'Z5', track: 'pillars', col: 'red',
+        x: 1610, y: 1280, w: 720, h: 485,
+        isDiagramCard: true,
+        title: 'How `virtual` Works: `vtable` & `vptr` Internals',
+        bullets: ['1 static `vtable` per polymorphic class (compile time)', '1 hidden `vptr` per object instance (+8 bytes on 64-bit)', 'Dynamic call = dereference vptr → lookup slot → jump'],
+        summary: 'For every class with virtual functions, the compiler builds a static array of function pointers (`vtable`). Every object gets a hidden `vptr` initialized by its constructor to point to its class\'s `vtable`.',
+        takeaways: [
+          'Adds 1 pointer size (8 bytes on 64-bit) to every object of that class.',
+          'Runtime dispatch cost is just 2 pointer indirections (very fast).'
+        ],
+        code: `// Conceptual runtime dispatch for: basePtr->speak();
+// 1. Read hidden vptr from object:  vtbl = basePtr->__vptr;
+// 2. Fetch function slot 0:         fn   = vtbl[0];
+// 3. Call function with this:       fn(basePtr);`,
+        gotchas: ['`sizeof(ClassWithVirtual)` increases by 8 bytes (on 64-bit) due to the hidden `vptr`.']
+      },
+      {
+        id: 'z5-virt-ctor-dtor', zone: 'Z5', track: 'pillars', col: 'orange',
+        x: 2360, y: 1280, w: 610, h: 485,
+        title: 'Interview Classic: Virtual Ctor vs. Virtual Dtor',
+        bullets: ['Constructors CANNOT be virtual (no vptr yet!)', 'Base Destructors MUST be virtual', 'Non-virtual base dtor leaks Derived heap data!'],
+        summary: 'A constructor cannot be virtual because `vptr` is only initialized *inside* the constructor, and the compiler must know the exact concrete type to allocate memory. Conversely, a polymorphic base destructor MUST be virtual so `delete basePtr` invokes `~Derived()` first.',
+        takeaways: [
+          'If `~Base()` is NOT virtual, `delete basePtr` only runs `~Base()` → Undefined Behavior & memory leak!',
+          'Rule of thumb: Any class with at least one `virtual` function should have `virtual ~Class() = default;`.'
+        ],
+        code: `class Base {
+public:
+    virtual ~Base() { std::cout << "~Base\\n"; } // MUST be virtual!
+};
+class Derived : public Base {
+    int* buf = new int[100];
+public:
+    ~Derived() override {
+        delete[] buf; // Runs ONLY if ~Base() is virtual!
+        std::cout << "~Derived\\n";
+    }
+};
+Base* b = new Derived();
+delete b; // Prints ~Derived then ~Base (No leak!)`,
+        gotchas: ['Forgetting `virtual` on a base class destructor is one of the most frequent C++ interview bugs.']
+      },
+
+      // ---------------- ZONE 6 ----------------
+      {
+        id: 'z6-interface-impl', zone: 'Z6', track: 'pillars', col: 'yellow',
+        x: 3110, y: 1050, w: 670, h: 205,
+        title: 'Interface vs. Implementation (Header & Class)',
+        bullets: ['Hide complex "HOW", expose simple "WHAT"', 'Header-level abstraction: `std::sort()`', 'Class-level abstraction via abstract base classes'],
+        summary: 'Abstraction hides complex implementation details behind a minimal interface. You use `std::sort()` without needing to know its IntroSort internals; similarly, classes expose contracts while hiding mechanics.',
+        takeaways: [
+          'Encapsulation = hiding data; Abstraction = hiding implementation complexity.',
+          'Separating `.h` (interface) from `.cpp` (implementation) speeds up compilation and decouples modules.'
+        ],
+        code: `// Header (bird.h) — Pure Interface
+class Bird {
+public:
+    virtual void eat() = 0;
+    virtual void fly() = 0;
+    virtual ~Bird() = default;
+};`,
+        gotchas: ['Leaky abstractions expose internal implementation details in the public signature (e.g., returning a raw internal `MySQLResult*`).']
+      },
+      {
+        id: 'z6-pure-virtual', zone: 'Z6', track: 'pillars', col: 'blue',
+        x: 3810, y: 1050, w: 680, h: 205,
+        title: 'Abstract Classes & Pure Virtual (`= 0`)',
+        bullets: ['`virtual void eat() = 0;` = Pure Virtual', 'Class with ≥1 pure virtual = Abstract Class', 'Cannot instantiate Abstract Class directly'],
+        summary: 'Adding `= 0` to a virtual function makes it Pure Virtual, turning the class into an Abstract Class. Any concrete subclass MUST override all pure virtual methods or it remains abstract too.',
+        takeaways: [
+          'You CANNOT do `Bird b;`, but you CAN hold `Bird* b = new Sparrow();`.',
+          'C++ has no `interface` keyword — an abstract class with only pure virtual methods serves as an interface.'
+        ],
+        code: `class Sparrow : public Bird {
+public:
+    void eat() override { std::cout << "Sparrow eats seeds\\n"; }
+    void fly() override { std::cout << "Sparrow flies fast\\n"; }
+};
+// Bird b;              // Compile Error: abstract class!
+Bird* b = new Sparrow(); // Valid!`,
+        gotchas: ['If a subclass forgets to override even ONE pure virtual method, trying to instantiate it produces a compiler error.']
+      },
+      {
+        id: 'z6-contract-swap', zone: 'Z6', track: 'pillars', col: 'green',
+        x: 3110, y: 1280, w: 1380, h: 485,
+        isDiagramCard: true,
+        title: 'Interface Contract Pattern — 1-Line Implementation Swap',
+        bullets: ['Client code depends ONLY on `Bird*` interface', 'Swap `new Sparrow()` → `new Eagle()` → `new Pigeon()` in 1 line', 'Zero changes needed in `birdDoesSomething(Bird*)`'],
+        summary: 'By programming to an abstract interface (`Bird*`), client functions remain completely decoupled from concrete implementations. Swapping behaviors requires changing only the single instantiation line.',
+        takeaways: [
+          'Foundation of Dependency Inversion (DIP) and Open/Closed Principle (OCP).',
+          'Makes unit testing trivial by injecting mock implementations.'
+        ],
+        code: `void birdDoesSomething(Bird* bird) {
+    bird->eat();
+    bird->fly();
+}
+int main() {
+    Bird* b = new Eagle(); // 1-line swap: Sparrow / Eagle / Pigeon!
+    birdDoesSomething(b);
+    delete b;
+}`,
+        gotchas: ['Always include a `virtual ~Interface() = default;` in every interface class.']
+      },
+
+      // ---------------- ZONE 7 ----------------
+      {
+        id: 'z7-mem-layout', zone: 'Z7', track: 'internals', col: 'blue',
+        x: 110, y: 1930, w: 680, h: 630,
+        isDiagramCard: true,
+        title: 'C++ Process Memory Layout (Low → High Addr)',
+        bullets: ['Text/Code (RO) → Data (Init) → BSS (Zero-Init)', 'Heap grows UPWARD ↑ (new/malloc)', 'Stack grows DOWNWARD ↓ (frames, locals)'],
+        summary: 'Every running C++ process is divided into distinct virtual memory segments from low to high address: Code/Text, Initialized Data, Uninitialized Data (BSS), Heap (grows up), and Stack (grows down).',
+        takeaways: [
+          'Static & global variables live in Data/BSS for the entire program lifetime.',
+          'Stack overflow happens when deep recursion exhausts the Stack segment.'
+        ],
+        code: `int gInit = 42;       // Initialized Data segment
+int gUninit;          // BSS segment (zero-initialized)
+void fn() {
+    int local = 5;    // Stack frame
+    int* p = new int; // Pointer on Stack, int on Heap!
+    delete p;
+}`,
+        gotchas: ['Returning a pointer/reference to a local Stack variable causes Undefined Behavior because the frame is popped on return.']
+      },
+      {
+        id: 'z7-shallow-deep', zone: 'Z7', track: 'internals', col: 'red',
+        x: 820, y: 1930, w: 720, h: 630,
+        isDiagramCard: true,
+        title: 'Shallow Copy vs. Deep Copy (Pointer Aliasing)',
+        bullets: ['Default Copy Ctor copies raw pointer address!', 'Shared heap → mutation leak & DOUBLE-FREE crash!', 'Deep Copy allocates fresh heap memory & copies data'],
+        summary: 'The compiler-generated copy constructor performs a member-wise Shallow Copy. If a class owns a heap pointer, both objects alias the same memory—mutating one corrupts the other, and destroying both causes a fatal Double-Free crash!',
+        takeaways: [
+          'Rule of Three: If you need a custom Destructor, you almost certainly need a custom Copy Constructor and Copy Assignment Operator.',
+          'Deep Copy allocates `new T` and copies the pointed-to value.'
+        ],
+        code: `// BEFORE (Shallow Copy — DANGER: Double-Free!)
+// Default ctor does: this->ptr = other.ptr;
+
+// AFTER (Deep Copy — Safe!)
+class Box {
+    int* data;
+public:
+    Box(int v) : data(new int(v)) {}
+    Box(const Box& o) : data(new int(*o.data)) {} // Deep Copy!
+    ~Box() { delete data; }
+};`,
+        gotchas: ['Shallow copy bugs often don\'t crash until the end of the scope when the second destructor tries to `delete` already-freed memory!']
+      },
+      {
+        id: 'z7-const-deep', zone: 'Z7', track: 'internals', col: 'purple',
+        x: 1570, y: 1930, w: 640, h: 375,
+        title: '`const` Deep Dive, 3 Pointer Rules & `mutable`',
+        bullets: ['L-value (has addr) vs R-value (temp)', 'const int* p = const DATA (non-const ptr)', 'int* const p = const PTR (non-const data)', 'const int* const p = BOTH const', '`const` methods + `mutable` escape hatch'],
+        summary: 'Read pointer declarations right-to-left around `*`: `const` left of `*` locks the data; `const` right of `*` locks the pointer itself. `const` objects can only call `const` member functions.',
+        takeaways: [
+          'Rule 1: `const int* p` → cannot change `*p`, CAN reassign `p`.',
+          'Rule 2: `int* const p` → CAN change `*p`, cannot reassign `p`.',
+          'Rule 3: `const int* const p` → neither `*p` nor `p` can change.',
+          '`mutable` allows a specific field (e.g., debug/cache counter) to change inside a `const` method.'
+        ],
+        code: `const int* p1 = &a;       // Const DATA, mutable ptr
+int* const p2 = &a;       // Mutable data, const PTR
+const int* const p3 = &a; // BOTH const
+
+class Cache {
+    mutable int hits = 0;
+public:
+    int read() const { ++hits; return 99; } // Allowed!
+};`,
+        gotchas: ['A `const` object CANNOT call a non-`const` member function—always mark read-only methods `const`.']
+      },
+      {
+        id: 'z7-scope-res', zone: 'Z7', track: 'internals', col: 'yellow',
+        x: 1570, y: 2330, w: 640, h: 230,
+        title: 'Local vs. Global Scope & `::` Operator',
+        bullets: ['Local variables shadow global variables', 'Unary `::x` accesses global `x`', 'Class `Class::fn()` defines out-of-line methods'],
+        summary: 'When a local variable shares the name of a global variable, the local shadows the global. The Scope Resolution Operator `::` explicitly accesses the global namespace or class scope.',
+        takeaways: [
+          '`::x` always resolves to the global variable `x`.',
+          'Also used to define `static` class members and out-of-line member functions.'
+        ],
+        code: `int x = 100; // Global
+int main() {
+    int x = 20;                // Local shadows global
+    std::cout << x << "\\n";   // 20
+    std::cout << ::x << "\\n"; // 100 (Global!)
+}`,
+        gotchas: ['Avoid excessive global mutable variables—they create hidden dependencies across files.']
+      },
+      {
+        id: 'z7-init-default', zone: 'Z7', track: 'internals', col: 'green',
+        x: 110, y: 2590, w: 680, h: 245,
+        title: 'Initialization Lists & Default Arguments',
+        bullets: ['Init list `: a(x), b(y)` initializes directly', 'MANDATORY for `const` & reference members', 'Default args must be RIGHT-MOST parameters'],
+        summary: 'Member initializer lists construct members directly instead of default-constructing and then reassigning. They are mandatory for `const` members and reference members.',
+        takeaways: [
+          'Members are initialized in their DECLARATION order in the class, not the order written in the init list!',
+          'Default arguments go from right to left: `void f(int a, int b = 5, int c = 10)`.',
+        ],
+        code: `class Config {
+    const int maxConn; // Cannot be assigned inside ctor body!
+public:
+    Config(int m = 100) : maxConn(m) {} // Init list!
+};`,
+        gotchas: ['Writing `void f(int a = 1, int b)` is a compile error—all parameters to the right of a default arg must also have defaults.']
+      },
+      {
+        id: 'z7-static', zone: 'Z7', track: 'internals', col: 'orange',
+        x: 820, y: 2590, w: 680, h: 245,
+        title: 'The `static` Keyword in Classes',
+        bullets: ['`static` data member = 1 shared copy for ALL objects', 'Defined outside class (`int A::count = 0;`)', '`static` method has NO `this` pointer'],
+        summary: 'A `static` data member belongs to the class itself rather than any single instance. A `static` member function can be called via `ClassName::fn()` without creating an object, and can only access other `static` members.',
+        takeaways: [
+          'Since C++17, `inline static int count = 0;` can be initialized directly inside the class.',
+          'Ideal for instance counters, shared configs, and factory methods.'
+        ],
+        code: `class Widget {
+public:
+    inline static int count = 0; // Shared by all Widgets
+    Widget() { ++count; }
+    static int getCount() { return count; } // No 'this'!
+};
+int n = Widget::getCount();`,
+        gotchas: ['Trying to access a non-static member inside a `static` function fails because there is no `this` pointer.']
+      },
+      {
+        id: 'z7-macros-inline', zone: 'Z7', track: 'internals', col: 'purple',
+        x: 1530, y: 2590, w: 680, h: 245,
+        title: 'Macros (`#define`) vs. `inline` Functions',
+        bullets: ['Macros: blind preprocessor text substitution', '`inline`: type-safe compile-time substitution', 'Avoids call overhead, but may grow binary size'],
+        summary: '`#define` macros are expanded blindly by the preprocessor before compilation (no type checking, side-effect bugs). `inline` functions are type-safe requests to the compiler to expand small functions at the call site.',
+        takeaways: [
+          'Prefer `constexpr` / `inline` functions over `#define` macros in modern C++.',
+          '`inline` is a hint—compilers may ignore it for large or recursive functions.'
+        ],
+        code: `// Macro danger: SQ(x++) expands to ((x++)*(x++))!
+#define SQ(x) ((x) * (x))
+
+// Safe, type-checked inline function:
+inline int square(int x) { return x * x; }`,
+        gotchas: ['Always wrap macro parameters in parentheses if you must use them, or better yet, use `inline`/`constexpr`.']
+      },
+
+      // ---------------- ZONE 8 (SOLID) ----------------
+      {
+        id: 'z8-why-solid', zone: 'Z8', track: 'solid', col: 'yellow',
+        x: 2350, y: 1930, w: 680, h: 220,
+        title: 'Why SOLID? (Tangled Wires → Clean Modules)',
+        bullets: ['Breaks Tight Coupling ("tangled wires")', 'Boosts Maintainability & Readability', 'Isolates bugs so 1 change doesn\'t break 5 files'],
+        summary: 'Without design principles, classes accumulate unrelated responsibilities and hard-coded dependencies ("tangled wires"). SOLID principles keep modules cohesive, loosely coupled, and easy to extend safely.',
+        takeaways: [
+          'High Cohesion (things that change together stay together) + Low Coupling.',
+          'Design principles are guidelines to manage change—avoid over-engineering tiny scripts.'
+        ],
+        code: `// S - Single Responsibility Principle
+// O - Open / Closed Principle
+// L - Liskov Substitution Principle
+// I - Interface Segregation Principle
+// D - Dependency Inversion Principle`,
+        gotchas: ['Applying SOLID blindly to a 50-line script can add unnecessary indirection; apply where change and scale happen.']
+      },
+      {
+        id: 'z8-isp', zone: 'Z8', track: 'solid', col: 'blue',
+        x: 3060, y: 1930, w: 700, h: 220,
+        title: 'I — Interface Segregation Principle (ISP)',
+        bullets: ['No client forced to depend on unused methods', 'Split "fat" interfaces into small, focused ones', 'Example: 2DShape vs 3DShape (no fake volume())'],
+        summary: 'Clients should not be forced to implement methods they do not use. Split large monolithic interfaces into smaller, role-specific interfaces.',
+        takeaways: [
+          'If `Square` implements `Shape::volume()` by throwing an error, the interface is too fat!',
+          'Split into `IShape2D { area() }` and `IShape3D : IShape2D { volume() }`.'
+        ],
+        code: `struct IShape2D { virtual double area() = 0; };
+struct IShape3D : IShape2D { virtual double volume() = 0; };
+
+class Square : public IShape2D { /* area() only! */ };
+class Cube   : public IShape3D { /* area() + volume() */ };`,
+        gotchas: ['Fat interfaces cause cascading recompiles and dummy `throw NotImplemented` methods.']
+      },
+      {
+        id: 'z8-dip', zone: 'Z8', track: 'solid', col: 'purple',
+        x: 3790, y: 1930, w: 700, h: 220,
+        title: 'D — Dependency Inversion Principle (DIP)',
+        bullets: ['High-level modules depend on Abstractions', 'NOT on concrete low-level details', 'Inject dependencies via Constructor (DI)'],
+        summary: 'Both high-level business logic and low-level details (MySQL, Stripe, SMTP) should depend on shared abstract interfaces rather than concrete classes.',
+        takeaways: [
+          'Pass `IDatabase*` into `OrderService(IDatabase* db)` instead of `new MySQLDB()` inside.',
+          'Unlocks effortless mocking in unit tests and zero-downtime backend swaps.'
+        ],
+        code: `struct IDatabase { virtual void save() = 0; };
+class OrderService {
+    IDatabase* db; // Depends on Abstraction, not MySQL!
+public:
+    OrderService(IDatabase* d) : db(d) {}
+    void checkout() { db->save(); }
+};`,
+        gotchas: ['Calling `new ConcreteClass()` directly inside high-level business logic hard-wires the dependency.']
+      },
+      {
+        id: 'z8-srp', zone: 'Z8', track: 'solid', col: 'green',
+        x: 2350, y: 2180, w: 700, h: 900,
+        isDiagramCard: true,
+        title: 'S — Single Responsibility Principle (SRP)',
+        bullets: ['1 class = 1 reason to change (NOT 1 method!)', 'Split ShoppingCart → Cart + Printer + DBStorage', 'Connect via Composition (HAS-A)'],
+        summary: 'A class should have only one reason to change. Mixing cart total calculation, invoice printing, and DB saving inside `ShoppingCart` means a DB schema change forces editing cart logic. Split into 3 focused classes linked via Composition.',
+        takeaways: [
+          '1 responsibility ≠ 1 method! `ShoppingCart` can have `addItem()`, `removeItem()`, `calcTotal()`.',
+          'Composition (HAS-A) lets `CartInvoicePrinter` and `CartDBStorage` operate on `ShoppingCart`.'
+        ],
+        code: `// BEFORE (Violates SRP — 3 reasons to change!)
+class ShoppingCart {
+    double calcTotal();
+    void printInvoice(); // UI concern
+    void saveToDB();     // Persistence concern
+};
+
+// AFTER (SRP via Composition!)
+class ShoppingCart       { public: double calcTotal(); };
+class CartInvoicePrinter { ShoppingCart* cart; public: void print(); };
+class CartDBStorage      { ShoppingCart* cart; public: void save();  };`,
+        gotchas: ['Over-splitting into 1-method classes creates "class explosion" — group methods that change for the SAME business reason.']
+      },
+      {
+        id: 'z8-ocp', zone: 'Z8', track: 'solid', col: 'orange',
+        x: 3075, y: 2180, w: 700, h: 900,
+        isDiagramCard: true,
+        title: 'O — Open / Closed Principle (OCP)',
+        bullets: ['Open for Extension, Closed for Modification', 'Replace `saveToSQL/Mongo/File` methods', 'Use Abstract `Persistence` + concrete subclasses'],
+        summary: 'Software entities should be open for extension (adding new behaviors via new classes) but closed for modification (never editing tested existing code).',
+        takeaways: [
+          'Adding `RedisPersistence` should only add a new class, NEVER edit `CartDBStorage`.',
+          'Achieved in C++ using Abstract Base Classes (`virtual void save() = 0;`) & Polymorphism.'
+        ],
+        code: `// BEFORE (Violates OCP — must edit class for every new DB!)
+class CartDBStorage {
+    void saveToSQL();
+    void saveToMongo();
+    void saveToFile();
+};
+
+// AFTER (OCP — Extend via Persistence Interface!)
+struct Persistence {
+    virtual void save(const ShoppingCart& c) = 0;
+    virtual ~Persistence() = default;
+};
+class SQLPersistence   : public Persistence { void save(const ShoppingCart&) override; };
+class MongoPersistence : public Persistence { void save(const ShoppingCart&) override; };
+class FilePersistence  : public Persistence { void save(const ShoppingCart&) override; };`,
+        gotchas: ['Chains of `if (type == "SQL") ... else if (type == "Mongo")` are a classic smell of an OCP violation.']
+      },
+      {
+        id: 'z8-lsp', zone: 'Z8', track: 'solid', col: 'red',
+        x: 3800, y: 2180, w: 690, h: 900,
+        isDiagramCard: true,
+        title: 'L — Liskov Substitution Principle (LSP)',
+        bullets: ['Subclasses must substitute Base without breaking', 'FixedTermAccount throwing on withdraw() breaks LSP!', 'Fix: DepositOnlyAccount → WithdrawableAccount'],
+        summary: 'Objects of a superclass should be replaceable with objects of its subclasses without altering program correctness. Having `FixedTermAccount` inherit `withdraw()` and throw an exception breaks LSP—and adding `if (type == FixedTerm)` in the client breaks OCP too!',
+        takeaways: [
+          'Proper fix: Separate capabilities into `DepositOnlyAccount` and `WithdrawableAccount : DepositOnlyAccount`.',
+          'Client code expecting withdrawals accepts `WithdrawableAccount*` — compile-time safety!'
+        ],
+        code: `// BEFORE (Breaks LSP + forces client type-check breaking OCP!)
+class Account { virtual void deposit(); virtual void withdraw(); };
+class FixedTermAccount : public Account {
+    void withdraw() override { throw std::logic_error("Locked!"); }
+};
+
+// AFTER (Clean LSP Hierarchy!)
+struct DepositOnlyAccount {
+    virtual void deposit(double amt) = 0;
+    virtual ~DepositOnlyAccount() = default;
+};
+struct WithdrawableAccount : public DepositOnlyAccount {
+    virtual void withdraw(double amt) = 0;
+};
+class FixedTermAccount : public DepositOnlyAccount { /* deposit only */ };
+class SavingsAccount   : public WithdrawableAccount { /* deposit + withdraw */ };`,
+        gotchas: ['Throwing `UnsupportedOperationException` or leaving an empty no-op override in a subclass is the #1 sign of an LSP violation.']
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let activeScheme = 'paper';
+    let activeTrack = 'all';
+    let searchQuery = '';
+    let activeDrawerId = null;
+    let mastered = new Set();
+
+    try {
+      const savedScheme = localStorage.getItem('cpp_oop_scheme');
+      if (savedScheme && SCHEMES[savedScheme]) activeScheme = savedScheme;
+      const savedMastered = JSON.parse(localStorage.getItem('cpp_oop_mastered') || '[]');
+      if (Array.isArray(savedMastered)) mastered = new Set(savedMastered);
+    } catch (e) {}
+
+    // Pan & Zoom State
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let lastTouchDist = null;
+
+    const viewport = document.getElementById('viewport');
+    const stage = document.getElementById('stage');
+    const svg = document.getElementById('board-svg');
+    const zoomLabel = document.getElementById('zoom-label');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function getP() { return SCHEMES[activeScheme].svg; }
+
+    // =========================================================================
+    // 4. SVG & ROUGH.JS PRIMITIVE HELPERS
+    // =========================================================================
+    function el(tag, attrs = {}) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    }
+
+    function addText(parent, x, y, text, opts = {}) {
+      const P = getP();
+      const t = el('text', {
+        x, y,
+        fill: opts.fill || P.ink,
+        'font-size': opts.size || 18,
+        'text-anchor': opts.anchor || 'start',
+        class: opts.cls || 'svg-ui'
+      });
+      if (opts.weight) t.setAttribute('font-weight', opts.weight);
+      t.textContent = text;
+      parent.appendChild(t);
+      return t;
+    }
+
+    function drawArrow(rc, parent, x1, y1, x2, y2, opts = {}) {
+      const P = getP();
+      const stroke = opts.stroke || P.ink;
+      const sw = opts.sw || 2;
+      const lo = { stroke, strokeWidth: sw, roughness: 0.85, seed: opts.seed || 42 };
+      if (opts.dashed) lo.strokeLineDash = [6, 5];
+      parent.appendChild(rc.line(x1, y1, x2, y2, lo));
+
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const h = opts.head || 9;
+      parent.appendChild(rc.line(x2, y2, x2 - h * Math.cos(ang - Math.PI / 6), y2 - h * Math.sin(ang - Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 42) + 1
+      }));
+      parent.appendChild(rc.line(x2, y2, x2 - h * Math.cos(ang + Math.PI / 6), y2 - h * Math.sin(ang + Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 42) + 2
+      }));
+      if (opts.label) {
+        addText(parent, (x1 + x2) / 2 + (opts.dx || 0), (y1 + y2) / 2 + (opts.dy || -8), opts.label, {
+          size: opts.lsize || 13, fill: stroke, anchor: 'middle', cls: opts.lcls || 'svg-code'
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. BESPOKE ROUGH.JS DIAGRAMS INSIDE DIAGRAM CARDS
+    // =========================================================================
+    function renderCardDiagram(rc, g, c) {
+      const P = getP();
+      const x = c.x, y = c.y;
+
+      if (c.id === 'z2-custom-vec') {
+        // Custom Vector Capacity Doubling 1 -> 2 -> 4 -> 8
+        const dy = y + 170;
+        addText(g, x + 28, dy - 16, 'Dynamic Array Doubling (size vs capacity):', { size: 15, fill: P.muted, weight: '600' });
+        const steps = [
+          { lbl: 'cap=1, sz=1', boxes: ['10'], sx: x + 28, bw: 62 },
+          { lbl: 'cap=2, sz=2', boxes: ['10', '20'], sx: x + 165, bw: 62 },
+          { lbl: 'cap=4, sz=3', boxes: ['10', '20', '30', '_'], sx: x + 370, bw: 62 },
+          { lbl: 'cap=8, sz=5 (Copied & old arr deleted!)', boxes: ['10', '20', '30', '40', '50', '_', '_', '_'], sx: x + 700, bw: 62 }
+        ];
+        steps.forEach((st, idx) => {
+          addText(g, st.lbl, st.sx, dy + 14, { size: 13, fill: P.blue.stroke, cls: 'svg-code' });
+          st.boxes.forEach((val, bi) => {
+            const bx = st.sx + bi * st.bw;
+            const filled = val !== '_';
+            g.appendChild(rc.rectangle(bx, dy + 28, st.bw - 4, 52, {
+              fill: filled ? P.green.fill : P.cardBg, fillStyle: filled ? 'hachure' : 'solid',
+              hachureGap: 7, stroke: filled ? P.green.stroke : P.zoneStroke, strokeWidth: 1.7, seed: 200 + idx * 10 + bi
+            }));
+            addText(g, val, bx + (st.bw - 4) / 2, dy + 60, { size: 14, anchor: 'middle', cls: 'svg-code' });
+          });
+          if (idx < 3) {
+            const ax1 = st.sx + st.boxes.length * st.bw + 6;
+            const ax2 = steps[idx + 1].sx - 10;
+            drawArrow(rc, g, ax1, dy + 54, ax2, dy + 54, { stroke: P.orange.stroke, label: '2x', seed: 260 + idx });
+          }
+        });
+        g.appendChild(rc.rectangle(x + 28, dy + 115, 1300, 62, {
+          fill: P.yellow.fill, fillStyle: 'hachure', hachureGap: 10, stroke: P.yellow.stroke, strokeWidth: 1.6, seed: 270
+        }));
+        addText(g, 'On size == capacity:  1) arr2 = new int[2*cap]   2) copy elements   3) delete[] arr   4) arr = arr2   →  Amortized O(1) add()!', x + 678, dy + 152, {
+          size: 14.5, anchor: 'middle', cls: 'svg-code', fill: P.ink
+        });
+      }
+
+      else if (c.id === 'z4-matrix') {
+        // Inheritance Mode Matrix
+        const mx = x + 24, my = y + 155;
+        const headers = ['Base Member', 'public Inh', 'protected Inh', 'private Inh'];
+        const rows = [
+          ['public', 'public', 'protected', 'private'],
+          ['protected', 'protected', 'protected', 'private'],
+          ['private', 'Not Access.', 'Not Access.', 'Not Access.']
+        ];
+        const cw = [156, 152, 152, 152];
+        headers.forEach((h, ci) => {
+          const cx = mx + cw.slice(0, ci).reduce((a, b) => a + b, 0);
+          g.appendChild(rc.rectangle(cx, my, cw[ci] - 4, 48, {
+            fill: P.blue.fill, fillStyle: 'hachure', hachureGap: 8, stroke: P.blue.stroke, strokeWidth: 1.6, seed: 400 + ci
+          }));
+          addText(g, h, cx + (cw[ci] - 4) / 2, my + 29, { size: 13.5, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        });
+        rows.forEach((r, ri) => {
+          r.forEach((cell, ci) => {
+            const cx = mx + cw.slice(0, ci).reduce((a, b) => a + b, 0);
+            const ry = my + 54 + ri * 66;
+            const col = ci === 0 ? P.yellow : (cell === 'Not Access.' ? P.red : (cell === 'public' ? P.green : P.orange));
+            g.appendChild(rc.rectangle(cx, ry, cw[ci] - 4, 60, {
+              fill: col.fill, fillStyle: 'hachure', hachureGap: 9, stroke: col.stroke, strokeWidth: 1.5, seed: 410 + ri * 5 + ci
+            }));
+            addText(g, cell, cx + (cw[ci] - 4) / 2, ry + 36, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+          });
+        });
+        addText(g, 'Rule: Resulting access = stricter of (Base Access, Inheritance Mode)', x + 330, my + 286, {
+          size: 14, anchor: 'middle', fill: P.muted, weight: '600'
+        });
+      }
+
+      else if (c.id === 'z4-types') {
+        // 5 Types of Inheritance Visual Diagrams
+        const ty = y + 165;
+        // 1. Single
+        addText(g, 'Single', x + 78, ty, { size: 14, anchor: 'middle', cls: 'svg-code', fill: P.green.stroke });
+        g.appendChild(rc.rectangle(x + 48, ty + 14, 60, 34, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 440 }));
+        addText(g, 'A', x + 78, ty + 36, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 78, ty + 50, x + 78, ty + 84, { seed: 441, head: 7 });
+        g.appendChild(rc.rectangle(x + 48, ty + 86, 60, 34, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 442 }));
+        addText(g, 'B', x + 78, ty + 108, { size: 14, anchor: 'middle', cls: 'svg-code' });
+
+        // 2. Multilevel
+        addText(g, 'Multilevel', x + 210, ty, { size: 14, anchor: 'middle', cls: 'svg-code', fill: P.green.stroke });
+        ['A', 'B', 'C'].forEach((l, i) => {
+          g.appendChild(rc.rectangle(x + 180, ty + 14 + i * 68, 60, 34, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 445 + i }));
+          addText(g, l, x + 210, ty + 36 + i * 68, { size: 14, anchor: 'middle', cls: 'svg-code' });
+          if (i < 2) drawArrow(rc, g, x + 210, ty + 50 + i * 68, x + 210, ty + 80 + i * 68, { seed: 450 + i, head: 7 });
+        });
+
+        // 3. Hierarchical
+        addText(g, 'Hierarchical', x + 370, ty, { size: 14, anchor: 'middle', cls: 'svg-code', fill: P.green.stroke });
+        g.appendChild(rc.rectangle(x + 340, ty + 14, 60, 34, { fill: P.yellow.fill, fillStyle: 'hachure', stroke: P.yellow.stroke, seed: 455 }));
+        addText(g, 'A', x + 370, ty + 36, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 358, ty + 50, x + 320, ty + 90, { seed: 456, head: 7 });
+        drawArrow(rc, g, x + 382, ty + 50, x + 420, ty + 90, { seed: 457, head: 7 });
+        g.appendChild(rc.rectangle(x + 290, ty + 92, 56, 34, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 458 }));
+        addText(g, 'B', x + 318, ty + 114, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 394, ty + 92, 56, 34, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 459 }));
+        addText(g, 'C', x + 422, ty + 114, { size: 14, anchor: 'middle', cls: 'svg-code' });
+
+        // 4. Multiple & Hybrid Diamond
+        addText(g, 'Hybrid (Diamond)', x + 555, ty, { size: 14, anchor: 'middle', cls: 'svg-code', fill: P.red.stroke });
+        g.appendChild(rc.rectangle(x + 528, ty + 14, 54, 32, { fill: P.red.fill, fillStyle: 'hachure', stroke: P.red.stroke, seed: 460 }));
+        addText(g, 'A', x + 555, ty + 35, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 542, ty + 48, x + 505, ty + 88, { seed: 461, head: 6 });
+        drawArrow(rc, g, x + 568, ty + 48, x + 605, ty + 88, { seed: 462, head: 6 });
+        g.appendChild(rc.rectangle(x + 478, ty + 90, 52, 32, { fill: P.orange.fill, fillStyle: 'hachure', stroke: P.orange.stroke, seed: 463 }));
+        addText(g, 'B', x + 504, ty + 111, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 580, ty + 90, 52, 32, { fill: P.orange.fill, fillStyle: 'hachure', stroke: P.orange.stroke, seed: 464 }));
+        addText(g, 'C', x + 606, ty + 111, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 505, ty + 124, x + 542, ty + 162, { seed: 465, head: 6 });
+        drawArrow(rc, g, x + 605, ty + 124, x + 568, ty + 162, { seed: 466, head: 6 });
+        g.appendChild(rc.rectangle(x + 528, ty + 164, 54, 32, { fill: P.purple.fill, fillStyle: 'hachure', stroke: P.purple.stroke, seed: 467 }));
+        addText(g, 'D', x + 555, ty + 185, { size: 14, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 28, ty + 230, 614, 54, {
+          fill: P.yellow.fill, fillStyle: 'hachure', hachureGap: 9, stroke: P.yellow.stroke, seed: 469
+        }));
+        addText(g, 'Diamond Fix:  class B : virtual public A {};   class C : virtual public A {};', x + 335, ty + 263, {
+          size: 13.5, anchor: 'middle', cls: 'svg-code'
+        });
+      }
+
+      else if (c.id === 'z5-vtable') {
+        // Rough.js vtable & vptr Diagram
+        const vy = y + 165;
+        // Object in Heap/Stack
+        g.appendChild(rc.rectangle(x + 26, vy + 10, 195, 125, {
+          fill: P.blue.fill, fillStyle: 'hachure', hachureGap: 10, stroke: P.blue.stroke, strokeWidth: 2, seed: 500
+        }));
+        addText(g, 'Dog Object (RAM)', x + 123, vy + 38, { size: 15, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 42, vy + 52, 163, 36, { fill: P.red.fill, fillStyle: 'solid', stroke: P.red.stroke, seed: 501 }));
+        addText(g, '__vptr (hidden)', x + 123, vy + 75, { size: 13, anchor: 'middle', cls: 'svg-code', fill: P.red.stroke });
+        g.appendChild(rc.rectangle(x + 42, vy + 92, 163, 32, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 502 }));
+        addText(g, 'age = 3', x + 123, vy + 113, { size: 13, anchor: 'middle', cls: 'svg-code' });
+
+        // Arrow vptr -> Dog vtable
+        drawArrow(rc, g, x + 210, vy + 70, x + 280, vy + 70, { stroke: P.red.stroke, label: 'points to', seed: 503 });
+
+        // Dog vtable (Static)
+        g.appendChild(rc.rectangle(x + 286, vy + 10, 210, 140, {
+          fill: P.purple.fill, fillStyle: 'hachure', hachureGap: 10, stroke: P.purple.stroke, strokeWidth: 2, seed: 504
+        }));
+        addText(g, 'Dog vtable (Static)', x + 391, vy + 38, { size: 14, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 300, vy + 52, 182, 38, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 505 }));
+        addText(g, '[0] &Dog::speak', x + 391, vy + 76, { size: 12.5, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 300, vy + 96, 182, 38, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 506 }));
+        addText(g, '[1] &Dog::~Dog', x + 391, vy + 120, { size: 12.5, anchor: 'middle', cls: 'svg-code' });
+
+        // Arrow vtable -> Code Segment
+        drawArrow(rc, g, x + 488, vy + 70, x + 545, vy + 70, { stroke: P.green.stroke, seed: 507 });
+        g.appendChild(rc.rectangle(x + 550, vy + 28, 145, 92, {
+          fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 508
+        }));
+        addText(g, 'Dog::speak()', x + 622, vy + 68, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+        addText(g, '"Woof!"', x + 622, vy + 96, { size: 14, anchor: 'middle', cls: 'svg-code', fill: P.green.stroke });
+
+        g.appendChild(rc.rectangle(x + 26, vy + 185, 668, 92, {
+          fill: P.yellow.fill, fillStyle: 'hachure', hachureGap: 10, stroke: P.yellow.stroke, seed: 509
+        }));
+        addText(g, 'Animal* a = new Dog();   a->speak();', x + 360, vy + 220, { size: 14.5, anchor: 'middle', cls: 'svg-code' });
+        addText(g, 'Runtime follows a->__vptr → Dog::vtable[0] → executes Dog::speak()!', x + 360, vy + 252, { size: 14, anchor: 'middle', fill: P.ink });
+      }
+
+      else if (c.id === 'z6-contract-swap') {
+        // Bird Interface -> Sparrow / Eagle / Pigeon
+        const by = y + 165;
+        g.appendChild(rc.rectangle(x + 480, by, 420, 74, {
+          fill: P.yellow.fill, fillStyle: 'hachure', hachureGap: 9, stroke: P.yellow.stroke, strokeWidth: 2, seed: 600
+        }));
+        addText(g, '<<abstract>> Bird', x + 690, by + 30, { size: 15, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, 'virtual void eat() = 0;   virtual void fly() = 0;', x + 690, by + 56, { size: 13, anchor: 'middle', cls: 'svg-code' });
+
+        const birds = [
+          { n: 'Sparrow', sx: x + 130, col: P.blue },
+          { n: 'Eagle', sx: x + 560, col: P.green },
+          { n: 'Pigeon', sx: x + 990, col: P.purple }
+        ];
+        birds.forEach((b, i) => {
+          g.appendChild(rc.rectangle(b.sx, by + 150, 260, 88, {
+            fill: b.col.fill, fillStyle: 'hachure', hachureGap: 9, stroke: b.col.stroke, strokeWidth: 1.8, seed: 605 + i
+          }));
+          addText(g, b.n, b.sx + 130, by + 185, { size: 18, anchor: 'middle', cls: 'svg-title' });
+          addText(g, 'eat() override | fly() override', b.sx + 130, by + 216, { size: 12.5, anchor: 'middle', cls: 'svg-code' });
+          drawArrow(rc, g, b.sx + 130, by + 148, x + 690, by + 78, { stroke: b.col.stroke, dashed: true, seed: 610 + i });
+        });
+      }
+
+      else if (c.id === 'z7-mem-layout') {
+        // Process Memory Layout Stack -> Heap -> BSS -> Data -> Text
+        const mx = x + 48, my = y + 160, mw = 584;
+        const segs = [
+          { t: 'CLI Args & Env Vars (High Address)', h: 52, col: P.yellow },
+          { t: 'STACK  ↓↓↓   (Local vars, Function Call Frames)', h: 92, col: P.red },
+          { t: '   ↕  Free Virtual Space  ↕', h: 50, col: null },
+          { t: 'HEAP   ↑↑↑   (Dynamic `new` / `malloc` objects)', h: 92, col: P.green },
+          { t: 'BSS Segment  (Uninitialized Globals & Statics → 0)', h: 62, col: P.purple },
+          { t: 'Data Segment (Initialized Globals & Statics)', h: 62, col: P.orange },
+          { t: 'Code / Text Segment (Read-Only Machine Instructions — Low Addr)', h: 62, col: P.blue }
+        ];
+        let curY = my;
+        segs.forEach((s, i) => {
+          g.appendChild(rc.rectangle(mx, curY, mw, s.h - 4, {
+            fill: s.col ? s.col.fill : P.cardBg,
+            fillStyle: s.col ? 'hachure' : 'solid',
+            hachureGap: 10,
+            stroke: s.col ? s.col.stroke : P.zoneStroke,
+            strokeWidth: 1.7,
+            seed: 700 + i
+          }));
+          addText(g, s.t, mx + mw / 2, curY + (s.h - 4) / 2 + 5, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+          curY += s.h;
+        });
+      }
+
+      else if (c.id === 'z7-shallow-deep') {
+        // Shallow Copy vs Deep Copy Pointer-Aliasing Diagram
+        const sy = y + 165;
+        // Top: Shallow Copy (Danger)
+        addText(g, '1. Shallow Copy (Default Ctor — Shared Heap = DOUBLE-FREE CRASH!)', x + 28, sy, { size: 14, fill: P.red.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 28, sy + 18, 165, 62, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 720 }));
+        addText(g, 'obj1.ptr', x + 110, sy + 55, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 28, sy + 96, 165, 62, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 721 }));
+        addText(g, 'obj2.ptr', x + 110, sy + 133, { size: 14, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 380, sy + 46, 305, 86, { fill: P.red.fill, fillStyle: 'hachure', stroke: P.red.stroke, strokeWidth: 2, seed: 722 }));
+        addText(g, 'Heap 0x4F20: [ 42 ]', x + 532, sy + 82, { size: 15, anchor: 'middle', cls: 'svg-code' });
+        addText(g, 'Both delete 0x4F20 -> CRASH!', x + 532, sy + 112, { size: 13, anchor: 'middle', cls: 'svg-code', fill: P.red.stroke });
+        drawArrow(rc, g, x + 196, sy + 49, x + 375, sy + 78, { stroke: P.red.stroke, seed: 723 });
+        drawArrow(rc, g, x + 196, sy + 127, x + 375, sy + 102, { stroke: P.red.stroke, seed: 724 });
+
+        // Bottom: Deep Copy (Safe)
+        const dy = sy + 215;
+        addText(g, '2. Deep Copy (Custom Copy Ctor — Independent Heap Allocations ✓)', x + 28, dy, { size: 14, fill: P.green.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 28, dy + 18, 165, 62, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 725 }));
+        addText(g, 'obj1.ptr', x + 110, dy + 55, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 28, dy + 98, 165, 62, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 726 }));
+        addText(g, 'obj2.ptr', x + 110, dy + 135, { size: 14, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 380, dy + 18, 305, 62, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 727 }));
+        addText(g, 'Heap 0x4F20: [ 42 ]', x + 532, dy + 55, { size: 14.5, anchor: 'middle', cls: 'svg-code' });
+        g.appendChild(rc.rectangle(x + 380, dy + 98, 305, 62, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 728 }));
+        addText(g, 'Heap 0x8A10: [ 42 ] (New!)', x + 532, dy + 135, { size: 14.5, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 196, dy + 49, x + 375, dy + 49, { stroke: P.green.stroke, seed: 729 });
+        drawArrow(rc, g, x + 196, dy + 129, x + 375, dy + 129, { stroke: P.green.stroke, seed: 730 });
+      }
+
+      else if (c.id === 'z8-srp') {
+        // SRP Before / After UML
+        const uy = y + 170;
+        addText(g, 'BEFORE (God Class — 3 Reasons to Change):', x + 28, uy, { size: 14, fill: P.red.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 110, uy + 18, 480, 155, { fill: P.red.fill, fillStyle: 'hachure', stroke: P.red.stroke, strokeWidth: 2, seed: 800 }));
+        addText(g, 'ShoppingCart  (Violates SRP!)', x + 350, uy + 52, { size: 17, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '• calcTotal()       [Cart logic]', x + 145, uy + 92, { size: 14, cls: 'svg-code' });
+        addText(g, '• printInvoice()    [UI / Print]', x + 145, uy + 122, { size: 14, cls: 'svg-code' });
+        addText(g, '• saveToDB()        [Database]', x + 145, uy + 152, { size: 14, cls: 'svg-code' });
+
+        drawArrow(rc, g, x + 350, uy + 185, x + 350, uy + 245, { stroke: P.green.stroke, sw: 3, label: 'Refactor via Composition', dx: 110, seed: 801 });
+
+        addText(g, 'AFTER (1 Responsibility per Class — HAS-A):', x + 28, uy + 275, { size: 14, fill: P.green.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 215, uy + 298, 270, 90, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, strokeWidth: 2, seed: 802 }));
+        addText(g, 'ShoppingCart', x + 350, uy + 334, { size: 16, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '+ calcTotal()', x + 350, uy + 364, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 35, uy + 475, 290, 96, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 803 }));
+        addText(g, 'CartInvoicePrinter', x + 180, uy + 512, { size: 15, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '+ printInvoice()', x + 180, uy + 544, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 375, uy + 475, 290, 96, { fill: P.purple.fill, fillStyle: 'hachure', stroke: P.purple.stroke, seed: 804 }));
+        addText(g, 'CartDBStorage', x + 520, uy + 512, { size: 15, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '+ saveToDB()', x + 520, uy + 544, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+
+        drawArrow(rc, g, x + 180, uy + 470, x + 295, uy + 392, { stroke: P.ink, label: 'HAS-A', dx: -32, seed: 805 });
+        drawArrow(rc, g, x + 520, uy + 470, x + 405, uy + 392, { stroke: P.ink, label: 'HAS-A', dx: 32, seed: 806 });
+      }
+
+      else if (c.id === 'z8-ocp') {
+        // OCP Before / After UML
+        const uy = y + 170;
+        addText(g, 'BEFORE (Must Modify Class for Every New DB):', x + 28, uy, { size: 14, fill: P.red.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 110, uy + 18, 480, 145, { fill: P.red.fill, fillStyle: 'hachure', stroke: P.red.stroke, strokeWidth: 2, seed: 810 }));
+        addText(g, 'CartDBStorage  (Violates OCP!)', x + 350, uy + 52, { size: 16, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, 'saveToSQL() | saveToMongo() | saveToFile()', x + 350, uy + 96, { size: 13.5, anchor: 'middle', cls: 'svg-code' });
+        addText(g, 'Adding Redis? Must edit tested class!', x + 350, uy + 132, { size: 13.5, anchor: 'middle', fill: P.red.stroke });
+
+        drawArrow(rc, g, x + 350, uy + 175, x + 350, uy + 235, { stroke: P.green.stroke, sw: 3, label: 'Abstract Interface', dx: 85, seed: 811 });
+
+        addText(g, 'AFTER (Open for Extension, Closed for Modification):', x + 28, uy + 265, { size: 14, fill: P.green.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 160, uy + 290, 380, 88, { fill: P.yellow.fill, fillStyle: 'hachure', stroke: P.yellow.stroke, strokeWidth: 2, seed: 812 }));
+        addText(g, '<<abstract>> Persistence', x + 350, uy + 324, { size: 15, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '+ virtual void save(Cart) = 0;', x + 350, uy + 356, { size: 13, anchor: 'middle', cls: 'svg-code' });
+
+        const dbs = [
+          { n: 'SQLPersistence', sx: x + 28, col: P.blue },
+          { n: 'MongoPersistence', sx: x + 248, col: P.green },
+          { n: 'FilePersistence', sx: x + 468, col: P.purple }
+        ];
+        dbs.forEach((d, i) => {
+          g.appendChild(rc.rectangle(d.sx, uy + 475, 204, 92, { fill: d.col.fill, fillStyle: 'hachure', stroke: d.col.stroke, seed: 815 + i }));
+          addText(g, d.n, d.sx + 102, uy + 516, { size: 13.5, anchor: 'middle', cls: 'svg-code', weight: '600' });
+          addText(g, '+ save() override', d.sx + 102, uy + 546, { size: 12, anchor: 'middle', cls: 'svg-code' });
+          drawArrow(rc, g, d.sx + 102, uy + 472, x + 350, uy + 382, { stroke: d.col.stroke, dashed: true, seed: 820 + i });
+        });
+      }
+
+      else if (c.id === 'z8-lsp') {
+        // LSP Before / After UML
+        const uy = y + 170;
+        addText(g, 'BEFORE (FixedTermAccount throws on withdraw!):', x + 28, uy, { size: 14, fill: P.red.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 175, uy + 18, 340, 68, { fill: P.orange.fill, fillStyle: 'hachure', stroke: P.orange.stroke, seed: 830 }));
+        addText(g, 'Account (deposit + withdraw)', x + 345, uy + 58, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 345, uy + 128, x + 345, uy + 90, { stroke: P.red.stroke, dashed: true, seed: 831 });
+        g.appendChild(rc.rectangle(x + 135, uy + 132, 420, 66, { fill: P.red.fill, fillStyle: 'hachure', stroke: P.red.stroke, seed: 832 }));
+        addText(g, 'FixedTermAccount → withdraw() THROWS! ✗', x + 345, uy + 171, { size: 13.5, anchor: 'middle', cls: 'svg-code', fill: P.red.stroke });
+
+        drawArrow(rc, g, x + 345, uy + 206, x + 345, uy + 252, { stroke: P.green.stroke, sw: 3, label: 'Split Hierarchy', dx: 72, seed: 833 });
+
+        addText(g, 'AFTER (Clean Substitutable Hierarchy ✓):', x + 28, uy + 280, { size: 14, fill: P.green.stroke, cls: 'svg-code', weight: '600' });
+        g.appendChild(rc.rectangle(x + 165, uy + 302, 360, 68, { fill: P.yellow.fill, fillStyle: 'hachure', stroke: P.yellow.stroke, strokeWidth: 2, seed: 834 }));
+        addText(g, 'DepositOnlyAccount (deposit)', x + 345, uy + 342, { size: 14.5, anchor: 'middle', cls: 'svg-code', weight: '600' });
+
+        g.appendChild(rc.rectangle(x + 30, uy + 430, 270, 74, { fill: P.blue.fill, fillStyle: 'hachure', stroke: P.blue.stroke, seed: 835 }));
+        addText(g, 'FixedTermAccount', x + 165, uy + 462, { size: 14.5, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '(deposit only ✓)', x + 165, uy + 488, { size: 12.5, anchor: 'middle', cls: 'svg-code' });
+
+        g.appendChild(rc.rectangle(x + 355, uy + 430, 305, 74, { fill: P.green.fill, fillStyle: 'hachure', stroke: P.green.stroke, seed: 836 }));
+        addText(g, 'WithdrawableAccount', x + 507, uy + 462, { size: 14.5, anchor: 'middle', cls: 'svg-code', weight: '600' });
+        addText(g, '(+ withdraw ✓)', x + 507, uy + 488, { size: 12.5, anchor: 'middle', cls: 'svg-code' });
+
+        drawArrow(rc, g, x + 165, uy + 428, x + 275, uy + 374, { stroke: P.blue.stroke, dashed: true, seed: 837 });
+        drawArrow(rc, g, x + 507, uy + 428, x + 415, uy + 374, { stroke: P.green.stroke, dashed: true, seed: 838 });
+
+        g.appendChild(rc.rectangle(x + 375, uy + 555, 265, 62, { fill: P.purple.fill, fillStyle: 'hachure', stroke: P.purple.stroke, seed: 839 }));
+        addText(g, 'Savings / Current Acc', x + 507, uy + 592, { size: 14, anchor: 'middle', cls: 'svg-code' });
+        drawArrow(rc, g, x + 507, uy + 552, x + 507, uy + 508, { stroke: P.purple.stroke, dashed: true, seed: 840 });
+      }
+    }
+
+    // =========================================================================
+    // 6. FULL WHITEBOARD RENDERER
+    // =========================================================================
+    function renderBoard() {
+      try {
+        svg.innerHTML = '';
+        const rc = rough.svg(svg);
+        const P = getP();
+
+        // Top Whiteboard Banner
+        const bannerG = el('g');
+        bannerG.appendChild(rc.rectangle(80, 36, 4440, 124, {
+          fill: P.yellow.fill, fillStyle: 'hachure', hachureGap: 12,
+          stroke: P.ink, strokeWidth: 2.6, roughness: 1.2, seed: 1
+        }));
+        addText(bannerG, 2300, 94, 'C++ Object-Oriented Programming, Memory Internals & SOLID Design — Visual Whiteboard', {
+          size: 48, anchor: 'middle', cls: 'svg-title', fill: P.ink
+        });
+        addText(bannerG, 2300, 138, 'Click any concept card to open the C++ Deep-Dive Drawer (Code Examples, Interview Takeaways, Gotchas & Mastery Tracking)', {
+          size: 20, anchor: 'middle', cls: 'svg-ui', fill: P.muted
+        });
+        svg.appendChild(bannerG);
+
+        // Render 8 Spatial Zones
+        ZONES.forEach((z, zi) => {
+          const zCol = P[z.col] || P.blue;
+          const zg = el('g', {
+            id: `zone-${z.id}`,
+            class: `zone-group ${activeTrack !== 'all' && z.track !== activeTrack ? 'dimmed' : ''}`
+          });
+
+          zg.appendChild(rc.rectangle(z.x, z.y, z.w, z.h, {
+            fill: P.zoneBg, fillStyle: 'solid', stroke: P.zoneStroke, strokeWidth: 2.2, roughness: 1.0, seed: 10 + zi * 5
+          }));
+
+          // Zone Header Ribbon
+          zg.appendChild(rc.rectangle(z.x + 18, z.y + 14, z.w - 36, 46, {
+            fill: zCol.fill, fillStyle: 'hachure', hachureGap: 9, stroke: zCol.stroke, strokeWidth: 2, roughness: 1.0, seed: 11 + zi * 5
+          }));
+          addText(zg, z.x + 34, z.y + 46, z.title, { size: 28, cls: 'svg-title', fill: P.ink });
+          addText(zg, z.x + z.w - 34, z.y + 43, z.trackLabel.toUpperCase(), {
+            size: 13, anchor: 'end', cls: 'svg-code', fill: zCol.stroke, weight: '600'
+          });
+
+          svg.appendChild(zg);
+        });
+
+        // Render 34 Interactive Concept Cards
+        const q = searchQuery.trim().toLowerCase();
+        CONCEPTS.forEach((c, ci) => {
+          const cCol = P[c.col] || P.blue;
+          const isMastered = mastered.has(c.id);
+          const trackDim = activeTrack !== 'all' && c.track !== activeTrack;
+          const hay = `${c.title} ${c.bullets.join(' ')} ${c.summary} ${c.code}`.toLowerCase();
+          const isHit = q.length > 0 && hay.includes(q);
+          const searchDim = q.length > 0 && !isHit;
+
+          const cg = el('g', {
+            id: `card-${c.id}`,
+            class: `concept-card ${trackDim || searchDim ? 'dimmed' : ''} ${isHit ? 'search-hit' : ''}`
+          });
+
+          cg.appendChild(rc.rectangle(c.x, c.y, c.w, c.h, {
+            fill: P.cardBg, fillStyle: 'solid', stroke: isHit ? '#f59e0b' : cCol.stroke,
+            strokeWidth: isHit ? 3.5 : 2, roughness: 1.05, seed: 100 + ci
+          }));
+
+          // Card Top Accent Bar
+          cg.appendChild(rc.rectangle(c.x + 10, c.y + 10, c.w - 20, 38, {
+            fill: cCol.fill, fillStyle: 'hachure', hachureGap: 8, stroke: cCol.stroke, strokeWidth: 1.4, seed: 150 + ci
+          }));
+          addText(cg, c.x + 22, c.y + 36, c.title, { size: 22, cls: 'svg-title', fill: P.ink });
+
+          // Mastered Checkmark Badge
+          if (isMastered) {
+            cg.appendChild(rc.circle(c.x + c.w - 26, c.y + 29, 26, {
+              fill: '#10b981', fillStyle: 'solid', stroke: '#065f46', strokeWidth: 1.5, seed: 190 + ci
+            }));
+            addText(cg, c.x + c.w - 26, c.y + 34, '✓', { size: 15, anchor: 'middle', fill: '#ffffff', weight: '700' });
+          }
+
+          // Bullet points
+          c.bullets.forEach((b, bi) => {
+            addText(cg, c.x + 22, c.y + 76 + bi * 26, '• ' + b, { size: 14.5, fill: P.ink, cls: 'svg-ui' });
+          });
+
+          // Bespoke Rough.js Diagram if this is a diagram card
+          if (c.isDiagramCard) {
+            renderCardDiagram(rc, cg, c);
+          } else {
+            addText(cg, c.x + c.w - 18, c.y + c.h - 14, 'Click for C++ Deep Dive →', {
+              size: 12, anchor: 'end', fill: cCol.stroke, cls: 'svg-code'
+            });
+          }
+
+          cg.addEventListener('click', (e) => {
+            if (dragMoved) return;
+            e.stopPropagation();
+            openDrawer(c.id);
+          });
+
+          svg.appendChild(cg);
+        });
+
+        updateProgressUI();
+      } catch (err) {
+        console.error('Error rendering whiteboard:', err);
+      }
+    }
+
+    // =========================================================================
+    // 7. CONCEPT DEEP-DIVE DRAWER & MASTERY TRACKING
+    // =========================================================================
+    function openDrawer(id) {
+      const c = CONCEPTS.find(x => x.id === id);
+      if (!c) return;
+      activeDrawerId = id;
+      const z = ZONES.find(x => x.id === c.zone);
+
+      document.getElementById('drawer-zone-badge').textContent = `ZONE ${z ? z.num : ''}`;
+      document.getElementById('drawer-track-badge').textContent = z ? z.trackLabel : '';
+      document.getElementById('drawer-title').textContent = c.title;
+
+      const body = document.getElementById('drawer-body');
+      body.innerHTML = `
+        <div class="p-3.5 rounded-xl border" style="border-color: var(--ui-border); background: var(--ui-hover);">
+          <div class="text-xs font-semibold uppercase tracking-wider opacity-70 mb-1">Concept Breakdown</div>
+          <p class="text-sm leading-relaxed">${c.summary}</p>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider opacity-70 mb-2">Key Interview Takeaways</div>
+          <ul class="space-y-1.5 text-sm">
+            ${c.takeaways.map(t => `<li class="flex items-start gap-2"><span class="text-emerald-500 font-bold">✓</span><span>${t}</span></li>`).join('')}
+          </ul>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider opacity-70 mb-2">C++ Code Pattern</div>
+          <pre class="code-block thin-scroll"><code>${escapeHtml(c.code)}</code></pre>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-rose-400/40 bg-rose-500/10">
+          <div class="text-xs font-semibold uppercase tracking-wider text-rose-500 mb-1.5">⚠ Gotchas &amp; Common Pitfalls</div>
+          <ul class="space-y-1 text-sm">
+            ${c.gotchas.map(g => `<li>• ${g}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+
+      updateDrawerMasterBtn();
+      document.getElementById('drawer-backdrop').classList.add('open');
+      document.getElementById('concept-drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.remove('open');
+      document.getElementById('concept-drawer').classList.remove('open');
+      activeDrawerId = null;
+    }
+
+    function updateDrawerMasterBtn() {
+      const btn = document.getElementById('drawer-master-btn');
+      const isDone = mastered.has(activeDrawerId);
+      if (isDone) {
+        btn.textContent = '✓ Mastered (Click to Undo)';
+        btn.style.background = '#10b981';
+        btn.style.color = '#ffffff';
+      } else {
+        btn.textContent = 'Mark as Mastered';
+        btn.style.background = 'var(--ui-active-bg)';
+        btn.style.color = 'var(--ui-active-text)';
+      }
+    }
+
+    function toggleCurrentMastered() {
+      if (!activeDrawerId) return;
+      if (mastered.has(activeDrawerId)) mastered.delete(activeDrawerId);
+      else mastered.add(activeDrawerId);
+      try { localStorage.setItem('cpp_oop_mastered', JSON.stringify([...mastered])); } catch (e) {}
+      updateDrawerMasterBtn();
+      renderBoard();
+    }
+
+    function updateProgressUI() {
+      const done = mastered.size;
+      const total = CONCEPTS.length;
+      document.getElementById('progress-text').textContent = `${done}/${total}`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // 8. THEME, TRACK FILTER, SEARCH & QUICK-JUMP NAVIGATION
+    // =========================================================================
+    function setScheme(key, silent = false) {
+      if (!SCHEMES[key]) return;
+      activeScheme = key;
+      try { localStorage.setItem('cpp_oop_scheme', key); } catch (e) {}
+      const u = SCHEMES[key].ui;
+      const r = document.documentElement.style;
+      r.setProperty('--bg-canvas', u.bgCanvas);
+      r.setProperty('--dot-color', u.dotColor);
+      r.setProperty('--ui-bg', u.uiBg);
+      r.setProperty('--ui-border', u.uiBorder);
+      r.setProperty('--ui-text', u.uiText);
+      r.setProperty('--ui-muted', u.uiMuted);
+      r.setProperty('--ui-hover', u.uiHover);
+      r.setProperty('--ui-active-bg', u.activeBg);
+      r.setProperty('--ui-active-text', u.activeText);
+      r.setProperty('--ui-active-border', u.activeBorder);
+      r.setProperty('--drawer-bg', u.drawerBg);
+      r.setProperty('--code-bg', u.codeBg);
+      r.setProperty('--code-text', u.codeText);
+
+      document.querySelectorAll('[data-scheme]').forEach(b => b.classList.toggle('active', b.dataset.scheme === key));
+      renderBoard();
+      if (!silent) showToast(`Theme: ${SCHEMES[key].name}`);
+    }
+
+    function setTrack(track) {
+      activeTrack = track;
+      document.querySelectorAll('[data-track]').forEach(b => b.classList.toggle('active', b.dataset.track === track));
+      renderBoard();
+    }
+
+    function onSearch(val) {
+      searchQuery = val;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', val.length === 0);
+      renderBoard();
+
+      const q = val.trim().toLowerCase();
+      if (q.length >= 2) {
+        const match = CONCEPTS.find(c => `${c.title} ${c.bullets.join(' ')} ${c.summary} ${c.code}`.toLowerCase().includes(q));
+        if (match) focusRect(match.x, match.y, match.w, match.h, 1.15);
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      onSearch('');
+    }
+
+    function applyTransform(smooth = false) {
+      stage.classList.toggle('smooth', smooth);
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function focusRect(rx, ry, rw, rh, maxScale = 1.25) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const padX = 56, padY = 148;
+      scale = Math.min((vw - padX) / rw, (vh - padY) / rh, maxScale);
+      panX = (vw - rw * scale) / 2 - rx * scale;
+      panY = (vh - rh * scale) / 2 - ry * scale + 6;
+      applyTransform(true);
+    }
+
+    function fitToScreen(smooth = false) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      scale = Math.min((vw - 40) / BOARD_W, (vh - 140) / BOARD_H, 1.0);
+      panX = (vw - BOARD_W * scale) / 2;
+      panY = (vh - BOARD_H * scale) / 2 + 6;
+      applyTransform(smooth);
+    }
+
+    function resetZoom100() {
+      scale = 1;
+      panX = (window.innerWidth - 1500) / 2;
+      panY = 80;
+      applyTransform(true);
+    }
+
+    function jumpToZone(zId, btnEl) {
+      document.querySelectorAll('[data-zone]').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      if (zId === 'overview') { fitToScreen(true); return; }
+      const z = ZONES.find(x => x.id === zId);
+      if (z) focusRect(z.x, z.y, z.w, z.h, 1.15);
+    }
+
+    function zoomBy(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      const next = Math.min(Math.max(scale * factor, 0.16), 2.5);
+      const ratio = next / scale;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      scale = next;
+      applyTransform(false);
+    }
+
+    // =========================================================================
+    // 9. PAN, ZOOM, KEYBOARD SHORTCUTS & PNG EXPORT
+    // =========================================================================
+    viewport.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.classList.add('grabbing');
+      stage.classList.remove('smooth');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      if (Math.abs(e.clientX - startX - panX) > 3 || Math.abs(e.clientY - startY - panY) > 3) dragMoved = true;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform(false);
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.classList.remove('grabbing');
+      setTimeout(() => { dragMoved = false; }, 30);
+    });
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 0.91, e.clientX, e.clientY);
+    }, { passive: false });
+
+    viewport.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.concept-card')) return;
+      fitToScreen(true);
+    });
+
+    // Touch Pan & Pinch Zoom
+    viewport.addEventListener('touchstart', (e) => {
+      stage.classList.remove('smooth');
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragMoved = false;
+        startX = e.touches[0].clientX - panX;
+        startY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        dragMoved = true;
+        panX = e.touches[0].clientX - startX;
+        panY = e.touches[0].clientY - startY;
+        applyTransform(false);
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomBy(dist / lastTouchDist, cx, cy);
+        lastTouchDist = dist;
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', () => {
+      isDragging = false;
+      lastTouchDist = null;
+      setTimeout(() => { dragMoved = false; }, 30);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeDrawer(); return; }
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === '+' || e.key === '=') zoomBy(1.18);
+      else if (e.key === '-') zoomBy(0.85);
+      else if (e.key === '0') fitToScreen(true);
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function exportPNG() {
+      try {
+        const clone = svg.cloneNode(true);
+        const st = document.createElementNS(SVG_NS, 'style');
+        st.textContent = `
+          .svg-title { font-family: 'Caveat', cursive; font-weight: 700; }
+          .svg-hand  { font-family: 'Caveat', cursive; font-weight: 600; }
+          .svg-ui    { font-family: 'Inter', sans-serif; }
+          .svg-code  { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+        `;
+        clone.insertBefore(st, clone.firstChild);
+
+        const svgStr = new XMLSerializer().serializeToString(clone);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const outW = 2300, outH = 1590;
+          const c = document.createElement('canvas');
+          c.width = outW; c.height = outH;
+          const cx = c.getContext('2d');
+          cx.fillStyle = getP().bg;
+          cx.fillRect(0, 0, outW, outH);
+          cx.drawImage(img, 0, 0, outW, outH);
+          URL.revokeObjectURL(url);
+          const a = document.createElement('a');
+          a.download = `cpp-oop-solid-whiteboard-${activeScheme}.png`;
+          a.href = c.toDataURL('image/png');
+          a.click();
+          showToast(`Exported whiteboard (${SCHEMES[activeScheme].name}) as PNG!`);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); showToast('Export failed.'); };
+        img.src = url;
+      } catch (err) {
+        console.error('Export error:', err);
+        showToast('Export failed.');
+      }
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION & DEEP-LINKING
+    // =========================================================================
+    function getDeepLinkTopic() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('topic=')) return decodeURIComponent(h.slice(6));
+      const p = new URLSearchParams(window.location.search).get('topic');
+      return p || '';
+    }
+    function applyDeepLinkTopic(id) {
+      if (!id) return false;
+      const card = CONCEPTS.find(c => c.id === id);
+      if (card) {
+        const zoneBtn = document.querySelector(`.zone-btn[data-zone="${card.zone}"]`);
+        document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('active'));
+        if (zoneBtn) zoneBtn.classList.add('active');
+        focusRect(card.x, card.y, card.w, card.h, 1.3);
+        openDrawer(card.id);
+        return true;
+      }
+      const btn = document.querySelector(`.zone-btn[data-zone="${id}"]`);
+      if (ZONES.some(z => z.id === id)) {
+        closeDrawer();
+        jumpToZone(id, btn);
+        return true;
+      }
+      return false;
+    }
+    window.addEventListener('hashchange', () => applyDeepLinkTopic(getDeepLinkTopic()));
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'jumpToTopic') applyDeepLinkTopic(e.data.topicId);
+    });
+    window.addEventListener('resize', () => fitToScreen(false));
+    window.addEventListener('load', () => {
+      setScheme(activeScheme, true);
+      if (!applyDeepLinkTopic(getDeepLinkTopic())) {
+        fitToScreen(false);
+      }
+    });
+  </script>
+</body>
+</html>

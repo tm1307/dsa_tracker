@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Complete DBMS & SQL — Excalidraw Whiteboard (12 Modules)</title>
+
+  <!-- Tailwind CSS for floating Excalidraw-style UI chrome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Rough.js for authentic hand-drawn sketchy canvas graphics -->
+  <script src="https://unpkg.com/roughjs@latest/bundled/rough.js"></script>
+
+  <!-- Handwritten & Monospace Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fira+Code:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-canvas: #f8f9fa;
+      --ui-bg: rgba(255, 255, 255, 0.94);
+      --ui-border: #e4e4e7;
+      --ui-text: #1e1e1e;
+      --ui-muted: #52525b;
+      --ui-hover: #f4f4f5;
+      --ui-active-bg: #e0e7ff;
+      --ui-active-text: #3730a3;
+      --ui-active-border: #818cf8;
+    }
+
+    body.dark {
+      --bg-canvas: #121212;
+      --ui-bg: rgba(28, 28, 34, 0.94);
+      --ui-border: #3a3a45;
+      --ui-text: #e8e8e8;
+      --ui-muted: #a1a1aa;
+      --ui-hover: #272730;
+      --ui-active-bg: #312e81;
+      --ui-active-text: #c7d2fe;
+      --ui-active-border: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ui-text);
+      font-family: 'Patrick Hand', cursive, sans-serif;
+    }
+
+    .excali-panel {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      color: var(--ui-text);
+    }
+
+    .excali-btn {
+      font-family: 'Patrick Hand', sans-serif;
+      font-size: 15px;
+      color: var(--ui-text);
+      border-radius: 8px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .excali-btn:hover:not(:disabled) {
+      background: var(--ui-hover);
+    }
+
+    .excali-btn.active {
+      background: var(--ui-active-bg);
+      color: var(--ui-active-text);
+      font-weight: 600;
+    }
+
+    .excali-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .module-card {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .module-card:hover {
+      background: var(--ui-hover);
+    }
+
+    .module-card.active {
+      background: var(--ui-active-bg);
+      border-color: var(--ui-active-border);
+      color: var(--ui-active-text);
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-wrap.grabbing {
+      cursor: grabbing;
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 999px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 70;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Full-Viewport HTML5 Canvas -->
+  <div id="canvas-wrap" aria-label="Excalidraw Interactive Whiteboard">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <!-- Top Excalidraw Floating Toolbar -->
+  <header class="fixed top-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left Group: Sidebar Toggle + App Title -->
+    <div class="excali-panel rounded-xl px-2 py-1.5 flex items-center gap-2 pointer-events-auto">
+      <button id="sidebar-toggle" class="excali-btn px-2.5 py-1 text-base flex items-center gap-1.5" onclick="toggleSidebar()" title="Toggle Module Navigator">
+        <span>☰</span>
+        <span class="hidden sm:inline">Modules</span>
+      </button>
+      <div class="w-px h-5 bg-zinc-300 dark:bg-zinc-600"></div>
+      <div class="flex items-center gap-1.5 px-1">
+        <span class="text-lg">🗄️</span>
+        <span class="font-bold text-base sm:text-lg tracking-wide" style="font-family: 'Caveat', cursive;">
+          Complete DBMS &amp; SQL
+        </span>
+      </div>
+    </div>
+
+    <!-- Center Group: Track Filter Pills + Prev/Next -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button class="excali-btn active px-2.5 py-1 text-sm" data-track="all" onclick="setTrackFilter('all')">All (12)</button>
+      <button class="excali-btn px-2.5 py-1 text-sm" data-track="dbms" onclick="setTrackFilter('dbms')">DBMS (7)</button>
+      <button class="excali-btn px-2.5 py-1 text-sm" data-track="sql" onclick="setTrackFilter('sql')">SQL (5)</button>
+      <div class="w-px h-5 bg-zinc-300 dark:bg-zinc-600 mx-0.5"></div>
+      <button id="top-prev-btn" class="excali-btn px-2 py-1 text-sm" onclick="navigateModule(-1)" title="Previous Module">← Prev</button>
+      <button id="top-next-btn" class="excali-btn px-2 py-1 text-sm" onclick="navigateModule(1)" title="Next Module">Next →</button>
+    </div>
+
+    <!-- Right Group: Zoom, Theme, Export -->
+    <div class="excali-panel rounded-xl px-1.5 py-1 flex items-center gap-1 pointer-events-auto">
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(0.85)" title="Zoom Out">−</button>
+      <span id="zoom-label" class="px-1 text-xs sm:text-sm font-mono min-w-[46px] text-center">100%</span>
+      <button class="excali-btn px-2 py-1 text-lg leading-none" onclick="zoomBy(1.18)" title="Zoom In">+</button>
+      <button class="excali-btn px-2 py-1 text-sm" onclick="fitToScreen()" title="Fit to Screen">Fit</button>
+      <div class="w-px h-5 bg-zinc-300 dark:bg-zinc-600 mx-0.5"></div>
+      <button class="excali-btn px-2.5 py-1 text-sm flex items-center gap-1" onclick="toggleTheme()" title="Toggle Light / Dark Mode">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-text" class="hidden md:inline">Dark</span>
+      </button>
+      <button class="excali-btn px-2.5 py-1 text-sm flex items-center gap-1" onclick="exportPNG()" title="Export Current Module as 2x High-Res PNG">
+        <span>📸</span>
+        <span class="hidden md:inline">Export PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Left Sidebar Navigator -->
+  <aside id="sidebar" class="excali-panel fixed top-20 bottom-4 left-3 w-80 max-w-[88vw] rounded-2xl z-40 flex flex-col overflow-hidden transition-transform duration-200 ease-out">
+    <div class="p-3.5 border-b border-zinc-200 dark:border-zinc-700">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="font-bold text-lg" style="font-family: 'Caveat', cursive;">Study Progress</span>
+        <span id="progress-text" class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+          0 / 12 Done
+        </span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
+        <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div id="module-list" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-3">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="excali-panel rounded-xl px-4 py-2 text-sm shadow-lg">
+    Exported high-res PNG!
+  </div>
+
+  <!-- Bottom-Right Controls Hint -->
+  <div class="fixed bottom-3 right-3 z-30 hidden lg:block excali-panel rounded-lg px-3 py-1.5 text-xs opacity-80">
+    Drag to pan • Scroll to zoom • Click sidebar modules to switch boards
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COURSE MODULES METADATA (12 MODULES: 7 DBMS + 5 SQL)
+    // =========================================================================
+    const MODULES = [
+      // PART 1: COMPLETE DBMS (CodeHelp - by Babbar)
+      {
+        id: 'DBMS-1', track: 'dbms', time: '00:00–01:56',
+        title: 'Architecture & Foundations',
+        subtitle: 'Data→Info, 7 File System Drawbacks, 3-Schema Architecture & Tier 1/2/3'
+      },
+      {
+        id: 'DBMS-2', track: 'dbms', time: '01:56–05:33',
+        title: 'ER Model, Extended ER & Relational Mapping',
+        subtitle: 'ER Shapes, Specialization/Generalization/Aggregation, Cardinality & Mapping'
+      },
+      {
+        id: 'DBMS-3', track: 'dbms', time: '04:05–05:00',
+        title: 'Relational Model, Keys & Integrity Constraints',
+        subtitle: 'Keys Hierarchy, Referential Integrity (CASCADE vs SET NULL) & 6 Constraints'
+      },
+      {
+        id: 'DBMS-4', track: 'dbms', time: '05:33–06:32',
+        title: 'Functional Dependency & Normalization',
+        subtitle: 'FD & Armstrong\'s Axioms, 3 Anomalies & 1NF → 2NF → 3NF → BCNF Ladder'
+      },
+      {
+        id: 'DBMS-5', track: 'dbms', time: '06:32–07:39',
+        title: 'Transactions, ACID, States & Recovery',
+        subtitle: 'ACID 4 Pillars, Transaction State Lifecycle, Shadow Copy & Log-Based Recovery'
+      },
+      {
+        id: 'DBMS-6', track: 'dbms', time: '07:39–10:07',
+        title: 'Indexing & SQL vs NoSQL',
+        subtitle: 'Index Architecture, Primary/Multi-Level/Secondary Taxonomy & 4 NoSQL Models'
+      },
+      {
+        id: 'DBMS-7', track: 'dbms', time: '10:07–11:41',
+        title: 'Distributed Scaling, Sharding, CAP & Master-Slave',
+        subtitle: 'Scale Up vs Out, Partitioning & Sharding, CAP Venn & Master-Slave Replication'
+      },
+      // PART 2: COMPLETE SQL COURSE (Chai aur Code)
+      {
+        id: 'SQL-1', track: 'sql', time: '00:21–01:28',
+        title: 'SQL Foundations, Anatomy & DDL',
+        subtitle: 'App→PostgreSQL→Disk, Declarative vs Imperative, Query Anatomy & CREATE/ALTER'
+      },
+      {
+        id: 'SQL-2', track: 'sql', time: '01:28–02:51',
+        title: 'DML & DQL (Filtering, Sorting & Pagination)',
+        subtitle: 'INSERT/UPDATE/DELETE + CASCADE, Filtering Toolkit & LIMIT/OFFSET Pagination'
+      },
+      {
+        id: 'SQL-3', track: 'sql', time: '02:51–03:37',
+        title: 'Visual SQL Joins & Patterns',
+        subtitle: '5 Join Venn Diagrams, E-Commerce Join Chain, Anti-Join & Self-Join'
+      },
+      {
+        id: 'SQL-4', track: 'sql', time: '03:37–04:13',
+        title: 'Aggregations, GROUP BY & HAVING',
+        subtitle: 'Aggregate Funnel, GROUP BY Buckets & Full SQL Execution Order Pipeline'
+      },
+      {
+        id: 'SQL-5', track: 'sql', time: '04:13–05:26',
+        title: 'Subqueries, CTEs, Window Functions, UNION & Indexes',
+        subtitle: 'Subqueries vs CTE, ROW_NUMBER vs RANK vs DENSE_RANK, UNION & CREATE INDEX'
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & DOM REFERENCES
+    // =========================================================================
+    const BOARD_W = 1600;
+    const BOARD_H = 1050;
+
+    let isDark = false;
+    let activeModuleId = 'DBMS-1';
+    let trackFilter = 'all'; // 'all' | 'dbms' | 'sql'
+    let sidebarOpen = window.innerWidth >= 1024;
+    let completedModules = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('dbms_sql_completed') || '[]');
+      if (Array.isArray(saved)) completedModules = new Set(saved);
+    } catch (e) {}
+
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastTouchDist = null;
+
+    const canvasWrap = document.getElementById('canvas-wrap');
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const zoomLabel = document.getElementById('zoom-label');
+    const sidebarEl = document.getElementById('sidebar');
+
+    // =========================================================================
+    // 3. EXCALIDRAW COLOR PALETTES
+    // =========================================================================
+    function getPalette() {
+      if (!isDark) {
+        return {
+          canvasBg: '#f8f9fa',
+          dot: '#d4d4d8',
+          ink: '#1e1e1e',
+          muted: '#52525b',
+          zoneBg: '#ffffff',
+          zoneBorder: '#a1a1aa',
+          cardBg: '#ffffff',
+          blue: { fill: '#a5d8ff', stroke: '#1971c2' },
+          green: { fill: '#b2f2bb', stroke: '#2f9e44' },
+          yellow: { fill: '#ffec99', stroke: '#e67700' },
+          red: { fill: '#ffc9c9', stroke: '#e03131' },
+          purple: { fill: '#d0bfff', stroke: '#7048e8' },
+          orange: { fill: '#ffd8a8', stroke: '#d9480f' }
+        };
+      }
+      return {
+        canvasBg: '#121212',
+        dot: '#2c2c34',
+        ink: '#e8e8e8',
+        muted: '#a1a1aa',
+        zoneBg: '#1a1a20',
+        zoneBorder: '#4b4b57',
+        cardBg: '#23232b',
+        blue: { fill: '#1d3557', stroke: '#74c0fc' },
+        green: { fill: '#1b4332', stroke: '#69db7c' },
+        yellow: { fill: '#4a3b12', stroke: '#ffd43b' },
+        red: { fill: '#4c1d1d', stroke: '#ff8787' },
+        purple: { fill: '#332259', stroke: '#b197fc' },
+        orange: { fill: '#4a2511', stroke: '#ffa94d' }
+      };
+    }
+
+    // =========================================================================
+    // 4. ROUGH.JS & CANVAS DRAWING HELPERS
+    // =========================================================================
+    function drawText(c, str, x, y, opts = {}) {
+      const P = getPalette();
+      const font = opts.font || 'hand';
+      const size = opts.size || 17;
+      const weight = opts.weight || (font === 'title' ? '700' : '500');
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'Fira Code', monospace" :
+        "'Patrick Hand', cursive";
+
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = opts.baseline || 'alphabetic';
+      c.fillText(str, x, y);
+      c.restore();
+    }
+
+    function drawBox(rc, x, y, w, h, colorObj, opts = {}) {
+      const P = getPalette();
+      rc.rectangle(x, y, w, h, {
+        fill: opts.fill !== undefined ? opts.fill : (colorObj ? colorObj.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        fillWeight: opts.fillWeight || 1.1,
+        hachureGap: opts.hachureGap || 9,
+        stroke: opts.stroke || (colorObj ? colorObj.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.9,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.1,
+        seed: opts.seed || 101
+      });
+    }
+
+    function drawOval(rc, cx, cy, w, h, colorObj, opts = {}) {
+      const P = getPalette();
+      const o = {
+        fill: opts.fill !== undefined ? opts.fill : (colorObj ? colorObj.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        hachureGap: opts.hachureGap || 9,
+        stroke: opts.stroke || (colorObj ? colorObj.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.9,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.1,
+        seed: opts.seed || 202
+      };
+      if (opts.dashed) o.strokeLineDash = [6, 5];
+      rc.ellipse(cx, cy, w, h, o);
+    }
+
+    function drawDiamond(rc, cx, cy, w, h, colorObj, opts = {}) {
+      const P = getPalette();
+      const pts = [
+        [cx, cy - h / 2],
+        [cx + w / 2, cy],
+        [cx, cy + h / 2],
+        [cx - w / 2, cy]
+      ];
+      rc.polygon(pts, {
+        fill: opts.fill !== undefined ? opts.fill : (colorObj ? colorObj.fill : P.cardBg),
+        fillStyle: opts.fillStyle || 'hachure',
+        hachureGap: opts.hachureGap || 9,
+        stroke: opts.stroke || (colorObj ? colorObj.stroke : P.ink),
+        strokeWidth: opts.strokeWidth || 1.9,
+        roughness: 1.0,
+        seed: opts.seed || 303
+      });
+    }
+
+    function drawCylinder(rc, x, y, w, h, colorObj, seed = 404) {
+      const P = getPalette();
+      const eh = 18;
+      rc.rectangle(x, y + eh / 2, w, h - eh, {
+        fill: colorObj.fill, fillStyle: 'hachure', hachureGap: 9, stroke: 'none', seed
+      });
+      rc.line(x, y + eh / 2, x, y + h - eh / 2, { stroke: colorObj.stroke, strokeWidth: 2, seed: seed + 1 });
+      rc.line(x + w, y + eh / 2, x + w, y + h - eh / 2, { stroke: colorObj.stroke, strokeWidth: 2, seed: seed + 2 });
+      rc.ellipse(x + w / 2, y + h - eh / 2, w, eh, {
+        fill: colorObj.fill, fillStyle: 'hachure', hachureGap: 9, stroke: colorObj.stroke, strokeWidth: 2, seed: seed + 3
+      });
+      rc.ellipse(x + w / 2, y + eh / 2, w, eh, {
+        fill: P.cardBg, fillStyle: 'solid', stroke: colorObj.stroke, strokeWidth: 2, seed: seed + 4
+      });
+    }
+
+    function drawZone(rc, c, x, y, w, h, title, colorObj, seed) {
+      const P = getPalette();
+      rc.rectangle(x, y, w, h, {
+        fill: P.zoneBg, fillStyle: 'solid', stroke: P.zoneBorder, strokeWidth: 1.7, roughness: 0.9, seed
+      });
+      rc.rectangle(x + 12, y + 10, w - 24, 36, {
+        fill: colorObj.fill, fillStyle: 'hachure', hachureGap: 8, stroke: colorObj.stroke, strokeWidth: 1.7, roughness: 0.9, seed: seed + 1
+      });
+      drawText(c, title, x + 24, y + 34, { font: 'title', size: 23, color: P.ink });
+    }
+
+    function drawArrow(rc, c, x1, y1, x2, y2, opts = {}) {
+      const P = getPalette();
+      const stroke = opts.stroke || P.ink;
+      const sw = opts.strokeWidth || 2;
+      const lineOpts = { stroke, strokeWidth: sw, roughness: 0.9, seed: opts.seed || 500 };
+      if (opts.dashed) lineOpts.strokeLineDash = [7, 5];
+      rc.line(x1, y1, x2, y2, lineOpts);
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const head = opts.head || 10;
+      rc.line(x2, y2, x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 500) + 1
+      });
+      rc.line(x2, y2, x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6), {
+        stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 500) + 2
+      });
+
+      if (opts.label) {
+        drawText(c, opts.label, (x1 + x2) / 2 + (opts.labelDx || 0), (y1 + y2) / 2 + (opts.labelDy || -8), {
+          font: opts.labelFont || 'hand', size: opts.labelSize || 14, color: opts.labelColor || stroke, align: 'center'
+        });
+      }
+    }
+
+    function drawBoardBanner(rc, c, mod) {
+      const P = getPalette();
+      const col = mod.track === 'dbms' ? P.yellow : P.green;
+      const tag = mod.track === 'dbms' ? 'CodeHelp DBMS' : 'Chai aur Code SQL';
+      drawBox(rc, 24, 16, 1552, 58, col, { fillStyle: 'hachure', hachureGap: 10, stroke: P.ink, strokeWidth: 2, seed: 10 });
+      drawText(c, `${mod.id}: ${mod.title}  (${mod.time})`, 44, 52, { font: 'title', size: 30, color: P.ink });
+      drawText(c, `${tag}  |  ${mod.subtitle}`, 1556, 51, { font: 'hand', size: 16, color: P.muted, align: 'right' });
+    }
+
+    // =========================================================================
+    // 5. PART 1: COMPLETE DBMS RENDERERS (DBMS-1 TO DBMS-7)
+    // =========================================================================
+
+    // --- DBMS-1: Architecture & Foundations ---
+    function renderDBMS1(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[0]);
+
+      // Zone A: Data -> Processing -> Information -> Decision Making
+      drawZone(rc, c, 24, 88, 1552, 160, 'Zone A: Data → Processing → Information → Decision Making', P.blue, 100);
+      const flow = [
+        { t: 'Raw Data', s: 'Unprocessed facts (42, "Raj")', col: P.orange },
+        { t: 'Processing (DBMS)', s: 'Filter, Sort, Aggregate', col: P.blue },
+        { t: 'Information', s: 'Meaningful context & reports', col: P.purple },
+        { t: 'Decision Making', s: 'Business insights & actions', col: P.green }
+      ];
+      flow.forEach((f, i) => {
+        const fx = 55 + i * 385;
+        drawBox(rc, fx, 148, 320, 82, f.col, { seed: 105 + i });
+        drawText(c, f.t, fx + 160, 182, { font: 'title', size: 24, align: 'center' });
+        drawText(c, f.s, fx + 160, 212, { size: 15, align: 'center', color: P.muted });
+        if (i < 3) drawArrow(rc, c, fx + 324, 189, fx + 380, 189, { stroke: P.ink, seed: 110 + i });
+      });
+
+      // Zone B: 7 File System Drawbacks vs DBMS
+      drawZone(rc, c, 24, 264, 515, 764, 'Zone B: 7 File System Drawbacks vs. DBMS', P.red, 120);
+      const drawbacks = [
+        ['1. Redundancy & Inconsistency', 'Duplicate files cause mismatched updates.'],
+        ['2. Access Difficulty', 'Need custom code for every new query.'],
+        ['3. Data Isolation', 'Scattered formats (.csv, .txt) hard to join.'],
+        ['4. Integrity Problems', 'Hard to enforce CHECK/FK rules globally.'],
+        ['5. Atomicity Issues', 'Crash mid-transfer leaves partial writes.'],
+        ['6. Concurrency Anomalies', 'Simultaneous edits corrupt shared files.'],
+        ['7. Security Risks', 'No fine-grained role/table permissions.']
+      ];
+      drawbacks.forEach((d, i) => {
+        const dy = 326 + i * 96;
+        drawBox(rc, 44, dy, 475, 82, i % 2 === 0 ? P.red : P.orange, { fillStyle: 'hachure', hachureGap: 11, seed: 125 + i });
+        drawText(c, d[0], 62, dy + 32, { font: 'title', size: 22, color: P.red.stroke });
+        drawText(c, d[1], 62, dy + 62, { size: 16 });
+      });
+
+      // Zone C: 3-Schema Architecture
+      drawZone(rc, c, 558, 264, 520, 764, 'Zone C: 3-Schema Architecture (Data Independence)', P.purple, 140);
+
+      // External / View Level
+      drawBox(rc, 582, 330, 472, 165, P.blue, { seed: 141 });
+      drawText(c, '1. External / View Level (Sub-Schemas)', 818, 362, { font: 'title', size: 23, align: 'center' });
+      drawBox(rc, 602, 380, 205, 95, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 142 });
+      drawText(c, 'Logistics View', 704, 412, { font: 'title', size: 20, align: 'center' });
+      drawText(c, 'Orders, Address, ETA', 704, 444, { size: 15, align: 'center', color: P.muted });
+
+      drawBox(rc, 828, 380, 205, 95, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 143 });
+      drawText(c, 'Customer Service', 930, 412, { font: 'title', size: 20, align: 'center' });
+      drawText(c, 'Name, Tickets, Refunds', 930, 444, { size: 15, align: 'center', color: P.muted });
+
+      drawArrow(rc, c, 818, 500, 818, 558, { stroke: P.purple.stroke, label: 'Logical Data Independence', labelDx: 105, seed: 144 });
+
+      // Logical / Conceptual Level
+      drawBox(rc, 582, 565, 472, 175, P.purple, { seed: 145 });
+      drawText(c, '2. Logical / Conceptual Level', 818, 602, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '• Defines WHAT data is stored & relationships', 606, 642, { size: 17 });
+      drawText(c, '• Tables, Columns, Keys, Constraints', 606, 674, { size: 17 });
+      drawText(c, '• Hides physical storage details from users', 606, 706, { size: 17 });
+
+      drawArrow(rc, c, 818, 745, 818, 805, { stroke: P.green.stroke, label: 'Physical Data Independence', labelDx: 105, seed: 146 });
+
+      // Physical / Internal Level
+      drawBox(rc, 582, 812, 472, 185, P.green, { seed: 147 });
+      drawText(c, '3. Physical / Internal Level', 818, 848, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '• Defines HOW data is stored on disk', 606, 888, { size: 17 });
+      drawText(c, '• Disk Blocks, B+ Trees, Compression, Encryption', 606, 920, { size: 17 });
+      drawText(c, '• Changing SSD/indexing doesn\'t break SQL tables!', 606, 954, { size: 16, color: P.green.stroke });
+
+      // Zone D: Tier-1, Tier-2, Tier-3 Architecture
+      drawZone(rc, c, 1096, 264, 480, 764, 'Zone D: DBMS Tier Architectures (1, 2 & 3-Tier)', P.yellow, 150);
+
+      // Tier 1
+      drawBox(rc, 1120, 326, 432, 165, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.orange.stroke, seed: 151 });
+      drawText(c, '1-Tier Architecture (Localhost)', 1140, 358, { font: 'title', size: 22, color: P.orange.stroke });
+      drawBox(rc, 1185, 376, 300, 92, P.orange, { seed: 152 });
+      drawText(c, 'Client + DBMS on Same Machine', 1335, 415, { size: 17, align: 'center' });
+      drawText(c, 'Used for local dev / learning', 1335, 446, { size: 15, align: 'center', color: P.muted });
+
+      // Tier 2
+      drawBox(rc, 1120, 514, 432, 210, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 153 });
+      drawText(c, '2-Tier Architecture (Client-Server)', 1140, 546, { font: 'title', size: 22, color: P.blue.stroke });
+      drawBox(rc, 1140, 575, 130, 95, P.blue, { seed: 154 });
+      drawText(c, 'Client App', 1205, 628, { size: 17, align: 'center' });
+      drawArrow(rc, c, 1274, 622, 1378, 622, { stroke: P.blue.stroke, label: 'JDBC/ODBC', labelFont: 'code', labelSize: 12, seed: 155 });
+      drawCylinder(rc, 1385, 575, 140, 95, P.green, 156);
+      drawText(c, 'DB Server', 1455, 635, { size: 16, align: 'center' });
+      drawText(c, 'Direct DB access; harder to scale securely.', 1140, 704, { size: 15, color: P.muted });
+
+      // Tier 3
+      drawBox(rc, 1120, 746, 432, 255, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 157 });
+      drawText(c, '3-Tier Architecture (Modern Web)', 1140, 778, { font: 'title', size: 22, color: P.green.stroke });
+      drawBox(rc, 1136, 815, 100, 88, P.blue, { seed: 158 });
+      drawText(c, 'Browser', 1186, 865, { size: 16, align: 'center' });
+      drawArrow(rc, c, 1238, 859, 1278, 859, { stroke: P.ink, head: 8, seed: 159 });
+      drawBox(rc, 1282, 815, 118, 88, P.purple, { seed: 160 });
+      drawText(c, 'App Server', 1341, 854, { size: 16, align: 'center' });
+      drawText(c, '(REST API)', 1341, 878, { size: 13, align: 'center' });
+      drawArrow(rc, c, 1402, 859, 1438, 859, { stroke: P.ink, head: 8, seed: 161 });
+      drawCylinder(rc, 1442, 815, 96, 88, P.green, 162);
+      drawText(c, 'DB', 1490, 870, { size: 16, align: 'center' });
+      drawText(c, '✓ High security, scalability & separation of concerns!', 1140, 945, { size: 16, color: P.green.stroke });
+      drawText(c, '✓ Client never talks directly to Database.', 1140, 976, { size: 16 });
+    }
+
+    // --- DBMS-2: ER Model, Extended ER & Relational Mapping ---
+    function renderDBMS2(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[1]);
+
+      // Zone A: ER Notation Cheat Sheet
+      drawZone(rc, c, 24, 88, 765, 515, 'Zone A: ER Notation Cheat Sheet (Rough.js Shapes)', P.blue, 200);
+
+      // Row 1: Entities & Relationships
+      drawBox(rc, 55, 155, 150, 62, P.blue, { seed: 201 });
+      drawText(c, 'Strong Entity', 130, 192, { size: 17, align: 'center' });
+
+      drawBox(rc, 235, 152, 160, 68, P.purple, { seed: 202 });
+      drawBox(rc, 243, 160, 144, 52, P.purple, { fill: 'none', seed: 203 });
+      drawText(c, 'Weak Entity', 315, 192, { size: 17, align: 'center' });
+
+      drawDiamond(rc, 500, 186, 145, 76, P.yellow, { seed: 204 });
+      drawText(c, 'Relationship', 500, 192, { size: 16, align: 'center' });
+
+      drawDiamond(rc, 685, 186, 155, 82, P.orange, { seed: 205 });
+      drawDiamond(rc, 685, 186, 135, 66, P.orange, { fill: 'none', seed: 206 });
+      drawText(c, 'Weak Rel', 685, 192, { size: 15, align: 'center' });
+
+      // Row 2: Attributes
+      drawOval(rc, 130, 315, 145, 64, P.green, { seed: 207 });
+      drawText(c, 'Simple Attr', 130, 321, { size: 16, align: 'center' });
+
+      drawOval(rc, 315, 315, 150, 64, P.green, { seed: 208 });
+      drawText(c, 'Key Attr (PK)', 315, 320, { size: 16, align: 'center' });
+      rc.line(268, 327, 362, 327, { stroke: P.ink, strokeWidth: 1.8, seed: 209 });
+
+      drawOval(rc, 505, 315, 165, 68, P.blue, { seed: 210 });
+      drawOval(rc, 505, 315, 149, 54, P.blue, { fill: 'none', seed: 211 });
+      drawText(c, 'Multivalued', 505, 321, { size: 16, align: 'center' });
+
+      drawOval(rc, 688, 315, 145, 64, P.red, { dashed: true, seed: 212 });
+      drawText(c, 'Derived (Age)', 688, 321, { size: 16, align: 'center' });
+
+      // Row 3: Composite & Participation
+      drawOval(rc, 175, 445, 155, 58, P.purple, { seed: 213 });
+      drawText(c, 'Composite (Name)', 175, 451, { size: 15, align: 'center' });
+      rc.line(130, 474, 95, 520, { stroke: P.ink, seed: 214 });
+      rc.line(220, 474, 255, 520, { stroke: P.ink, seed: 215 });
+      drawOval(rc, 95, 542, 105, 42, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 216 });
+      drawText(c, 'First', 95, 548, { size: 15, align: 'center' });
+      drawOval(rc, 255, 542, 105, 42, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', seed: 217 });
+      drawText(c, 'Last', 255, 548, { size: 15, align: 'center' });
+
+      // Participation Box
+      drawBox(rc, 365, 425, 395, 145, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 218 });
+      drawText(c, 'Participation Constraints:', 385, 456, { font: 'title', size: 22 });
+      rc.line(385, 488, 495, 488, { stroke: P.ink, strokeWidth: 2, seed: 219 });
+      drawText(c, 'Partial (Single Line — Optional)', 510, 494, { size: 16 });
+      rc.line(385, 532, 495, 532, { stroke: P.blue.stroke, strokeWidth: 2, seed: 220 });
+      rc.line(385, 539, 495, 539, { stroke: P.blue.stroke, strokeWidth: 2, seed: 221 });
+      drawText(c, 'Total (Double Line — Mandatory)', 510, 540, { size: 16, color: P.blue.stroke });
+
+      // Zone B: Extended ER
+      drawZone(rc, c, 810, 88, 766, 515, 'Zone B: Extended ER (Specialization, Generalization, Aggregation)', P.purple, 230);
+
+      // Specialization & Generalization
+      drawBox(rc, 835, 152, 345, 225, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 231 });
+      drawText(c, 'Specialization (Top-Down)', 1007, 180, { font: 'title', size: 21, align: 'center', color: P.purple.stroke });
+      drawBox(rc, 947, 195, 120, 42, P.purple, { seed: 232 });
+      drawText(c, 'Person', 1007, 222, { size: 16, align: 'center' });
+      rc.polygon([[1007, 248], [977, 290], [1037, 290]], { fill: P.yellow.fill, fillStyle: 'solid', stroke: P.ink, seed: 233 });
+      drawText(c, 'IS-A', 1007, 282, { font: 'code', size: 11, align: 'center' });
+      rc.line(990, 290, 915, 322, { stroke: P.ink, seed: 234 });
+      rc.line(1024, 290, 1098, 322, { stroke: P.ink, seed: 235 });
+      drawBox(rc, 855, 322, 120, 40, P.blue, { seed: 236 });
+      drawText(c, 'Customer', 915, 348, { size: 15, align: 'center' });
+      drawBox(rc, 1038, 322, 120, 40, P.green, { seed: 237 });
+      drawText(c, 'Employee', 1098, 348, { size: 15, align: 'center' });
+
+      drawBox(rc, 1205, 152, 345, 225, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 238 });
+      drawText(c, 'Generalization (Bottom-Up)', 1377, 180, { font: 'title', size: 21, align: 'center', color: P.green.stroke });
+      drawBox(rc, 1225, 198, 120, 40, P.blue, { seed: 239 });
+      drawText(c, 'Savings', 1285, 224, { size: 15, align: 'center' });
+      drawBox(rc, 1410, 198, 120, 40, P.orange, { seed: 240 });
+      drawText(c, 'Current', 1470, 224, { size: 15, align: 'center' });
+      drawArrow(rc, c, 1285, 240, 1360, 292, { stroke: P.green.stroke, seed: 241 });
+      drawArrow(rc, c, 1470, 240, 1395, 292, { stroke: P.green.stroke, seed: 242 });
+      drawBox(rc, 1312, 298, 130, 46, P.green, { seed: 243 });
+      drawText(c, 'Account', 1377, 327, { size: 17, align: 'center' });
+
+      // Aggregation
+      drawBox(rc, 835, 396, 715, 185, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.orange.stroke, seed: 244 });
+      drawText(c, 'Aggregation (Treat a Relationship as an Entity)', 855, 426, { font: 'title', size: 22, color: P.orange.stroke });
+      drawBox(rc, 860, 455, 120, 56, P.blue, { seed: 245 });
+      drawText(c, 'Manager', 920, 489, { size: 16, align: 'center' });
+      drawArrow(rc, c, 984, 483, 1040, 483, { stroke: P.ink, head: 8, seed: 246 });
+      drawDiamond(rc, 1105, 483, 120, 62, P.yellow, { seed: 247 });
+      drawText(c, 'Manages', 1105, 489, { size: 15, align: 'center' });
+      drawArrow(rc, c, 1168, 483, 1212, 483, { stroke: P.ink, head: 8, seed: 248 });
+      // Aggregated outer dashed box
+      rc.rectangle(1218, 438, 315, 125, { stroke: P.orange.stroke, strokeWidth: 2, strokeLineDash: [6, 5], seed: 249 });
+      drawBox(rc, 1232, 470, 92, 46, P.green, { seed: 250 });
+      drawText(c, 'Employee', 1278, 498, { size: 14, align: 'center' });
+      drawDiamond(rc, 1376, 493, 86, 50, P.purple, { seed: 251 });
+      drawText(c, 'Works', 1376, 498, { size: 13, align: 'center' });
+      drawBox(rc, 1430, 470, 90, 46, P.orange, { seed: 252 });
+      drawText(c, 'Job/Branch', 1475, 498, { size: 13, align: 'center' });
+
+      // Zone C: Cardinality & Mapping Rules
+      drawZone(rc, c, 24, 620, 1552, 408, 'Zone C: Cardinality Visuals (1:1, 1:N, N:1, M:N) & ER-to-Relational Mapping Rules', P.green, 260);
+
+      // Left: Cardinality Cards
+      const cards = [
+        { t: '1 : 1', d: 'Person ↔ Passport', s: 'Merge or FK on either' },
+        { t: '1 : N', d: 'Dept → Employees', s: 'FK goes on the N side' },
+        { t: 'N : 1', d: 'Students → College', s: 'FK goes on the N side' },
+        { t: 'M : N', d: 'Students ↔ Courses', s: 'Needs Junction Table!' }
+      ];
+      cards.forEach((cd, i) => {
+        const cx = 48 + i * 185;
+        drawBox(rc, cx, 690, 170, 308, i === 3 ? P.red : P.blue, { fillStyle: 'hachure', hachureGap: 11, seed: 265 + i });
+        drawText(c, cd.t, cx + 85, 748, { font: 'code', size: 28, align: 'center', color: P.ink });
+        drawText(c, cd.d, cx + 85, 815, { size: 17, align: 'center' });
+        drawBox(rc, cx + 12, 865, 146, 108, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 270 + i });
+        drawText(c, cd.s, cx + 85, 926, { size: 15, align: 'center', color: P.muted });
+      });
+
+      // Right: ER-to-Relational Mapping Rules
+      drawBox(rc, 805, 690, 745, 308, P.yellow, { fillStyle: 'hachure', hachureGap: 12, seed: 280 });
+      drawText(c, 'ER-to-Relational Table Mapping Rules:', 830, 728, { font: 'title', size: 26 });
+      const rules = [
+        '1. Strong Entity      → Create Table; Key Attribute becomes Primary Key (PK).',
+        '2. Weak Entity        → Create Table + include Owner Entity\'s PK as Foreign Key.',
+        '3. Multivalued Attr   → Create separate Table (Owner PK + Multivalued Attr).',
+        '4. Composite Attr     → Flatten into separate simple columns (first_name, last_name).',
+        '5. M:N Relationship   → Create Junction Table containing PKs of both entities as FKs.'
+      ];
+      rules.forEach((r, i) => {
+        drawText(c, r, 830, 775 + i * 44, { font: 'code', size: 13.5, color: P.ink });
+      });
+    }
+
+    // --- DBMS-3: Relational Model, Keys & Integrity Constraints ---
+    function renderDBMS3(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[2]);
+
+      // Zone A: Keys Venn / Hierarchy
+      drawZone(rc, c, 24, 88, 765, 535, 'Zone A: Keys Hierarchy & Key Types', P.blue, 300);
+
+      // Nested Ovals: Super Key -> Candidate Key -> Primary + Alternate
+      drawOval(rc, 255, 370, 410, 385, P.blue, { seed: 301 });
+      drawText(c, 'Super Key (Any unique set)', 255, 222, { font: 'title', size: 22, align: 'center' });
+
+      drawOval(rc, 255, 395, 315, 275, P.purple, { seed: 302 });
+      drawText(c, 'Candidate Key (Minimal Super Key)', 255, 298, { font: 'title', size: 20, align: 'center' });
+
+      drawOval(rc, 188, 430, 125, 110, P.green, { seed: 303 });
+      drawText(c, 'Primary', 188, 425, { font: 'title', size: 21, align: 'center' });
+      drawText(c, 'Key (PK)', 188, 448, { size: 15, align: 'center' });
+
+      drawOval(rc, 322, 430, 125, 110, P.yellow, { seed: 304 });
+      drawText(c, 'Alternate', 322, 425, { font: 'title', size: 20, align: 'center' });
+      drawText(c, 'Keys', 322, 448, { size: 15, align: 'center' });
+
+      // Right Callout Boxes for other keys
+      const otherKeys = [
+        ['Foreign Key (FK)', 'Links Child table to Parent PK.', P.orange],
+        ['Composite Key', 'PK made of 2+ attributes.', P.blue],
+        ['Compound Key', 'Composite PK where ≥1 is FK.', P.purple],
+        ['Surrogate Key', 'Synthetic auto-ID (SERIAL/UUID).', P.green]
+      ];
+      otherKeys.forEach((k, i) => {
+        const ky = 165 + i * 110;
+        drawBox(rc, 485, ky, 280, 92, k[2], { seed: 305 + i });
+        drawText(c, k[0], 502, ky + 34, { font: 'title', size: 22 });
+        drawText(c, k[1], 502, ky + 66, { size: 16 });
+      });
+
+      // Zone B: Referential Integrity
+      drawZone(rc, c, 810, 88, 766, 535, 'Zone B: Referential Integrity (Parent ↔ Child)', P.orange, 310);
+
+      // Customer (Parent)
+      drawBox(rc, 840, 165, 315, 200, P.blue, { seed: 311 });
+      drawText(c, 'Customer (Parent / Referenced)', 997, 196, { font: 'title', size: 21, align: 'center' });
+      drawBox(rc, 858, 212, 279, 134, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 312 });
+      drawText(c, 'cust_id (PK) | name', 874, 240, { font: 'code', size: 13.5, color: P.blue.stroke });
+      drawText(c, '101          | Aman', 874, 275, { font: 'code', size: 14 });
+      drawText(c, '102          | Priya', 874, 310, { font: 'code', size: 14 });
+
+      // Orders (Child)
+      drawBox(rc, 1235, 165, 315, 200, P.green, { seed: 313 });
+      drawText(c, 'Orders (Child / Referencing)', 1392, 196, { font: 'title', size: 21, align: 'center' });
+      drawBox(rc, 1253, 212, 279, 134, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 314 });
+      drawText(c, 'ord_id | cust_id (FK)', 1268, 240, { font: 'code', size: 13.5, color: P.green.stroke });
+      drawText(c, '5001   | 101', 1268, 275, { font: 'code', size: 14 });
+      drawText(c, '5002   | 101', 1268, 310, { font: 'code', size: 14 });
+
+      drawArrow(rc, c, 1230, 270, 1160, 270, { stroke: P.orange.stroke, label: 'FK→PK', labelFont: 'code', labelSize: 12, seed: 315 });
+
+      // Insert & Delete Rules
+      drawBox(rc, 840, 392, 710, 72, P.red, { seed: 316 });
+      drawText(c, 'Insert Constraint: Cannot insert cust_id = 999 in Orders (No orphan FK allowed!)', 860, 434, { size: 17, color: P.red.stroke });
+
+      drawBox(rc, 840, 484, 345, 115, P.yellow, { seed: 317 });
+      drawText(c, 'ON DELETE CASCADE', 1012, 518, { font: 'code', size: 15, align: 'center', color: P.orange.stroke });
+      drawText(c, 'Deleting Customer 101 auto-deletes', 1012, 552, { size: 16, align: 'center' });
+      drawText(c, 'Orders 5001 & 5002!', 1012, 578, { size: 16, align: 'center' });
+
+      drawBox(rc, 1205, 484, 345, 115, P.purple, { seed: 318 });
+      drawText(c, 'ON DELETE SET NULL', 1377, 518, { font: 'code', size: 15, align: 'center', color: P.purple.stroke });
+      drawText(c, 'Deleting Customer 101 keeps Orders', 1377, 552, { size: 16, align: 'center' });
+      drawText(c, 'but sets cust_id = NULL.', 1377, 578, { size: 16, align: 'center' });
+
+      // Zone C: 6 Key Constraints
+      drawZone(rc, c, 24, 642, 1552, 386, 'Zone C: 6 Core SQL / Relational Integrity Constraints', P.green, 320);
+      const cons = [
+        ['NOT NULL', 'Column cannot store NULL values.', 'name VARCHAR(50) NOT NULL', P.blue],
+        ['UNIQUE', 'All values in column must be distinct.', 'email VARCHAR(100) UNIQUE', P.purple],
+        ['DEFAULT', 'Fallback value if none provided.', 'is_active BOOL DEFAULT TRUE', P.yellow],
+        ['CHECK', 'Enforces a boolean condition.', 'CHECK (salary > 0)', P.orange],
+        ['PRIMARY KEY', 'NOT NULL + UNIQUE row identifier.', 'id SERIAL PRIMARY KEY', P.green],
+        ['FOREIGN KEY', 'References PK of another table.', 'REFERENCES dept(id)', P.red]
+      ];
+      cons.forEach((cn, i) => {
+        const colIdx = i % 3;
+        const rowIdx = Math.floor(i / 3);
+        const cx = 48 + colIdx * 510;
+        const cy = 708 + rowIdx * 155;
+        drawBox(rc, cx, cy, 485, 136, cn[3], { seed: 325 + i });
+        drawText(c, cn[0], cx + 20, cy + 34, { font: 'code', size: 18, color: P.ink });
+        drawText(c, cn[1], cx + 20, cy + 68, { size: 17 });
+        drawBox(rc, cx + 18, cy + 84, 448, 38, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 335 + i });
+        drawText(c, cn[2], cx + 32, cy + 109, { font: 'code', size: 13.5, color: cn[3].stroke });
+      });
+    }
+
+    // --- DBMS-4: Functional Dependency & Normalization ---
+    function renderDBMS4(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[3]);
+
+      // Zone A: FD & Armstrong's Axioms
+      drawZone(rc, c, 24, 88, 760, 415, 'Zone A: Functional Dependency (A → B) & Armstrong\'s Axioms', P.blue, 400);
+
+      drawBox(rc, 50, 152, 708, 128, P.blue, { seed: 401 });
+      drawText(c, 'A → B   (Determinant A uniquely determines Dependent B)', 404, 190, { font: 'code', size: 17, align: 'center', color: P.blue.stroke });
+      drawText(c, '• Trivial FD: B is a subset of A  (e.g., {ID, Name} → Name)', 72, 228, { size: 17 });
+      drawText(c, '• Non-Trivial FD: B is NOT a subset of A  (e.g., ID → Name)', 72, 260, { size: 17 });
+
+      drawBox(rc, 50, 302, 708, 178, P.purple, { seed: 402 });
+      drawText(c, 'Armstrong\'s Axioms (Inference Rules):', 72, 336, { font: 'title', size: 23 });
+      drawText(c, '1. Reflexivity:   If B ⊆ A, then A → B', 72, 376, { font: 'code', size: 15 });
+      drawText(c, '2. Augmentation:  If A → B, then AC → BC', 72, 414, { font: 'code', size: 15 });
+      drawText(c, '3. Transitivity:  If A → B and B → C, then A → C', 72, 452, { font: 'code', size: 15 });
+
+      // Zone B: 3 Redundancy Anomalies
+      drawZone(rc, c, 804, 88, 772, 415, 'Zone B: 3 Redundancy Anomalies (Unnormalized Student+Branch Table)', P.red, 410);
+
+      drawBox(rc, 830, 150, 720, 118, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 411 });
+      drawText(c, 'sid | sname | branch | hod       (Branch & HOD repeated for every student!)', 848, 180, { font: 'code', size: 13.5, color: P.red.stroke });
+      drawText(c, '1   | Raj   | CSE    | Dr. Rao', 848, 214, { font: 'code', size: 14 });
+      drawText(c, '2   | Neha  | CSE    | Dr. Rao', 848, 246, { font: 'code', size: 14 });
+
+      const anoms = [
+        ['Insertion Anomaly', 'Can\'t add a new Branch until a student enrolls.', P.orange],
+        ['Deletion Anomaly', 'Deleting last CSE student loses HOD Dr. Rao info!', P.red],
+        ['Update Anomaly', 'Changing CSE HOD requires updating 100s of rows.', P.yellow]
+      ];
+      anoms.forEach((a, i) => {
+        const ax = 830 + i * 245;
+        drawBox(rc, ax, 290, 230, 190, a[2], { seed: 415 + i });
+        drawText(c, a[0], ax + 115, 326, { font: 'title', size: 21, align: 'center', color: P.ink });
+        drawText(c, a[1].slice(0, 26), ax + 115, 378, { size: 15, align: 'center' });
+        drawText(c, a[1].slice(26), ax + 115, 406, { size: 15, align: 'center' });
+      });
+
+      // Zone C: Normalization Ladder (1NF -> 2NF -> 3NF -> BCNF)
+      drawZone(rc, c, 24, 524, 1552, 504, 'Zone C: Step-by-Step Normalization Ladder (1NF → 2NF → 3NF → BCNF)', P.green, 420);
+
+      const nfs = [
+        {
+          n: '1NF (First NF)',
+          col: P.blue,
+          rule: 'Atomic values only!',
+          det: 'No multivalued cells or repeating groups.',
+          ex: 'Skills: "SQL, JS" → 2 separate rows.'
+        },
+        {
+          n: '2NF (Second NF)',
+          col: P.purple,
+          rule: '1NF + No Partial Dep.',
+          det: 'Non-prime attr must depend on FULL composite PK.',
+          ex: 'Split (sid, cid) → Student & Enrollment.'
+        },
+        {
+          n: '3NF (Third NF)',
+          col: P.orange,
+          rule: '2NF + No Transitive Dep.',
+          det: 'No Non-Prime → Non-Prime (A→B→C).',
+          ex: 'Split sid→branch→hod into 2 tables.'
+        },
+        {
+          n: 'BCNF (Boyce-Codd)',
+          col: P.green,
+          rule: '3NF + Strict Super Key',
+          det: 'For every non-trivial A → B, A MUST be a Super Key.',
+          ex: 'Eliminates all remaining FD redundancy.'
+        }
+      ];
+
+      nfs.forEach((nf, i) => {
+        const nx = 48 + i * 384;
+        drawBox(rc, nx, 594, 345, 405, nf.col, { fillStyle: 'hachure', hachureGap: 11, seed: 425 + i });
+        drawText(c, nf.n, nx + 172, 638, { font: 'title', size: 27, align: 'center' });
+        drawBox(rc, nx + 18, 660, 309, 68, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: nf.col.stroke, seed: 430 + i });
+        drawText(c, nf.rule, nx + 172, 702, { font: 'code', size: 15, align: 'center', color: nf.col.stroke });
+
+        drawText(c, nf.det.slice(0, 32), nx + 172, 778, { size: 17, align: 'center' });
+        drawText(c, nf.det.slice(32), nx + 172, 808, { size: 17, align: 'center' });
+
+        drawBox(rc, nx + 18, 860, 309, 112, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 435 + i });
+        drawText(c, 'Decomposition:', nx + 172, 892, { font: 'title', size: 20, align: 'center', color: P.muted });
+        drawText(c, nf.ex, nx + 172, 932, { font: 'code', size: 12.5, align: 'center' });
+
+        if (i < 3) drawArrow(rc, c, nx + 349, 795, nx + 380, 795, { stroke: P.ink, strokeWidth: 2.5, seed: 440 + i });
+      });
+    }
+
+    // --- DBMS-5: Transactions, ACID, States & Recovery ---
+    function renderDBMS5(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[4]);
+
+      // Zone A: Bank Transfer + ACID
+      drawZone(rc, c, 24, 88, 760, 465, 'Zone A: Bank Transfer T1 & ACID 4 Pillars', P.blue, 500);
+
+      drawBox(rc, 48, 150, 712, 74, P.yellow, { seed: 501 });
+      drawText(c, 'T1 (Transfer ₹50):  A: 1000 → 950  |  B: 2000 → 2050   (Total = ₹3000 before & after!)', 404, 195, { font: 'code', size: 13.5, align: 'center' });
+
+      const acid = [
+        ['A — Atomicity', 'All or Nothing! Either all steps succeed or full Rollback.', P.red],
+        ['C — Consistency', 'DB moves from one valid state to another (Total = ₹3000).', P.green],
+        ['I — Isolation', 'Concurrent transactions don\'t interfere (Serialized view).', P.blue],
+        ['D — Durability', 'Once COMMITTED, changes survive power/system crashes.', P.purple]
+      ];
+      acid.forEach((a, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const ax = 48 + col * 364;
+        const ay = 244 + row * 146;
+        drawBox(rc, ax, ay, 348, 130, a[2], { seed: 505 + i });
+        drawText(c, a[0], ax + 18, ay + 36, { font: 'title', size: 24, color: a[2].stroke });
+        drawText(c, a[1].slice(0, 34), ax + 18, ay + 74, { size: 16 });
+        drawText(c, a[1].slice(34), ax + 18, ay + 102, { size: 16 });
+      });
+
+      // Zone B: Transaction State Lifecycle
+      drawZone(rc, c, 804, 88, 772, 465, 'Zone B: Transaction State Lifecycle Diagram', P.purple, 510);
+
+      drawOval(rc, 915, 290, 140, 74, P.blue, { seed: 511 });
+      drawText(c, 'Active', 915, 296, { font: 'title', size: 23, align: 'center' });
+
+      drawOval(rc, 1140, 200, 185, 74, P.yellow, { seed: 512 });
+      drawText(c, 'Partially Committed', 1140, 206, { font: 'title', size: 20, align: 'center' });
+
+      drawOval(rc, 1385, 200, 150, 74, P.green, { seed: 513 });
+      drawText(c, 'Committed', 1385, 206, { font: 'title', size: 22, align: 'center' });
+
+      drawOval(rc, 1140, 410, 145, 74, P.red, { seed: 514 });
+      drawText(c, 'Failed', 1140, 416, { font: 'title', size: 23, align: 'center' });
+
+      drawOval(rc, 1365, 410, 175, 74, P.orange, { seed: 515 });
+      drawText(c, 'Aborted (Rollback)', 1365, 416, { font: 'title', size: 20, align: 'center' });
+
+      drawOval(rc, 1515, 305, 105, 68, P.purple, { seed: 516 });
+      drawText(c, 'Terminated', 1515, 311, { font: 'title', size: 18, align: 'center' });
+
+      drawArrow(rc, c, 975, 265, 1052, 215, { stroke: P.ink, label: 'Read/Write', seed: 517 });
+      drawArrow(rc, c, 1235, 200, 1308, 200, { stroke: P.green.stroke, label: 'Commit', seed: 518 });
+      drawArrow(rc, c, 1445, 228, 1495, 272, { stroke: P.green.stroke, seed: 519 });
+      drawArrow(rc, c, 970, 320, 1072, 392, { stroke: P.red.stroke, label: 'Error', seed: 520 });
+      drawArrow(rc, c, 1140, 240, 1140, 370, { stroke: P.red.stroke, label: 'HW Crash', labelDx: 38, seed: 521 });
+      drawArrow(rc, c, 1215, 410, 1275, 410, { stroke: P.orange.stroke, seed: 522 });
+      drawArrow(rc, c, 1442, 385, 1495, 338, { stroke: P.orange.stroke, seed: 523 });
+
+      // Zone C: Shadow Copy & Log-Based Recovery
+      drawZone(rc, c, 24, 574, 1552, 454, 'Zone C: Atomicity & Durability Recovery Mechanisms', P.green, 530);
+
+      // Left: Shadow Copy Scheme
+      drawBox(rc, 48, 638, 720, 368, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 531 });
+      drawText(c, '1. Shadow Copy Scheme', 72, 676, { font: 'title', size: 25, color: P.blue.stroke });
+      drawBox(rc, 85, 720, 165, 64, P.yellow, { seed: 532 });
+      drawText(c, 'DB Pointer', 167, 758, { font: 'code', size: 15, align: 'center' });
+
+      drawCylinder(rc, 330, 695, 140, 105, P.red, 533);
+      drawText(c, 'Old DB', 400, 760, { size: 16, align: 'center' });
+
+      drawCylinder(rc, 550, 695, 160, 105, P.green, 534);
+      drawText(c, 'New DB Copy', 630, 760, { size: 16, align: 'center' });
+
+      drawArrow(rc, c, 255, 742, 324, 742, { stroke: P.red.stroke, dashed: true, label: 'Before', seed: 535 });
+      drawArrow(rc, c, 255, 770, 545, 770, { stroke: P.green.stroke, label: 'Atomic Pointer Flip on Commit!', labelDy: 24, seed: 536 });
+
+      drawText(c, '• Writes go to New DB Copy; if crash happens, Old DB is untouched.', 72, 875, { size: 17 });
+      drawText(c, '• Simple, but expensive to copy huge databases!', 72, 912, { size: 17, color: P.muted });
+
+      // Right: Log-Based Recovery
+      drawBox(rc, 795, 638, 755, 368, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 540 });
+      drawText(c, '2. Log-Based Recovery (WAL — Write-Ahead Logging)', 820, 676, { font: 'title', size: 25, color: P.green.stroke });
+
+      drawBox(rc, 820, 702, 345, 195, P.blue, { seed: 541 });
+      drawText(c, 'Deferred DB Modification', 992, 736, { font: 'title', size: 22, align: 'center' });
+      drawText(c, '• Writes to DB ONLY after Commit.', 836, 774, { size: 16 });
+      drawText(c, '• Log stores: <T1, A, NewVal>', 836, 806, { font: 'code', size: 13 });
+      drawText(c, '• Recovery: REDO only!', 836, 848, { font: 'code', size: 15, color: P.blue.stroke });
+
+      drawBox(rc, 1185, 702, 345, 195, P.purple, { seed: 542 });
+      drawText(c, 'Immediate DB Modification', 1357, 736, { font: 'title', size: 22, align: 'center' });
+      drawText(c, '• Writes to DB during execution.', 1200, 774, { size: 16 });
+      drawText(c, '• Log: <T1, A, OldVal, NewVal>', 1200, 806, { font: 'code', size: 13 });
+      drawText(c, '• Recovery: UNDO + REDO!', 1200, 848, { font: 'code', size: 15, color: P.purple.stroke });
+
+      drawBox(rc, 820, 916, 710, 68, P.yellow, { fillStyle: 'solid', stroke: P.yellow.stroke, seed: 543 });
+      drawText(c, 'Checkpoints: Periodically flush dirty pages & log to disk so recovery doesn\'t scan from day 1!', 840, 956, { size: 16 });
+    }
+
+    // --- DBMS-6: Indexing & SQL vs NoSQL ---
+    function renderDBMS6(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[5]);
+
+      // Zone A: Indexing Architecture
+      drawZone(rc, c, 24, 88, 760, 445, 'Zone A: Indexing Architecture (Binary Search vs. Linear Scan)', P.blue, 600);
+
+      drawBox(rc, 55, 160, 265, 290, P.blue, { seed: 601 });
+      drawText(c, 'Index File (Sorted)', 187, 194, { font: 'title', size: 22, align: 'center' });
+      drawBox(rc, 75, 212, 225, 218, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 602 });
+      drawText(c, 'Search Key | Ptr', 92, 240, { font: 'code', size: 13.5, color: P.blue.stroke });
+      drawText(c, '101        | ──►', 92, 282, { font: 'code', size: 14 });
+      drawText(c, '205        | ──►', 92, 326, { font: 'code', size: 14 });
+      drawText(c, '310        | ──►', 92, 370, { font: 'code', size: 14 });
+      drawText(c, 'O(log N) Lookup!', 187, 412, { font: 'code', size: 14, align: 'center', color: P.green.stroke });
+
+      drawArrow(rc, c, 325, 275, 435, 225, { stroke: P.blue.stroke, seed: 603 });
+      drawArrow(rc, c, 325, 320, 435, 315, { stroke: P.blue.stroke, seed: 604 });
+      drawArrow(rc, c, 325, 365, 435, 405, { stroke: P.blue.stroke, seed: 605 });
+
+      drawBox(rc, 442, 160, 315, 290, P.green, { seed: 606 });
+      drawText(c, 'Data File (Disk Blocks)', 600, 194, { font: 'title', size: 22, align: 'center' });
+      [0, 1, 2].forEach(i => {
+        drawBox(rc, 462, 212 + i * 76, 275, 62, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 607 + i });
+        drawText(c, `Block ${i + 1}: [101..${(i + 1) * 100}] Full Rows`, 600, 249 + i * 76, { font: 'code', size: 13, align: 'center' });
+      });
+
+      drawText(c, 'Without Index: Full Table Linear Scan O(N) disk I/O!  With Index: Jump straight to block.', 55, 495, { size: 17, color: P.blue.stroke });
+
+      // Zone B: Indexing Taxonomy
+      drawZone(rc, c, 804, 88, 772, 445, 'Zone B: Indexing Taxonomy (Primary, Multi-Level & Secondary)', P.purple, 610);
+
+      drawBox(rc, 830, 155, 232, 352, P.blue, { seed: 611 });
+      drawText(c, 'Primary / Clustering', 946, 192, { font: 'title', size: 21, align: 'center' });
+      drawText(c, 'Data file IS SORTED', 946, 224, { font: 'code', size: 12.5, align: 'center', color: P.blue.stroke });
+      drawBox(rc, 845, 246, 202, 112, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 612 });
+      drawText(c, 'Key (Unique):', 946, 276, { size: 16, align: 'center' });
+      drawText(c, 'Sparse Index', 946, 306, { font: 'code', size: 14, align: 'center', color: P.green.stroke });
+      drawText(c, '(1 entry per block)', 946, 336, { size: 14, align: 'center', color: P.muted });
+      drawBox(rc, 845, 376, 202, 112, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 613 });
+      drawText(c, 'Non-Key:', 946, 406, { size: 16, align: 'center' });
+      drawText(c, 'Dense / Cluster', 946, 436, { font: 'code', size: 14, align: 'center', color: P.orange.stroke });
+      drawText(c, '(1 per distinct val)', 946, 466, { size: 14, align: 'center', color: P.muted });
+
+      drawBox(rc, 1076, 155, 232, 352, P.purple, { seed: 614 });
+      drawText(c, 'Multi-Level (B+ Tree)', 1192, 192, { font: 'title', size: 21, align: 'center' });
+      drawBox(rc, 1102, 225, 180, 62, P.yellow, { seed: 615 });
+      drawText(c, 'Outer Index (RAM)', 1192, 262, { size: 16, align: 'center' });
+      drawArrow(rc, c, 1192, 290, 1192, 326, { stroke: P.ink, head: 8, seed: 616 });
+      drawBox(rc, 1102, 330, 180, 62, P.orange, { seed: 617 });
+      drawText(c, 'Inner Index (Disk)', 1192, 367, { size: 16, align: 'center' });
+      drawArrow(rc, c, 1192, 395, 1192, 430, { stroke: P.ink, head: 8, seed: 618 });
+      drawBox(rc, 1102, 434, 180, 56, P.green, { seed: 619 });
+      drawText(c, 'Data Blocks', 1192, 468, { size: 16, align: 'center' });
+
+      drawBox(rc, 1322, 155, 232, 352, P.orange, { seed: 620 });
+      drawText(c, 'Secondary Index', 1438, 192, { font: 'title', size: 21, align: 'center' });
+      drawText(c, 'Data file UNSORTED', 1438, 224, { font: 'code', size: 12.5, align: 'center', color: P.red.stroke });
+      drawText(c, '• Always Dense Index', 1338, 282, { size: 16 });
+      drawText(c, '• 1 entry per record', 1338, 318, { size: 16 });
+      drawText(c, '• Duplicates use a', 1338, 366, { size: 16 });
+      drawText(c, '  Pointer Bucket /', 1338, 396, { size: 16 });
+      drawText(c, '  Linked List!', 1338, 426, { font: 'code', size: 14, color: P.orange.stroke });
+
+      // Zone C: 4 NoSQL Models + SQL vs NoSQL Comparison
+      drawZone(rc, c, 24, 554, 1552, 474, 'Zone C: 4 NoSQL Data Models & SQL vs. NoSQL Comparison', P.green, 630);
+
+      const nosql = [
+        ['Key-Value', 'Redis, DynamoDB', 'Hash map: Key → Blob', P.red],
+        ['Column-Oriented', 'Cassandra, HBase', 'Wide columns for analytics', P.blue],
+        ['Document', 'MongoDB, CouchDB', 'Flexible JSON / BSON docs', P.green],
+        ['Graph', 'Neo4j, Amazon Neptune', 'Nodes + Edges (Social)', P.purple]
+      ];
+      nosql.forEach((n, i) => {
+        const nx = 48 + i * 246;
+        drawBox(rc, nx, 622, 230, 380, n[3], { seed: 635 + i });
+        drawText(c, n[0], nx + 115, 668, { font: 'title', size: 24, align: 'center' });
+        drawBox(rc, nx + 16, 695, 198, 56, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: n[3].stroke, seed: 640 + i });
+        drawText(c, n[1], nx + 115, 729, { font: 'code', size: 13, align: 'center', color: n[3].stroke });
+        drawText(c, n[2], nx + 115, 815, { size: 17, align: 'center' });
+        drawText(c, 'Schema-less &', nx + 115, 915, { size: 15, align: 'center', color: P.muted });
+        drawText(c, 'Horizontally Scalable', nx + 115, 945, { size: 15, align: 'center', color: P.muted });
+      });
+
+      // Right: SQL vs NoSQL Compact Box
+      drawBox(rc, 1045, 622, 505, 380, P.yellow, { seed: 645 });
+      drawText(c, 'SQL vs. NoSQL Cheat Sheet', 1297, 662, { font: 'title', size: 25, align: 'center' });
+      const cmp = [
+        ['Schema:', 'Fixed (Tables)  vs  Dynamic (JSON)'],
+        ['Scaling:', 'Vertical (Up)   vs  Horizontal (Out)'],
+        ['Joins:', 'Rich SQL Joins  vs  Denormalized'],
+        ['ACID:', 'Strict ACID     vs  BASE / Eventual'],
+        ['Best For:', 'Banking / ERP   vs  Big Data / Feeds']
+      ];
+      cmp.forEach((row, i) => {
+        const ry = 716 + i * 56;
+        drawText(c, row[0], 1068, ry, { font: 'code', size: 14, color: P.orange.stroke });
+        drawText(c, row[1], 1175, ry, { size: 17 });
+      });
+    }
+
+    // --- DBMS-7: Distributed Scaling, Sharding, CAP & Master-Slave ---
+    function renderDBMS7(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[6]);
+
+      // Zone A: Scale Up vs Out, Clustering, Partitioning & Sharding
+      drawZone(rc, c, 24, 88, 955, 515, 'Zone A: Scale Up vs. Scale Out, Partitioning & Sharding', P.blue, 700);
+
+      // Scale Up vs Out
+      drawBox(rc, 48, 152, 280, 195, P.orange, { seed: 701 });
+      drawText(c, 'Scale Up (Vertical)', 188, 186, { font: 'title', size: 22, align: 'center' });
+      drawText(c, 'Bigger CPU / RAM / SSD', 188, 224, { size: 16, align: 'center' });
+      drawText(c, 'on 1 single machine.', 188, 250, { size: 16, align: 'center' });
+      drawText(c, 'Limit: Hardware ceiling!', 188, 305, { font: 'code', size: 13, align: 'center', color: P.red.stroke });
+
+      drawBox(rc, 348, 152, 290, 195, P.green, { seed: 702 });
+      drawText(c, 'Scale Out (Clustering)', 493, 186, { font: 'title', size: 22, align: 'center' });
+      drawBox(rc, 430, 204, 126, 36, P.yellow, { seed: 703 });
+      drawText(c, 'Load Balancer', 493, 228, { size: 14, align: 'center' });
+      drawBox(rc, 365, 275, 76, 52, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 704 });
+      drawText(c, 'S1', 403, 307, { font: 'code', size: 15, align: 'center' });
+      drawBox(rc, 455, 275, 76, 52, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 705 });
+      drawText(c, 'S2', 493, 307, { font: 'code', size: 15, align: 'center' });
+      drawBox(rc, 545, 275, 76, 52, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 706 });
+      drawText(c, 'S3', 583, 307, { font: 'code', size: 15, align: 'center' });
+
+      // Partitioning
+      drawBox(rc, 658, 152, 296, 195, P.purple, { seed: 707 });
+      drawText(c, 'Partitioning', 806, 186, { font: 'title', size: 22, align: 'center' });
+      drawText(c, '• Vertical: Split Columns', 678, 228, { size: 16 });
+      drawText(c, '  (Profile vs Heavy Blobs)', 678, 254, { size: 15, color: P.muted });
+      drawText(c, '• Horizontal: Split Rows', 678, 294, { size: 16 });
+      drawText(c, '  (Rows 1–1M, 1M–2M)', 678, 320, { size: 15, color: P.muted });
+
+      // Sharding Diagram
+      drawBox(rc, 48, 370, 906, 210, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 708 });
+      drawText(c, 'Sharding (Horizontal Partitioning Across Multiple DB Servers)', 72, 405, { font: 'title', size: 23, color: P.blue.stroke });
+      drawBox(rc, 75, 445, 220, 88, P.yellow, { seed: 709 });
+      drawText(c, 'Routing Layer', 185, 480, { font: 'title', size: 21, align: 'center' });
+      drawText(c, 'hash(Shard Key) % 2', 185, 512, { font: 'code', size: 13, align: 'center' });
+
+      drawArrow(rc, c, 300, 472, 420, 448, { stroke: P.blue.stroke, label: 'A–M', seed: 710 });
+      drawArrow(rc, c, 300, 505, 420, 530, { stroke: P.green.stroke, label: 'N–Z', labelDy: 18, seed: 711 });
+
+      drawCylinder(rc, 428, 415, 225, 70, P.blue, 712);
+      drawText(c, 'Shard 1 (Users A–M)', 540, 462, { size: 15, align: 'center' });
+
+      drawCylinder(rc, 428, 496, 225, 70, P.green, 713);
+      drawText(c, 'Shard 2 (Users N–Z)', 540, 543, { size: 15, align: 'center' });
+
+      drawText(c, '✓ Massive write throughput!', 685, 470, { size: 17, color: P.green.stroke });
+      drawText(c, '✗ Cross-shard JOINs are hard.', 685, 512, { size: 17, color: P.red.stroke });
+
+      // Zone B: CAP Theorem Venn Diagram
+      drawZone(rc, c, 998, 88, 578, 515, 'Zone B: CAP Theorem (Pick 2 During Partition)', P.purple, 720);
+
+      // 3 overlapping circles
+      rc.circle(1287, 258, 185, { fill: P.blue.fill, fillStyle: 'hachure', hachureGap: 11, stroke: P.blue.stroke, strokeWidth: 2, seed: 721 });
+      rc.circle(1198, 395, 185, { fill: P.green.fill, fillStyle: 'hachure', hachureGap: 11, stroke: P.green.stroke, strokeWidth: 2, seed: 722 });
+      rc.circle(1376, 395, 185, { fill: P.orange.fill, fillStyle: 'hachure', hachureGap: 11, stroke: P.orange.stroke, strokeWidth: 2, seed: 723 });
+
+      drawText(c, 'Consistency (C)', 1287, 212, { font: 'title', size: 22, align: 'center' });
+      drawText(c, 'Availability (A)', 1152, 435, { font: 'title', size: 21, align: 'center' });
+      drawText(c, 'Partition Tol. (P)', 1420, 435, { font: 'title', size: 21, align: 'center' });
+
+      drawText(c, 'CA', 1222, 318, { font: 'code', size: 16, align: 'center', color: P.ink });
+      drawText(c, 'CP', 1352, 318, { font: 'code', size: 16, align: 'center', color: P.ink });
+      drawText(c, 'AP', 1287, 422, { font: 'code', size: 16, align: 'center', color: P.ink });
+
+      drawText(c, '• CA: Single-node MySQL (No network partition)', 1020, 522, { size: 15.5 });
+      drawText(c, '• CP: MongoDB / Banking (Blocks inconsistent node)', 1020, 552, { size: 15.5, color: P.blue.stroke });
+      drawText(c, '• AP: Cassandra / DynamoDB (Eventual Consistency + BASE)', 1020, 582, { size: 15.5, color: P.orange.stroke });
+
+      // Zone C: Master-Slave Architecture
+      drawZone(rc, c, 24, 622, 1552, 406, 'Zone C: Master-Slave Replication Architecture (Read/Write Splitting)', P.green, 730);
+
+      drawBox(rc, 65, 745, 220, 140, P.blue, { seed: 731 });
+      drawText(c, 'App Servers', 175, 805, { font: 'title', size: 25, align: 'center' });
+      drawText(c, 'Writes → Master', 175, 840, { size: 16, align: 'center' });
+      drawText(c, 'Reads → Slaves', 175, 866, { size: 16, align: 'center' });
+
+      drawArrow(rc, c, 290, 790, 470, 745, { stroke: P.red.stroke, label: 'INSERT/UPDATE', labelFont: 'code', labelSize: 12, seed: 732 });
+      drawArrow(rc, c, 290, 845, 920, 895, { stroke: P.green.stroke, label: 'SELECT (Read Heavy)', labelFont: 'code', labelSize: 12, labelDy: 22, seed: 733 });
+
+      drawCylinder(rc, 478, 690, 230, 130, P.red, 734);
+      drawText(c, 'MASTER (Primary)', 593, 760, { font: 'title', size: 22, align: 'center' });
+      drawText(c, 'Handles All Writes', 593, 790, { size: 15, align: 'center' });
+
+      drawArrow(rc, c, 712, 740, 925, 720, { stroke: P.orange.stroke, label: 'Async / Sync Repl.', seed: 735 });
+      drawArrow(rc, c, 712, 770, 925, 875, { stroke: P.orange.stroke, seed: 736 });
+
+      drawCylinder(rc, 932, 675, 220, 100, P.green, 737);
+      drawText(c, 'Read Replica 1', 1042, 738, { size: 17, align: 'center' });
+
+      drawCylinder(rc, 932, 825, 220, 100, P.green, 738);
+      drawText(c, 'Read Replica 2', 1042, 888, { size: 17, align: 'center' });
+
+      drawBox(rc, 1195, 690, 355, 295, P.yellow, { seed: 739 });
+      drawText(c, 'Key Replication Notes:', 1218, 728, { font: 'title', size: 24 });
+      drawText(c, '• Async: Fast writes, slight', 1218, 768, { size: 17 });
+      drawText(c, '  replication lag on reads.', 1218, 796, { size: 17 });
+      drawText(c, '• Sync: Zero lag, slower writes.', 1218, 838, { size: 17 });
+      drawText(c, '• Multi-Primary: Multiple write', 1218, 882, { size: 17, color: P.purple.stroke });
+      drawText(c, '  nodes (needs conflict resolution).', 1218, 910, { size: 17, color: P.purple.stroke });
+    }
+
+    // =========================================================================
+    // 6. PART 2: COMPLETE SQL RENDERERS (SQL-1 TO SQL-5)
+    // =========================================================================
+
+    // --- SQL-1: SQL Foundations, Anatomy & DDL ---
+    function renderSQL1(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[7]);
+
+      // Zone A: App -> PostgreSQL -> Disk + Declarative vs Imperative
+      drawZone(rc, c, 24, 88, 1552, 305, 'Zone A: App → DBMS (PostgreSQL) → Disk  &  Declarative vs. Imperative', P.blue, 800);
+
+      drawBox(rc, 55, 175, 165, 115, P.blue, { seed: 801 });
+      drawText(c, 'Application', 137, 232, { font: 'title', size: 24, align: 'center' });
+      drawText(c, '(Node / Python)', 137, 260, { size: 15, align: 'center' });
+      drawArrow(rc, c, 224, 232, 300, 232, { stroke: P.ink, label: 'SQL', labelFont: 'code', seed: 802 });
+
+      drawBox(rc, 305, 175, 210, 115, P.purple, { seed: 803 });
+      drawText(c, 'DBMS Engine', 410, 230, { font: 'title', size: 24, align: 'center' });
+      drawText(c, 'PostgreSQL', 410, 260, { font: 'code', size: 15, align: 'center', color: P.purple.stroke });
+      drawArrow(rc, c, 519, 232, 595, 232, { stroke: P.ink, label: 'I/O', labelFont: 'code', seed: 804 });
+
+      drawCylinder(rc, 600, 170, 145, 125, P.green, 805);
+      drawText(c, 'Persistent', 672, 236, { size: 16, align: 'center' });
+      drawText(c, 'Disk (SSD)', 672, 262, { size: 15, align: 'center' });
+
+      // Declarative vs Imperative side-by-side
+      drawBox(rc, 785, 152, 375, 215, P.green, { seed: 806 });
+      drawText(c, 'Declarative (SQL — WHAT you want)', 805, 184, { font: 'title', size: 21, color: P.green.stroke });
+      drawBox(rc, 802, 200, 340, 148, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 807 });
+      drawText(c, 'SELECT name, age', 818, 236, { font: 'code', size: 14, color: P.blue.stroke });
+      drawText(c, 'FROM users', 818, 268, { font: 'code', size: 14 });
+      drawText(c, 'WHERE age > 25;', 818, 300, { font: 'code', size: 14 });
+      drawText(c, '// Optimizer decides HOW!', 818, 332, { font: 'code', size: 12.5, color: P.muted });
+
+      drawBox(rc, 1180, 152, 375, 215, P.orange, { seed: 808 });
+      drawText(c, 'Imperative (JS — HOW to get it)', 1200, 184, { font: 'title', size: 21, color: P.orange.stroke });
+      drawBox(rc, 1197, 200, 340, 148, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 809 });
+      drawText(c, 'const res = [];', 1212, 232, { font: 'code', size: 13.5 });
+      drawText(c, 'for (let u of users) {', 1212, 260, { font: 'code', size: 13.5 });
+      drawText(c, '  if (u.age > 25) res.push(u);', 1212, 288, { font: 'code', size: 13.5 });
+      drawText(c, '}', 1212, 316, { font: 'code', size: 13.5 });
+
+      // Zone B: Annotated SQL Query Anatomy
+      drawZone(rc, c, 24, 412, 745, 616, 'Zone B: Annotated SQL Query Anatomy', P.purple, 810);
+
+      drawBox(rc, 55, 535, 685, 115, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, strokeWidth: 2.2, seed: 811 });
+      drawText(c, 'SELECT', 80, 602, { font: 'code', size: 23, color: P.blue.stroke });
+      drawText(c, 'name', 195, 602, { font: 'code', size: 23, color: P.green.stroke });
+      drawText(c, 'FROM', 280, 602, { font: 'code', size: 23, color: P.blue.stroke });
+      drawText(c, 'users', 368, 602, { font: 'code', size: 23, color: P.green.stroke });
+      drawText(c, 'WHERE', 465, 602, { font: 'code', size: 23, color: P.blue.stroke });
+      drawText(c, 'age', 562, 602, { font: 'code', size: 23, color: P.green.stroke });
+      drawText(c, '>', 625, 602, { font: 'code', size: 23, color: P.red.stroke });
+      drawText(c, '25;', 660, 602, { font: 'code', size: 23, color: P.orange.stroke });
+
+      // Callout arrows & labels
+      drawArrow(rc, c, 125, 530, 125, 485, { stroke: P.blue.stroke, seed: 812 });
+      drawBox(rc, 55, 470, 215, 44, P.blue, { seed: 813 });
+      drawText(c, 'Keywords (SELECT/FROM)', 162, 498, { size: 15, align: 'center' });
+
+      drawArrow(rc, c, 405, 530, 405, 485, { stroke: P.green.stroke, seed: 814 });
+      drawBox(rc, 300, 470, 225, 44, P.green, { seed: 815 });
+      drawText(c, 'Identifiers (Cols/Tables)', 412, 498, { size: 15, align: 'center' });
+
+      drawArrow(rc, c, 632, 655, 535, 710, { stroke: P.red.stroke, seed: 816 });
+      drawBox(rc, 395, 715, 175, 46, P.red, { seed: 817 });
+      drawText(c, 'Operator (>)', 482, 744, { size: 16, align: 'center' });
+
+      drawArrow(rc, c, 675, 655, 675, 710, { stroke: P.orange.stroke, seed: 818 });
+      drawBox(rc, 595, 715, 145, 46, P.orange, { seed: 819 });
+      drawText(c, 'Literal (25)', 667, 744, { size: 16, align: 'center' });
+
+      drawBox(rc, 55, 800, 685, 195, P.yellow, { seed: 820 });
+      drawText(c, 'SQL Sub-Languages Quick Map:', 78, 836, { font: 'title', size: 24 });
+      drawText(c, '• DDL (Definition):   CREATE, ALTER, DROP, TRUNCATE', 78, 876, { font: 'code', size: 14 });
+      drawText(c, '• DML (Manipulation): INSERT, UPDATE, DELETE', 78, 910, { font: 'code', size: 14 });
+      drawText(c, '• DQL (Query):        SELECT', 78, 944, { font: 'code', size: 14 });
+      drawText(c, '• DCL / TCL:          GRANT, REVOKE / COMMIT, ROLLBACK', 78, 978, { font: 'code', size: 14 });
+
+      // Zone C: DDL Visual Cheat Sheet
+      drawZone(rc, c, 788, 412, 788, 616, 'Zone C: DDL Cheat Sheet (CREATE TABLE & ALTER TABLE)', P.green, 825);
+
+      drawBox(rc, 815, 475, 735, 345, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 826 });
+      const ddlLines = [
+        'CREATE TABLE employees (',
+        '  id        SERIAL PRIMARY KEY,',
+        '  name      VARCHAR(50) NOT NULL,',
+        '  salary    NUMERIC(10, 2) CHECK (salary > 0),',
+        '  is_active BOOLEAN DEFAULT TRUE,',
+        '  dept_id   INT REFERENCES departments(id)',
+        ');'
+      ];
+      ddlLines.forEach((l, i) => {
+        drawText(c, l, 840, 520 + i * 42, { font: 'code', size: 15.5, color: i === 0 || i === 6 ? P.blue.stroke : P.ink });
+      });
+
+      drawBox(rc, 815, 845, 735, 155, P.purple, { seed: 827 });
+      drawText(c, 'ALTER TABLE Operations:', 840, 880, { font: 'title', size: 23 });
+      drawText(c, '• ALTER TABLE employees ADD COLUMN email VARCHAR(100);', 840, 916, { font: 'code', size: 13.5 });
+      drawText(c, '• ALTER TABLE employees RENAME COLUMN name TO full_name;', 840, 948, { font: 'code', size: 13.5 });
+      drawText(c, '• ALTER TABLE employees DROP COLUMN is_active;', 840, 980, { font: 'code', size: 13.5 });
+    }
+
+    // --- SQL-2: DML & DQL ---
+    function renderSQL2(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[8]);
+
+      // Zone A: DML 3-Card Strip
+      drawZone(rc, c, 24, 88, 1552, 310, 'Zone A: DML Operations (INSERT, UPDATE, DELETE + ON DELETE CASCADE)', P.orange, 900);
+
+      // INSERT
+      drawBox(rc, 48, 152, 480, 222, P.green, { seed: 901 });
+      drawText(c, '1. INSERT INTO (Single & Bulk)', 68, 186, { font: 'title', size: 23 });
+      drawBox(rc, 66, 202, 444, 152, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 902 });
+      drawText(c, 'INSERT INTO users (name, age)', 82, 236, { font: 'code', size: 13.5, color: P.green.stroke });
+      drawText(c, 'VALUES', 82, 266, { font: 'code', size: 13.5 });
+      drawText(c, "  ('Aarav', 24),", 82, 296, { font: 'code', size: 13.5 });
+      drawText(c, "  ('Meera', 29);", 82, 326, { font: 'code', size: 13.5 });
+
+      // UPDATE
+      drawBox(rc, 558, 152, 480, 222, P.yellow, { seed: 903 });
+      drawText(c, '2. UPDATE ... SET ... WHERE', 578, 186, { font: 'title', size: 23 });
+      drawBox(rc, 576, 202, 444, 102, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 904 });
+      drawText(c, 'UPDATE products SET price = 499', 592, 238, { font: 'code', size: 13.5, color: P.orange.stroke });
+      drawText(c, 'WHERE product_id = 12;', 592, 274, { font: 'code', size: 13.5 });
+      drawText(c, '⚠ WARNING: Missing WHERE updates EVERY row!', 578, 344, { size: 16, color: P.red.stroke });
+
+      // DELETE + CASCADE
+      drawBox(rc, 1068, 152, 484, 222, P.red, { seed: 905 });
+      drawText(c, '3. DELETE + ON DELETE CASCADE', 1088, 186, { font: 'title', size: 23, color: P.red.stroke });
+      drawText(c, 'DELETE FROM orders WHERE id = 5;', 1088, 224, { font: 'code', size: 14 });
+      drawBox(rc, 1088, 255, 110, 56, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.red.stroke, seed: 906 });
+      drawText(c, 'orders', 1143, 289, { font: 'code', size: 13.5, align: 'center' });
+      drawArrow(rc, c, 1202, 283, 1260, 265, { stroke: P.red.stroke, head: 8, seed: 907 });
+      drawArrow(rc, c, 1202, 283, 1260, 315, { stroke: P.red.stroke, head: 8, seed: 908 });
+      drawBox(rc, 1265, 240, 145, 42, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 909 });
+      drawText(c, 'order_items', 1337, 267, { font: 'code', size: 13, align: 'center' });
+      drawBox(rc, 1265, 294, 145, 42, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 910 });
+      drawText(c, 'payments', 1337, 321, { font: 'code', size: 13, align: 'center' });
+      drawText(c, 'Domino', 1475, 285, { size: 16, align: 'center', color: P.red.stroke });
+      drawText(c, 'Delete!', 1475, 308, { size: 16, align: 'center', color: P.red.stroke });
+
+      // Zone B: DQL Filtering Toolkit
+      drawZone(rc, c, 24, 418, 865, 610, 'Zone B: DQL Filtering Toolkit', P.blue, 915);
+      const filters = [
+        ['DISTINCT & AS', 'SELECT DISTINCT city AS user_city FROM users;'],
+        ['AND / OR / NOT', 'WHERE price > 100 AND NOT is_archived'],
+        ['BETWEEN (Inclusive)', 'WHERE price BETWEEN 50 AND 200  (includes 50 & 200)'],
+        ['IN (...)', "WHERE status IN ('PAID', 'SHIPPED', 'DELIVERED')"],
+        ['LIKE (Pattern)', "WHERE name LIKE '%less%'   (% = any chars, _ = 1 char)"],
+        ['IS NULL / IS NOT NULL', 'WHERE phone IS NULL   (⚠ NEVER use phone = NULL!)'],
+        ['COALESCE()', "SELECT COALESCE(phone, 'Unavailable') FROM users;"]
+      ];
+      filters.forEach((f, i) => {
+        const fy = 482 + i * 74;
+        drawBox(rc, 48, fy, 220, 60, i % 2 === 0 ? P.blue : P.purple, { seed: 920 + i });
+        drawText(c, f[0], 158, fy + 36, { font: 'code', size: 13.5, align: 'center' });
+        drawBox(rc, 278, fy, 588, 60, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 930 + i });
+        drawText(c, f[1], 296, fy + 36, { font: 'code', size: 13.5, color: i === 5 ? P.red.stroke : P.ink });
+      });
+
+      // Zone C: Sorting & Pagination
+      drawZone(rc, c, 910, 418, 666, 610, 'Zone C: Sorting & Pagination (ORDER BY, LIMIT, OFFSET)', P.purple, 940);
+
+      drawBox(rc, 938, 488, 610, 95, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 941 });
+      drawText(c, 'SELECT * FROM products', 960, 524, { font: 'code', size: 15.5 });
+      drawText(c, 'ORDER BY price DESC  LIMIT 10  OFFSET 20;', 960, 560, { font: 'code', size: 15.5, color: P.purple.stroke });
+
+      // Visual Page Blocks
+      const pages = [
+        { p: 'Page 1', r: 'Rows 1–10', o: 'OFFSET 0', col: P.blue },
+        { p: 'Page 2', r: 'Rows 11–20', o: 'OFFSET 10', col: P.blue },
+        { p: 'Page 3 ✓', r: 'Rows 21–30', o: 'OFFSET 20', col: P.green }
+      ];
+      pages.forEach((pg, i) => {
+        const px = 938 + i * 210;
+        drawBox(rc, px, 620, 190, 165, pg.col, { seed: 945 + i });
+        drawText(c, pg.p, px + 95, 664, { font: 'title', size: 25, align: 'center' });
+        drawText(c, pg.r, px + 95, 708, { size: 18, align: 'center' });
+        drawText(c, pg.o, px + 95, 752, { font: 'code', size: 14, align: 'center', color: P.ink });
+      });
+
+      drawBox(rc, 938, 830, 610, 155, P.yellow, { seed: 950 });
+      drawText(c, 'Pagination Formula:', 1243, 875, { font: 'title', size: 26, align: 'center' });
+      drawText(c, 'OFFSET = (page - 1) * LIMIT', 1243, 930, { font: 'code', size: 22, align: 'center', color: P.orange.stroke });
+    }
+
+    // --- SQL-3: Visual SQL Joins & Patterns ---
+    function renderSQL3(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[9]);
+
+      // Zone A: 5 Hand-Drawn Venn Diagrams
+      drawZone(rc, c, 24, 88, 1552, 345, 'Zone A: 5 Visual SQL Join Venn Diagrams', P.blue, 1000);
+
+      const joins = [
+        { n: 'INNER JOIN', d: 'Only matching rows in BOTH', cL: 'none', cR: 'none', mid: P.green },
+        { n: 'LEFT JOIN', d: 'All Left + matched Right (else NULL)', cL: P.blue.fill, cR: 'none', mid: P.blue },
+        { n: 'RIGHT JOIN', d: 'All Right + matched Left (else NULL)', cL: 'none', cR: P.purple.fill, mid: P.purple },
+        { n: 'FULL OUTER', d: 'All rows from BOTH tables', cL: P.orange.fill, cR: P.orange.fill, mid: P.orange },
+        { n: 'CROSS JOIN', d: 'Cartesian Product (M × N rows)', cL: P.yellow.fill, cR: P.yellow.fill, mid: P.yellow }
+      ];
+
+      joins.forEach((j, i) => {
+        const jx = 46 + i * 305;
+        drawBox(rc, jx, 152, 286, 258, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.zoneBorder, seed: 1005 + i });
+        drawText(c, j.n, jx + 143, 185, { font: 'code', size: 16, align: 'center', color: j.mid.stroke });
+
+        if (i < 4) {
+          rc.circle(jx + 112, 268, 102, { fill: j.cL, fillStyle: 'hachure', hachureGap: 7, stroke: P.ink, strokeWidth: 1.8, seed: 1010 + i });
+          rc.circle(jx + 174, 268, 102, { fill: j.cR, fillStyle: 'hachure', hachureGap: 7, stroke: P.ink, strokeWidth: 1.8, seed: 1020 + i });
+          if (i === 0) {
+            // Highlight center intersection for INNER JOIN
+            rc.ellipse(jx + 143, 268, 36, 78, { fill: P.green.fill, fillStyle: 'hachure', hachureGap: 5, stroke: P.green.stroke, seed: 1030 });
+          }
+          drawText(c, 'L', jx + 92, 274, { font: 'code', size: 15, align: 'center' });
+          drawText(c, 'R', jx + 194, 274, { font: 'code', size: 15, align: 'center' });
+        } else {
+          // Cross Join Grid
+          drawText(c, 'A × B', jx + 143, 278, { font: 'code', size: 28, align: 'center', color: P.orange.stroke });
+        }
+
+        drawText(c, j.d, jx + 143, 375, { size: 15, align: 'center', color: P.muted });
+      });
+
+      // Zone B: Multi-Table E-Commerce Join Chain
+      drawZone(rc, c, 24, 452, 1552, 220, 'Zone B: Multi-Table E-Commerce Join Chain', P.green, 1040);
+
+      const tbls = [
+        { t: 'customers (cu)', k: 'PK: id', col: P.blue },
+        { t: 'orders (o)', k: 'FK: customer_id', col: P.purple },
+        { t: 'order_items (oi)', k: 'FK: order_id, prod_id', col: P.orange },
+        { t: 'products (p)', k: 'FK: category_id', col: P.green },
+        { t: 'categories (c)', k: 'PK: id', col: P.yellow }
+      ];
+      tbls.forEach((tb, i) => {
+        const tx = 50 + i * 310;
+        drawBox(rc, tx, 522, 245, 118, tb.col, { seed: 1045 + i });
+        drawText(c, tb.t, tx + 122, 566, { font: 'code', size: 15, align: 'center' });
+        drawText(c, tb.k, tx + 122, 604, { font: 'code', size: 12.5, align: 'center', color: P.muted });
+        if (i < 4) drawArrow(rc, c, tx + 248, 581, tx + 306, 581, { stroke: P.ink, label: 'JOIN', labelSize: 12, seed: 1055 + i });
+      });
+
+      // Zone C: Anti-Join & Self-Join Patterns
+      drawZone(rc, c, 24, 692, 1552, 336, 'Zone C: Two Essential Real-World Join Patterns (Anti-Join & Self-Join)', P.purple, 1060);
+
+      // Anti-Join
+      drawBox(rc, 50, 756, 735, 248, P.red, { seed: 1061 });
+      drawText(c, '1. Anti-Join (Find Unpaid Orders / Inactive Customers)', 72, 792, { font: 'title', size: 23, color: P.red.stroke });
+      drawBox(rc, 72, 810, 690, 170, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1062 });
+      drawText(c, 'SELECT c.name FROM customers c', 92, 848, { font: 'code', size: 15 });
+      drawText(c, 'LEFT JOIN orders o ON c.id = o.customer_id', 92, 886, { font: 'code', size: 15, color: P.blue.stroke });
+      drawText(c, 'WHERE o.id IS NULL;   -- Keeps ONLY unmatched left rows!', 92, 924, { font: 'code', size: 14.5, color: P.red.stroke });
+
+      // Self-Join
+      drawBox(rc, 815, 756, 735, 248, P.blue, { seed: 1063 });
+      drawText(c, '2. Self-Join (Employee ↔ Manager Hierarchy)', 837, 792, { font: 'title', size: 23, color: P.blue.stroke });
+      drawBox(rc, 837, 810, 690, 170, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1064 });
+      drawText(c, 'SELECT emp.name AS employee, mgr.name AS manager', 857, 848, { font: 'code', size: 14.5 });
+      drawText(c, 'FROM employees emp', 857, 886, { font: 'code', size: 14.5, color: P.purple.stroke });
+      drawText(c, 'LEFT JOIN employees mgr ON emp.manager_id = mgr.emp_id;', 857, 924, { font: 'code', size: 14, color: P.green.stroke });
+    }
+
+    // --- SQL-4: Aggregations, GROUP BY & HAVING ---
+    function renderSQL4(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[10]);
+
+      // Zone A: Aggregate Functions Funnel
+      drawZone(rc, c, 24, 88, 760, 490, 'Zone A: Aggregate Functions Visual Funnel (33 Rows → 1 Summary Row)', P.blue, 1100);
+
+      drawBox(rc, 55, 155, 698, 78, P.blue, { seed: 1101 });
+      drawText(c, '33 Raw Product Rows (price, category_id, rating, ...)', 404, 202, { font: 'title', size: 24, align: 'center' });
+
+      drawArrow(rc, c, 404, 238, 404, 286, { stroke: P.blue.stroke, strokeWidth: 2.5, label: 'Aggregate Funnel', labelDx: 72, seed: 1102 });
+
+      drawBox(rc, 55, 294, 698, 255, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 1103 });
+      const aggs = [
+        ['COUNT(*)', 'Counts ALL rows (including NULLs)'],
+        ['COUNT(col)', 'Counts non-NULL values only (skips NULL!)'],
+        ['COUNT(DISTINCT col)', 'Counts unique non-NULL values'],
+        ['SUM() / AVG()', 'Total sum & average (wrap with ROUND(x, 2))'],
+        ['MIN() / MAX()', 'Smallest & largest value in column']
+      ];
+      aggs.forEach((a, i) => {
+        drawText(c, a[0], 78, 336 + i * 44, { font: 'code', size: 14.5, color: P.blue.stroke });
+        drawText(c, '→  ' + a[1], 295, 336 + i * 44, { size: 16.5 });
+      });
+
+      // Zone B: GROUP BY Buckets
+      drawZone(rc, c, 804, 88, 772, 490, 'Zone B: GROUP BY Buckets (Single & Multi-Column)', P.green, 1110);
+
+      const buckets = [
+        { t: 'Category 1 (Tech)', rows: '12 rows', avg: 'AVG = ₹4,200', col: P.blue },
+        { t: 'Category 2 (Books)', rows: '14 rows', avg: 'AVG = ₹550', col: P.purple },
+        { t: 'Category 3 (Gear)', rows: '7 rows', avg: 'AVG = ₹1,890', col: P.orange }
+      ];
+      buckets.forEach((b, i) => {
+        const bx = 830 + i * 246;
+        drawBox(rc, bx, 162, 228, 225, b.col, { seed: 1115 + i });
+        drawText(c, b.t, bx + 114, 202, { font: 'title', size: 21, align: 'center' });
+        drawBox(rc, bx + 18, 224, 192, 62, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1120 + i });
+        drawText(c, b.rows, bx + 114, 261, { font: 'code', size: 15, align: 'center' });
+        drawText(c, b.avg, bx + 114, 344, { font: 'code', size: 15, align: 'center', color: b.col.stroke });
+      });
+
+      drawBox(rc, 830, 415, 720, 134, P.yellow, { seed: 1125 });
+      drawText(c, 'Multi-Column GROUP BY:', 852, 452, { font: 'title', size: 23 });
+      drawText(c, 'GROUP BY category_id, is_active', 852, 490, { font: 'code', size: 16, color: P.orange.stroke });
+      drawText(c, 'Creates sub-buckets for every unique (category_id, is_active) pair!', 852, 526, { size: 16 });
+
+      // Zone C: WHERE vs HAVING Execution Order Pipeline
+      drawZone(rc, c, 24, 600, 1552, 428, 'Zone C: WHERE vs. HAVING — Full SQL Execution Order Pipeline', P.purple, 1130);
+
+      const pipe = [
+        { n: '1. FROM / JOIN', d: 'Load & join tables', col: P.blue },
+        { n: '2. WHERE', d: 'Filter RAW rows', col: P.red },
+        { n: '3. GROUP BY', d: 'Form buckets', col: P.orange },
+        { n: '4. HAVING', d: 'Filter GROUPS', col: P.purple },
+        { n: '5. SELECT', d: 'Pick cols & aggs', col: P.green },
+        { n: '6. ORDER BY', d: 'Sort results', col: P.yellow },
+        { n: '7. LIMIT', d: 'Slice final rows', col: P.blue }
+      ];
+      pipe.forEach((p, i) => {
+        const px = 46 + i * 218;
+        drawBox(rc, px, 680, 192, 145, p.col, { seed: 1135 + i });
+        drawText(c, p.n, px + 96, 730, { font: 'code', size: 15, align: 'center' });
+        drawText(c, p.d, px + 96, 778, { size: 16, align: 'center', color: P.muted });
+        if (i < 6) drawArrow(rc, c, px + 195, 752, px + 215, 752, { stroke: P.ink, head: 8, seed: 1145 + i });
+      });
+
+      drawBox(rc, 46, 868, 1506, 128, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.purple.stroke, seed: 1155 });
+      drawText(c, 'Golden Rule:  WHERE runs BEFORE GROUP BY (cannot use COUNT/SUM).   HAVING runs AFTER GROUP BY (filters aggregated buckets)!', 799, 916, { size: 19, align: 'center', color: P.purple.stroke });
+      drawText(c, 'Example:  SELECT dept_id, COUNT(*) FROM emp WHERE is_active = TRUE GROUP BY dept_id HAVING COUNT(*) > 5;', 799, 962, { font: 'code', size: 14.5, align: 'center' });
+    }
+
+    // --- SQL-5: Subqueries, CTEs, Window Functions, UNION & Indexes ---
+    function renderSQL5(rc, c) {
+      const P = getPalette();
+      drawBoardBanner(rc, c, MODULES[11]);
+
+      // Zone A: Subqueries vs CTE
+      drawZone(rc, c, 24, 88, 760, 520, 'Zone A: Subqueries vs. CTE (Common Table Expressions)', P.blue, 1200);
+
+      drawBox(rc, 48, 152, 712, 195, P.orange, { seed: 1201 });
+      drawText(c, 'Subqueries (WHERE IN, Scalar > AVG, FROM Derived Table)', 68, 184, { font: 'title', size: 22 });
+      drawBox(rc, 68, 200, 672, 128, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1202 });
+      drawText(c, 'SELECT name, price FROM products', 86, 232, { font: 'code', size: 14 });
+      drawText(c, 'WHERE price > (SELECT AVG(price) FROM products);', 86, 266, { font: 'code', size: 14, color: P.orange.stroke });
+      drawText(c, '-- Nested inside-out; harder to read when deeply nested.', 86, 304, { font: 'code', size: 12.5, color: P.muted });
+
+      drawBox(rc, 48, 368, 712, 215, P.green, { seed: 1203 });
+      drawText(c, 'CTE — WITH Clause (Top-to-Bottom Readable & Reusable!)', 68, 400, { font: 'title', size: 22, color: P.green.stroke });
+      drawBox(rc, 68, 416, 672, 148, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1204 });
+      drawText(c, 'WITH customer_total AS (', 86, 448, { font: 'code', size: 14, color: P.green.stroke });
+      drawText(c, '  SELECT customer_id, SUM(amount) AS total FROM orders GROUP BY 1', 86, 478, { font: 'code', size: 13 });
+      drawText(c, ')', 86, 506, { font: 'code', size: 14, color: P.green.stroke });
+      drawText(c, 'SELECT * FROM customer_total WHERE total > 5000;', 86, 538, { font: 'code', size: 14 });
+
+      // Zone B: Window Functions
+      drawZone(rc, c, 804, 88, 772, 520, 'Zone B: Window Functions (Preserves ALL Rows!)', P.purple, 1210);
+
+      drawBox(rc, 830, 152, 720, 88, P.purple, { seed: 1211 });
+      drawText(c, 'OVER (PARTITION BY category_id ORDER BY price DESC)', 1190, 192, { font: 'code', size: 15.5, align: 'center', color: P.purple.stroke });
+      drawText(c, 'Unlike GROUP BY (collapses rows), Window Functions keep every original row!', 1190, 224, { size: 16, align: 'center' });
+
+      // Side-by-side ranking comparison table on tied prices (149, 149)
+      drawBox(rc, 830, 262, 720, 320, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.ink, seed: 1212 });
+      drawText(c, 'Product | Price | ROW_NUMBER() | RANK() | DENSE_RANK()', 856, 304, { font: 'code', size: 14.5, color: P.purple.stroke });
+      rc.line(845, 318, 1535, 318, { stroke: P.zoneBorder, seed: 1213 });
+
+      const winRows = [
+        ['Item A  |  299  |      1       |   1    |      1', P.ink],
+        ['Item B  |  149  |      2       |   2    |      2   (Tie!)', P.blue.stroke],
+        ['Item C  |  149  |      3       |   2    |      2   (Tie!)', P.blue.stroke],
+        ['Item D  |   99  |      4       |   4    |      3', P.green.stroke]
+      ];
+      winRows.forEach((wr, i) => {
+        drawText(c, wr[0], 856, 366 + i * 50, { font: 'code', size: 15, color: wr[1] });
+      });
+      drawText(c, 'RANK() skips 3 → jumps to 4!    DENSE_RANK() does NOT skip (goes 2 → 3)!', 1190, 560, { size: 16, align: 'center', color: P.red.stroke });
+
+      // Zone C: UNION vs UNION ALL + Indexes
+      drawZone(rc, c, 24, 628, 1552, 400, 'Zone C: Set Operations (UNION vs. UNION ALL) & SQL Index Syntax', P.yellow, 1220);
+
+      // UNION vs UNION ALL
+      drawBox(rc, 50, 694, 755, 306, P.blue, { seed: 1221 });
+      drawText(c, 'Set Operations: UNION vs. UNION ALL', 74, 734, { font: 'title', size: 25 });
+      drawBox(rc, 74, 756, 340, 155, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.blue.stroke, seed: 1222 });
+      drawText(c, 'UNION', 244, 792, { font: 'code', size: 18, align: 'center', color: P.blue.stroke });
+      drawText(c, 'Combines + DEDUPLICATES', 244, 834, { size: 17, align: 'center' });
+      drawText(c, '(Slower: requires sort/hash)', 244, 870, { size: 15, align: 'center', color: P.muted });
+
+      drawBox(rc, 438, 756, 340, 155, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 1223 });
+      drawText(c, 'UNION ALL', 608, 792, { font: 'code', size: 18, align: 'center', color: P.green.stroke });
+      drawText(c, 'Combines + KEEPS duplicates', 608, 834, { size: 17, align: 'center' });
+      drawText(c, '(Faster: no dedup overhead)', 608, 870, { size: 15, align: 'center', color: P.muted });
+
+      drawText(c, 'Rule: Both SELECT queries MUST have the exact same column count & compatible data types!', 74, 962, { size: 16 });
+
+      // Index Syntax Card
+      drawBox(rc, 830, 694, 720, 306, P.green, { seed: 1224 });
+      drawText(c, 'SQL Index Creation Syntax', 856, 734, { font: 'title', size: 25 });
+      drawBox(rc, 856, 760, 668, 92, P.cardBg, { fill: P.cardBg, fillStyle: 'solid', stroke: P.green.stroke, seed: 1225 });
+      drawText(c, 'CREATE INDEX idx_customer_email', 878, 798, { font: 'code', size: 16, color: P.green.stroke });
+      drawText(c, 'ON customers(email);', 878, 832, { font: 'code', size: 16 });
+
+      drawText(c, '✓ Dramatically speeds up WHERE, JOIN, and ORDER BY lookups.', 856, 900, { size: 17 });
+      drawText(c, '✗ Trade-off: Extra disk space + slightly slower INSERT/UPDATE/DELETE.', 856, 940, { size: 17, color: P.red.stroke });
+    }
+
+    // =========================================================================
+    // 7. MAIN CANVAS RENDER LOOP
+    // =========================================================================
+    function renderModuleToContext(targetCtx, targetCanvas, modId) {
+      const rc = rough.canvas(targetCanvas);
+      const map = {
+        'DBMS-1': renderDBMS1,
+        'DBMS-2': renderDBMS2,
+        'DBMS-3': renderDBMS3,
+        'DBMS-4': renderDBMS4,
+        'DBMS-5': renderDBMS5,
+        'DBMS-6': renderDBMS6,
+        'DBMS-7': renderDBMS7,
+        'SQL-1': renderSQL1,
+        'SQL-2': renderSQL2,
+        'SQL-3': renderSQL3,
+        'SQL-4': renderSQL4,
+        'SQL-5': renderSQL5
+      };
+      if (map[modId]) map[modId](rc, targetCtx);
+    }
+
+    function drawDotGrid(targetCtx, w, h, offsetX, offsetY, currentZoom) {
+      const P = getPalette();
+      const step = 28 * currentZoom;
+      if (step < 8) return;
+      targetCtx.fillStyle = P.dot;
+      const startX = ((offsetX % step) + step) % step;
+      const startY = ((offsetY % step) + step) % step;
+      for (let x = startX; x < w; x += step) {
+        for (let y = startY; y < h; y += step) {
+          targetCtx.beginPath();
+          targetCtx.arc(x, y, 1.35, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+    }
+
+    function renderCanvas() {
+      try {
+        const dpr = window.devicePixelRatio || 1;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        if (canvas.width !== Math.floor(vw * dpr) || canvas.height !== Math.floor(vh * dpr)) {
+          canvas.width = Math.floor(vw * dpr);
+          canvas.height = Math.floor(vh * dpr);
+        }
+
+        const P = getPalette();
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = P.canvasBg;
+        ctx.fillRect(0, 0, vw, vh);
+        drawDotGrid(ctx, vw, vh, panX, panY, zoom);
+
+        ctx.translate(panX, panY);
+        ctx.scale(zoom, zoom);
+
+        renderModuleToContext(ctx, canvas, activeModuleId);
+        ctx.restore();
+
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      } catch (err) {
+        console.error('Canvas render error:', err);
+      }
+    }
+
+    // =========================================================================
+    // 8. SIDEBAR, TRACK FILTER & NAVIGATION
+    // =========================================================================
+    function getFilteredModules() {
+      if (trackFilter === 'all') return MODULES;
+      return MODULES.filter(m => m.track === trackFilter);
+    }
+
+    function setTrackFilter(track) {
+      trackFilter = track;
+      document.querySelectorAll('[data-track]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.track === track);
+      });
+      const list = getFilteredModules();
+      if (!list.some(m => m.id === activeModuleId) && list.length > 0) {
+        activeModuleId = list[0].id;
+        fitToScreen();
+      }
+      renderSidebar();
+      renderCanvas();
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('module-list');
+      listEl.innerHTML = '';
+
+      const sections = [
+        { key: 'dbms', label: 'Part 1: Complete DBMS — CodeHelp' },
+        { key: 'sql', label: 'Part 2: Complete SQL — Chai aur Code' }
+      ];
+
+      sections.forEach(sec => {
+        if (trackFilter !== 'all' && trackFilter !== sec.key) return;
+        const mods = MODULES.filter(m => m.track === sec.key);
+
+        const secHeader = document.createElement('div');
+        secHeader.className = 'px-2 pt-1 text-xs font-bold uppercase tracking-wider opacity-70';
+        secHeader.textContent = sec.label;
+        listEl.appendChild(secHeader);
+
+        const group = document.createElement('div');
+        group.className = 'space-y-1.5';
+
+        mods.forEach(mod => {
+          const isActive = mod.id === activeModuleId;
+          const isDone = completedModules.has(mod.id);
+
+          const card = document.createElement('div');
+          card.className = `module-card p-2.5 flex items-start gap-2 ${isActive ? 'active' : ''}`;
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = isDone;
+          cb.className = 'mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0';
+          cb.title = 'Mark module as completed';
+          cb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (cb.checked) completedModules.add(mod.id);
+            else completedModules.delete(mod.id);
+            saveProgress();
+            updateProgressUI();
+          });
+
+          const info = document.createElement('div');
+          info.className = 'flex-1 min-w-0';
+          info.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-mono font-semibold opacity-80">${mod.id}</span>
+              <span class="text-[11px] font-mono opacity-60">${mod.time}</span>
+            </div>
+            <div class="font-bold text-sm leading-snug mt-0.5">${mod.title}</div>
+          `;
+
+          card.appendChild(cb);
+          card.appendChild(info);
+          card.addEventListener('click', () => {
+            activeModuleId = mod.id;
+            renderSidebar();
+            fitToScreen();
+          });
+          group.appendChild(card);
+        });
+
+        listEl.appendChild(group);
+      });
+
+      updateProgressUI();
+      updateNavButtons();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('dbms_sql_completed', JSON.stringify([...completedModules]));
+      } catch (e) {}
+    }
+
+    function updateProgressUI() {
+      const done = completedModules.size;
+      document.getElementById('progress-text').textContent = `${done} / 12 Done`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / 12) * 100)}%`;
+    }
+
+    function updateNavButtons() {
+      const list = getFilteredModules();
+      const idx = list.findIndex(m => m.id === activeModuleId);
+      document.getElementById('top-prev-btn').disabled = idx <= 0;
+      document.getElementById('top-next-btn').disabled = idx >= list.length - 1;
+    }
+
+    function navigateModule(delta) {
+      const list = getFilteredModules();
+      const idx = list.findIndex(m => m.id === activeModuleId);
+      const next = idx + delta;
+      if (next >= 0 && next < list.length) {
+        activeModuleId = list[next].id;
+        renderSidebar();
+        fitToScreen();
+      }
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      fitToScreen();
+    }
+
+    // =========================================================================
+    // 9. PAN, ZOOM, THEME & 2x PNG EXPORT
+    // =========================================================================
+    function fitToScreen() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 340 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+
+      zoom = Math.min(availW / BOARD_W, availH / BOARD_H, 1.05);
+      panX = leftOffset + (availW - BOARD_W * zoom) / 2;
+      panY = 74 + (availH - BOARD_H * zoom) / 2;
+      renderCanvas();
+    }
+
+    function zoomBy(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      const nextZoom = Math.min(Math.max(zoom * factor, 0.25), 3.0);
+      const ratio = nextZoom / zoom;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      zoom = nextZoom;
+      renderCanvas();
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-text').textContent = isDark ? 'Light' : 'Dark';
+      renderCanvas();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function exportPNG() {
+      try {
+        const exportScale = 2;
+        const off = document.createElement('canvas');
+        off.width = BOARD_W * exportScale;
+        off.height = BOARD_H * exportScale;
+        const octx = off.getContext('2d');
+        const P = getPalette();
+
+        octx.scale(exportScale, exportScale);
+        octx.fillStyle = P.canvasBg;
+        octx.fillRect(0, 0, BOARD_W, BOARD_H);
+        drawDotGrid(octx, BOARD_W, BOARD_H, 0, 0, 1);
+
+        renderModuleToContext(octx, off, activeModuleId);
+
+        const link = document.createElement('a');
+        link.download = `${activeModuleId.toLowerCase()}-${isDark ? 'dark' : 'light'}.png`;
+        link.href = off.toDataURL('image/png');
+        link.click();
+        showToast(`Exported ${activeModuleId} as 2× High-Res PNG!`);
+      } catch (err) {
+        console.error('PNG export failed:', err);
+        showToast('Export failed.');
+      }
+    }
+
+    // Mouse Pan & Wheel Zoom
+    canvasWrap.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      canvasWrap.classList.add('grabbing');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      renderCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      canvasWrap.classList.remove('grabbing');
+    });
+
+    canvasWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 0.91, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Touch Pan & Pinch Zoom
+    canvasWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        lastTouchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvasWrap.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        renderCanvas();
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomBy(dist / lastTouchDist, cx, cy);
+        lastTouchDist = dist;
+      }
+    }, { passive: false });
+
+    canvasWrap.addEventListener('touchend', () => {
+      isDragging = false;
+      lastTouchDist = null;
+    });
+
+    // =========================================================================
+    // 10. INITIALIZATION & DEEP-LINKING
+    // =========================================================================
+    const DBMS_SUBTOPIC_RECTS = {
+      'DBMS-2|Entities': { x: 24, y: 88, w: 765, h: 515 },
+      'DBMS-2|ER Diagrams': { x: 24, y: 88, w: 1552, h: 515 },
+      'DBMS-2|Relationships': { x: 24, y: 620, w: 1552, h: 408 },
+      'DBMS-3|PK/FK': { x: 24, y: 88, w: 1552, h: 535 },
+      'DBMS-3|Relational Algebra': { x: 24, y: 642, w: 1552, h: 386 },
+      'SQL-1|DDL/DML': { x: 788, y: 412, w: 788, h: 616 },
+      'SQL-3|JOIN types': { x: 24, y: 88, w: 1552, h: 345 },
+      'SQL-4|Aggregation': { x: 24, y: 88, w: 760, h: 490 },
+      'SQL-5|Subqueries': { x: 24, y: 88, w: 760, h: 520 },
+      'SQL-5|Window Functions': { x: 804, y: 88, w: 772, h: 520 },
+      'SQL-5|Execution Plans': { x: 24, y: 628, w: 1552, h: 400 },
+      'DBMS-4|Functional Dependencies': { x: 24, y: 88, w: 760, h: 415 },
+      'DBMS-4|1NF': { x: 24, y: 524, w: 1552, h: 504 },
+      'DBMS-4|2NF': { x: 24, y: 524, w: 1552, h: 504 },
+      'DBMS-4|3NF': { x: 24, y: 524, w: 1552, h: 504 },
+      'DBMS-4|BCNF': { x: 24, y: 524, w: 1552, h: 504 },
+      'DBMS-5|ACID': { x: 24, y: 88, w: 760, h: 465 },
+      'DBMS-5|Serializability': { x: 804, y: 88, w: 772, h: 465 },
+      'DBMS-5|2PL': { x: 24, y: 574, w: 1552, h: 454 },
+      'DBMS-5|Isolation Levels': { x: 804, y: 88, w: 772, h: 465 },
+      'DBMS-5|Deadlock': { x: 24, y: 574, w: 1552, h: 454 },
+      'DBMS-6|B-Tree': { x: 24, y: 88, w: 760, h: 445 },
+      'DBMS-6|B+ Tree': { x: 24, y: 88, w: 760, h: 445 },
+      'DBMS-6|Clustered Index': { x: 804, y: 88, w: 772, h: 445 },
+      'DBMS-6|Hash Index': { x: 804, y: 88, w: 772, h: 445 }
+    };
+    function focusBoardRect(rx, ry, rw, rh) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const leftOffset = (sidebarOpen && vw >= 1024) ? 340 : 16;
+      const availW = Math.max(vw - leftOffset - 24, 300);
+      const availH = Math.max(vh - 96, 300);
+      zoom = Math.min(availW / rw, availH / rh, 1.55);
+      panX = leftOffset + (availW - rw * zoom) / 2 - rx * zoom;
+      panY = 74 + (availH - rh * zoom) / 2 - ry * zoom;
+      renderCanvas();
+    }
+    function showSubtopicPill(label) {
+      let pill = document.getElementById('dbms-subtopic-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'dbms-subtopic-pill';
+        pill.style.cssText = 'position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:60;background:#1e293b;color:#f8fafc;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.22);';
+        document.body.appendChild(pill);
+      }
+      pill.innerHTML = `<span>Focused: ${label}</span><button onclick="document.getElementById('dbms-subtopic-pill').style.display='none';fitToScreen();" style="background:#3b82f6;color:#fff;border:none;border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer;">Full Module</button>`;
+      pill.style.display = 'flex';
+    }
+    function getDeepLinkTopic() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('topic=')) return decodeURIComponent(h.slice(6));
+      const p = new URLSearchParams(window.location.search).get('topic');
+      return p || '';
+    }
+    function applyDeepLinkTopic(raw) {
+      if (!raw) return false;
+      const [id, subPart] = raw.split('@');
+      if (!id || !MODULES.some(m => m.id === id)) return false;
+      activeModuleId = id;
+      if (typeof activeTrack !== 'undefined' && activeTrack !== 'all') {
+        const mod = MODULES.find(m => m.id === id);
+        if (mod && mod.track && mod.track !== activeTrack) {
+          setTrackFilter('all');
+        }
+      }
+      if (subPart) {
+        sidebarOpen = false;
+        sidebarEl.style.transform = 'translateX(-120%)';
+      }
+      renderSidebar();
+      const rect = subPart ? DBMS_SUBTOPIC_RECTS[`${id}|${subPart}`] : null;
+      if (rect) {
+        focusBoardRect(rect.x, rect.y, rect.w, rect.h);
+        showSubtopicPill(subPart);
+      } else {
+        fitToScreen();
+        if (subPart) showSubtopicPill(subPart);
+      }
+      return true;
+    }
+    window.addEventListener('hashchange', () => applyDeepLinkTopic(getDeepLinkTopic()));
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'jumpToTopic') applyDeepLinkTopic(e.data.topicId);
+    });
+    window.addEventListener('resize', () => fitToScreen());
+    window.addEventListener('load', () => {
+      sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-120%)';
+      if (!applyDeepLinkTopic(getDeepLinkTopic())) {
+        renderSidebar();
+        fitToScreen();
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    });
+  </script>
+</body>
+</html>

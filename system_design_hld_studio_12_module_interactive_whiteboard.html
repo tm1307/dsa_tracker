@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>System Design // HLD Studio — 12-Module Excalidraw Whiteboard</title>
+
+  <!-- Tailwind CSS for clean responsive layout & UI chrome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Rough.js 4.6.6 for authentic hand-drawn sketchy canvas diagrams -->
+  <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+
+  <!-- Handwritten & Technical Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-app: #f8f7f2;
+      --bg-sidebar: #fdfcf7;
+      --bg-card: #ffffff;
+      --bg-stage: #fdfcf7;
+      --dot-color: #d6d3c7;
+      --border: #e2dfd5;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --hover-bg: #f1efe6;
+      --active-bg: #dbeafe;
+      --active-text: #1d4ed8;
+      --active-border: #3b82f6;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --table-head: #f3f1e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-hand { font-family: 'Architects Daughter', cursive; }
+    .font-caveat { font-family: 'Caveat', cursive; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .sidebar-surface {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-ui {
+      border-radius: 8px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+    .btn-ui:hover:not(:disabled) { background-color: var(--hover-bg); }
+    .btn-ui.active {
+      background-color: var(--active-bg);
+      color: var(--active-text);
+      font-weight: 600;
+    }
+    .btn-ui:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .mod-item {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .mod-item:hover { background-color: var(--hover-bg); }
+    .mod-item.active {
+      background-color: var(--active-bg);
+      border-color: var(--active-border);
+      color: var(--active-text);
+    }
+
+    .concept-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+    .concept-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--active-border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+    .concept-card.search-match {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+    }
+
+    /* Interactive Rough.js Stage */
+    #stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      min-height: 380px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-stage);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage-wrap.grabbing { cursor: grabbing; }
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scheme-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      border: 1.5px solid rgba(128, 128, 128, 0.5);
+      flex-shrink: 0;
+    }
+
+    /* Slide-over Deep-Dive Drawer */
+    #drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    #drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    #deep-drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: 560px;
+      max-width: calc(100vw - 24px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      z-index: 70;
+      transform: translateX(112%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #deep-drawer.open { transform: translateX(0); }
+
+    .code-box {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 80;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="overflow-hidden">
+
+  <div class="flex h-screen w-screen overflow-hidden">
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar-surface w-[300px] max-w-[85vw] shrink-0 h-full flex flex-col transition-all duration-200 z-40 fixed lg:static inset-y-0 left-0">
+      <!-- Brand Header -->
+      <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div>
+          <div class="font-bold text-lg tracking-tight flex items-center gap-2">
+            <span>📐</span>
+            <span class="font-mono-code text-sm sm:text-base">System Design // HLD Studio</span>
+          </div>
+          <div class="text-xs mt-0.5" style="color: var(--text-muted);">12 Modules · Interview-Ready</div>
+        </div>
+        <button class="btn-ui px-2 py-1 text-sm lg:hidden" onclick="toggleSidebar()">✕</button>
+      </div>
+
+      <!-- Mastery Progress & Search -->
+      <div class="p-3.5 border-b space-y-2.5" style="border-color: var(--border);">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold">Mastery Progress</span>
+          <span id="progress-text" class="font-mono-code font-semibold" style="color: var(--active-text);">0 / 12 Mastered</span>
+        </div>
+        <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--border);">
+          <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search concept, sharding, raft..."
+          class="w-full px-3 py-1.5 text-xs rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-400"
+          style="background: var(--bg-card); border-color: var(--border); color: var(--text-main);"
+          oninput="onSearch(this.value)"
+        />
+
+        <!-- Track Filter Pills -->
+        <div class="flex flex-wrap gap-1 pt-0.5">
+          <button class="btn-ui active px-2 py-1 text-[11px] border" style="border-color: var(--border);" data-track="all" onclick="setTrack('all')">All</button>
+          <button class="btn-ui px-2 py-1 text-[11px] border" style="border-color: var(--border);" data-track="Core Infra" onclick="setTrack('Core Infra')">Core Infra</button>
+          <button class="btn-ui px-2 py-1 text-[11px] border" style="border-color: var(--border);" data-track="Data & Scale" onclick="setTrack('Data & Scale')">Data &amp; Scale</button>
+          <button class="btn-ui px-2 py-1 text-[11px] border" style="border-color: var(--border);" data-track="Distributed" onclick="setTrack('Distributed')">Distributed</button>
+          <button class="btn-ui px-2 py-1 text-[11px] border" style="border-color: var(--border);" data-track="HLD Designs" onclick="setTrack('HLD Designs')">HLD Designs</button>
+        </div>
+      </div>
+
+      <!-- Scrollable 12 Modules List -->
+      <div id="module-list" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-1.5"></div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Right Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      <!-- Top Toolbar -->
+      <header class="surface px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20" style="border-top:0; border-left:0; border-right:0;">
+        <!-- Left: Toggle + Active Module + Prev/Next -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button class="btn-ui px-2.5 py-1.5 text-sm border" style="border-color: var(--border);" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+          <div class="min-w-0">
+            <div id="top-mod-indicator" class="font-semibold text-sm sm:text-base truncate">Module 01 · Scaling Fundamentals</div>
+          </div>
+          <div class="hidden sm:flex items-center gap-1 ml-1">
+            <button id="top-prev" class="btn-ui px-2.5 py-1 text-xs border" style="border-color: var(--border);" onclick="navigateModule(-1)">← Prev</button>
+            <button id="top-next" class="btn-ui px-2.5 py-1 text-xs border" style="border-color: var(--border);" onclick="navigateModule(1)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Right: 5 Colour Schemes + Export PNG -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-0.5 p-0.5 rounded-lg border" style="border-color: var(--border);">
+            <button class="btn-ui active px-2 py-1 text-xs flex items-center gap-1" data-scheme="paper" onclick="setScheme('paper')" title="Paper Sketch">
+              <span class="scheme-dot" style="background:#fdfcf7;"></span><span class="hidden xl:inline">Paper</span>
+            </button>
+            <button class="btn-ui px-2 py-1 text-xs flex items-center gap-1" data-scheme="chalkboard" onclick="setScheme('chalkboard')" title="Dark Chalkboard">
+              <span class="scheme-dot" style="background:#181a20; border-color:#38bdf8;"></span><span class="hidden xl:inline">Chalk</span>
+            </button>
+            <button class="btn-ui px-2 py-1 text-xs flex items-center gap-1" data-scheme="blueprint" onclick="setScheme('blueprint')" title="Architect Blueprint">
+              <span class="scheme-dot" style="background:#0c2340; border-color:#7dd3fc;"></span><span class="hidden xl:inline">Blueprint</span>
+            </button>
+            <button class="btn-ui px-2 py-1 text-xs flex items-center gap-1" data-scheme="parchment" onclick="setScheme('parchment')" title="Warm Parchment">
+              <span class="scheme-dot" style="background:#f5ecd7; border-color:#9a3412;"></span><span class="hidden xl:inline">Parchment</span>
+            </button>
+            <button class="btn-ui px-2 py-1 text-xs flex items-center gap-1" data-scheme="sage" onclick="setScheme('sage')" title="Sage Studio">
+              <span class="scheme-dot" style="background:#eef4ec; border-color:#15803d;"></span><span class="hidden xl:inline">Sage</span>
+            </button>
+          </div>
+
+          <button class="btn-ui px-3 py-1.5 text-xs font-semibold border flex items-center gap-1.5" style="border-color: var(--border);" onclick="exportPNG()" title="Export Active Whiteboard as High-Res PNG">
+            <span>📸</span><span>Export PNG</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Active Module View -->
+      <main id="main-scroll" class="flex-1 overflow-y-auto thin-scroll p-4 sm:p-6 space-y-6">
+        <div class="max-w-7xl mx-auto space-y-6">
+          <!-- Module Header -->
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span id="mod-num-badge" class="text-xs font-mono-code font-semibold px-2.5 py-0.5 rounded-full" style="background: var(--active-bg); color: var(--active-text);">MODULE 01</span>
+                <span id="mod-track-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--text-muted);">Core Infra</span>
+              </div>
+              <h1 id="mod-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Scaling Fundamentals &amp; Capacity Estimation</h1>
+              <p id="mod-subtitle" class="text-sm mt-1" style="color: var(--text-muted);"></p>
+            </div>
+            <div class="text-xs font-mono-code" style="color: var(--text-muted);">
+              Drag canvas to pan · Scroll to zoom · Click concept cards for deep dive
+            </div>
+          </div>
+
+          <!-- Interactive Rough.js Whiteboard Stage -->
+          <section aria-label="Architecture Whiteboard">
+            <div id="stage-wrap">
+              <canvas id="board-canvas"></canvas>
+              <!-- Floating Pan/Zoom Controls -->
+              <div class="surface absolute bottom-3 right-3 rounded-xl px-1.5 py-1 flex items-center gap-1 shadow-md">
+                <button class="btn-ui px-2 py-0.5 text-base leading-none" onclick="zoomBy(0.85)" title="Zoom Out">−</button>
+                <span id="zoom-label" class="text-xs font-mono-code min-w-[42px] text-center">100%</span>
+                <button class="btn-ui px-2 py-0.5 text-base leading-none" onclick="zoomBy(1.18)" title="Zoom In">+</button>
+                <div class="w-px h-4 opacity-25 bg-current mx-0.5"></div>
+                <button class="btn-ui px-2 py-0.5 text-xs" onclick="fitToStage()" title="Reset View">Reset View</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Concept Breakdown Grid -->
+          <section>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <span>🧩</span><span>Core Concepts &amp; Architecture Breakdown</span>
+              </h2>
+              <span class="text-xs" style="color: var(--text-muted);">Click any card for Deep Dive →</span>
+            </div>
+            <div id="concept-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </section>
+
+          <!-- Module Trade-Off / Comparison Table -->
+          <section class="surface rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border); background: var(--table-head);">
+              <h2 id="table-title" class="text-base font-bold">⚖️ Key Trade-Offs &amp; Comparison</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm border-collapse">
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Module Footer -->
+          <footer class="surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <button id="foot-prev" class="btn-ui px-4 py-2 text-sm font-medium border" style="border-color: var(--border);" onclick="navigateModule(-1)">← Previous Module</button>
+            <button id="foot-master" class="px-5 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer" onclick="toggleActiveMastered()">
+              Mark Module as Mastered
+            </button>
+            <button id="foot-next" class="btn-ui px-4 py-2 text-sm font-medium border" style="border-color: var(--border);" onclick="navigateModule(1)">Next Module →</button>
+          </footer>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-Over Concept Deep-Dive Drawer -->
+  <div id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside id="deep-drawer" aria-hidden="true">
+    <div class="p-4 border-b flex items-start justify-between gap-3" style="border-color: var(--border);">
+      <div>
+        <span id="drawer-mod-tag" class="text-[11px] font-mono-code font-semibold px-2 py-0.5 rounded-md" style="background: var(--active-bg); color: var(--active-text);">MODULE 01</span>
+        <h3 id="drawer-title" class="text-xl font-bold mt-1.5 leading-snug">Concept Title</h3>
+      </div>
+      <button class="btn-ui px-2.5 py-1 text-base" onclick="closeDrawer()" title="Close (Esc)">✕</button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto thin-scroll p-5 space-y-5"></div>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast" class="surface rounded-xl px-4 py-2.5 text-xs font-medium shadow-lg">Exported PNG!</div>
+
+  <script>
+    // =========================================================================
+    // 1. 5 SWITCHABLE COLOUR SCHEMES
+    // =========================================================================
+    const SCHEMES = {
+      paper: {
+        name: 'Paper Sketch',
+        ui: {
+          bgApp: '#f6f5f0', bgSidebar: '#fdfcf7', bgCard: '#ffffff', bgStage: '#fdfcf7',
+          dot: '#d6d3c7', border: '#e2dfd5', textMain: '#1e293b', textMuted: '#64748b',
+          hoverBg: '#f1efe6', activeBg: '#dbeafe', activeText: '#1d4ed8', activeBorder: '#3b82f6',
+          codeBg: '#0f172a', codeText: '#e2e8f0', tableHead: '#f5f3ec'
+        },
+        canvas: {
+          bg: '#fdfcf7', dot: '#d6d3c7', ink: '#1e293b', muted: '#475569', card: '#ffffff',
+          blue:   { fill: '#dbeafe', stroke: '#2563eb' },
+          green:  { fill: '#d1fae5', stroke: '#059669' },
+          yellow: { fill: '#fef3c7', stroke: '#d97706' },
+          red:    { fill: '#ffe4e6', stroke: '#e11d48' },
+          purple: { fill: '#ede9fe', stroke: '#7c3aed' },
+          orange: { fill: '#ffedd5', stroke: '#ea580c' }
+        }
+      },
+      chalkboard: {
+        name: 'Dark Chalkboard',
+        ui: {
+          bgApp: '#12141a', bgSidebar: '#181b23', bgCard: '#1e222d', bgStage: '#161922',
+          dot: '#2d3345', border: '#31384a', textMain: '#f1f5f9', textMuted: '#94a3b8',
+          hoverBg: '#262b38', activeBg: '#164e63', activeText: '#67e8f9', activeBorder: '#22d3ee',
+          codeBg: '#0b0e14', codeText: '#e2e8f0', tableHead: '#242936'
+        },
+        canvas: {
+          bg: '#161922', dot: '#2d3345', ink: '#f1f5f9', muted: '#94a3b8', card: '#1f2430',
+          blue:   { fill: '#0c4a6e', stroke: '#38bdf8' },
+          green:  { fill: '#064e3b', stroke: '#34d399' },
+          yellow: { fill: '#451a03', stroke: '#fbbf24' },
+          red:    { fill: '#4c0519', stroke: '#fb7185' },
+          purple: { fill: '#2e1065', stroke: '#a78bfa' },
+          orange: { fill: '#431407', stroke: '#fb923c' }
+        }
+      },
+      blueprint: {
+        name: 'Architect Blueprint',
+        ui: {
+          bgApp: '#081b33', bgSidebar: '#0c2340', bgCard: '#102c4f', bgStage: '#0b213d',
+          dot: '#1d4473', border: '#25548a', textMain: '#f0f9ff', textMuted: '#93c5fd',
+          hoverBg: '#153761', activeBg: '#0369a1', activeText: '#e0f2fe', activeBorder: '#38bdf8',
+          codeBg: '#061426', codeText: '#e0f2fe', tableHead: '#13355e'
+        },
+        canvas: {
+          bg: '#0b213d', dot: '#1d4473', ink: '#f0f9ff', muted: '#93c5fd', card: '#102c4f',
+          blue:   { fill: '#0c4a6e', stroke: '#7dd3fc' },
+          green:  { fill: '#0f4c5c', stroke: '#5eead4' },
+          yellow: { fill: '#3b3216', stroke: '#fde047' },
+          red:    { fill: '#4c1d2e', stroke: '#fda4af' },
+          purple: { fill: '#26235c', stroke: '#c4b5fd' },
+          orange: { fill: '#472816', stroke: '#fdba74' }
+        }
+      },
+      parchment: {
+        name: 'Warm Parchment',
+        ui: {
+          bgApp: '#efe4cc', bgSidebar: '#f5ecd7', bgCard: '#fbf6e9', bgStage: '#f5ecd7',
+          dot: '#d4c3a1', border: '#d6c5a3', textMain: '#3b2618', textMuted: '#785a40',
+          hoverBg: '#eadcc0', activeBg: '#fed7aa', activeText: '#9a3412', activeBorder: '#c2410c',
+          codeBg: '#271c15', codeText: '#f5ecd7', tableHead: '#efe4cc'
+        },
+        canvas: {
+          bg: '#f5ecd7', dot: '#d4c3a1', ink: '#3b2618', muted: '#785a40', card: '#fffbf0',
+          blue:   { fill: '#dbe7e4', stroke: '#2c5f63' },
+          green:  { fill: '#e0e7cf', stroke: '#4d6b2a' },
+          yellow: { fill: '#f7e5b7', stroke: '#b45309' },
+          red:    { fill: '#f5d0c5', stroke: '#b91c1c' },
+          purple: { fill: '#e8d9e6', stroke: '#6b3fa0' },
+          orange: { fill: '#f9dcc4', stroke: '#c2410c' }
+        }
+      },
+      sage: {
+        name: 'Sage Studio',
+        ui: {
+          bgApp: '#e6efe3', bgSidebar: '#eef4ec', bgCard: '#f9fcf8', bgStage: '#eef4ec',
+          dot: '#c3d4be', border: '#cad9c6', textMain: '#1a2e22', textMuted: '#4e6b58',
+          hoverBg: '#ddeada', activeBg: '#dcfce7', activeText: '#166534', activeBorder: '#22c55e',
+          codeBg: '#16241b', codeText: '#ecfdf5', tableHead: '#e5efe2'
+        },
+        canvas: {
+          bg: '#eef4ec', dot: '#c3d4be', ink: '#1a2e22', muted: '#4e6b58', card: '#ffffff',
+          blue:   { fill: '#d8ebe9', stroke: '#0f766e' },
+          green:  { fill: '#d3f0d8', stroke: '#15803d' },
+          yellow: { fill: '#f7ecc5', stroke: '#a16207' },
+          red:    { fill: '#f9d8d3', stroke: '#c2410c' },
+          purple: { fill: '#e5dff2', stroke: '#6d28d9' },
+          orange: { fill: '#f6e1c8', stroke: '#b45309' }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. COMPLETE 12-MODULE SYSTEM DESIGN DATA
+    // =========================================================================
+    const MODULES = [
+      {
+        id: 'M01', num: '01', track: 'Core Infra',
+        title: 'Scaling Fundamentals & Capacity Estimation',
+        subtitle: 'Vertical vs Horizontal Scaling, Stateless Services, SPOF Elimination & Back-of-the-Envelope Math',
+        tableTitle: '⚖️ Vertical Scaling vs. Horizontal Scaling',
+        tableHeaders: ['Dimension', 'Vertical Scaling (Scale Up)', 'Horizontal Scaling (Scale Out)'],
+        tableRows: [
+          ['Mechanism', 'Add more CPU, RAM, NVMe to 1 machine', 'Add more commodity servers behind a Load Balancer'],
+          ['Hard Ceiling', 'Hits hardware & cost ceiling quickly', 'Theoretically near-infinite elasticity'],
+          ['Single Point of Failure', 'Yes — 1 box crashes = full outage', 'No — traffic routes around failed nodes'],
+          ['Data Consistency', 'Simple (single local memory/disk)', 'Harder — requires distributed state / shared DB'],
+          ['Best Use Case', 'Early-stage DBs, monolithic MVPs', 'Stateless web/API fleets, global scale']
+        ],
+        concepts: [
+          {
+            title: 'Vertical vs. Horizontal Scaling',
+            short: 'Upgrade one big server vs. add many stateless servers behind a load balancer.',
+            bullets: ['Scale Up: zero code changes, hard hardware limit', 'Scale Out: resilient, elastic, needs Load Balancer'],
+            mental: 'Vertical scaling is buying a bigger truck; horizontal scaling is buying a fleet of trucks. Most production architectures scale stateless app tiers horizontally while carefully partitioning stateful storage tiers.',
+            snippet: `// Rule of Thumb
+Traffic < 10k QPS  -> Vertical + Read Replicas often enough
+Traffic > 50k QPS  -> Horizontal stateless fleet + Sharding`,
+            tradeoffs: 'Horizontal scaling removes SPOF and unlocks auto-scaling, but introduces network hops, load balancing, and distributed state management.',
+            gotchas: ['Never claim "just scale horizontally" for a stateful SQL database without explaining sharding or read replicas.']
+          },
+          {
+            title: 'Stateless vs. Stateful Services',
+            short: 'Externalize session state to Redis/DB so any server can handle any user request.',
+            bullets: ['Stateful: sticky sessions, hard to auto-scale', 'Stateless: interchangeable nodes, trivial failover'],
+            mental: 'If Server A stores a user\'s login session in local RAM, Server B cannot serve that user. Moving sessions to a shared Redis cluster makes every app server identical and disposable.',
+            snippet: `// Stateless Request Flow
+Client (JWT / SessionID) -> Load Balancer -> Any App Server
+App Server -> Redis (GET session:<id>) -> Process -> Response`,
+            tradeoffs: 'Adds 1–2ms network hop to shared session store, but enables zero-downtime deployments and instant auto-scaling.',
+            gotchas: ['WebSocket gateways (chat/gaming) are inherently stateful because they hold open TCP sockets.']
+          },
+          {
+            title: 'Eliminating Single Points of Failure (SPOF)',
+            short: 'Identify every component whose crash brings down the entire system and add redundancy.',
+            bullets: ['Active-Active or Active-Passive failover', 'Multi-AZ & Multi-Region deployments'],
+            mental: 'Walk the request path from DNS to Disk. If any single box (LB, App, Cache, Primary DB) has only 1 instance, it is a SPOF.',
+            snippet: `Availability Math (Parallel Redundancy):
+1 server at 99%    -> 99.0%   (3.65 days/yr downtime)
+2 servers at 99%   -> 99.99%  (52.6 mins/yr downtime)
+A_parallel = 1 - (1 - A1) * (1 - A2)`,
+            tradeoffs: 'Redundancy doubles infrastructure cost and requires automated health checks and failover orchestration.',
+            gotchas: ['Adding 2 Load Balancers without Floating IP / DNS failover still leaves a SPOF.']
+          },
+          {
+            title: 'Back-of-the-Envelope Estimation',
+            short: 'Convert DAU into Average QPS, Peak QPS (2–3x), Storage, and Bandwidth in 2 minutes.',
+            bullets: ['1 day ≈ 86,400 sec ≈ 10^5 sec', 'Peak QPS ≈ 2× to 3× Average QPS'],
+            mental: 'Estimation proves whether you need 1 server or 100 servers, and whether data fits in RAM (Redis) or requires sharded disk.',
+            snippet: `// Example: 10M DAU, 10 reads/user/day, 1 KB payload
+Avg QPS   = (10^7 * 10) / 10^5  = 1,000 QPS
+Peak QPS  = 3 * 1,000           = 3,000 QPS
+Bandwidth = 3,000 * 1 KB        = 3 MB/s
+5-Yr Disk = 10^8 req/day * 1KB * 365 * 5 ≈ 180 TB`,
+            tradeoffs: 'Round aggressively (powers of 10) — interviewers test order-of-magnitude intuition, not exact arithmetic.',
+            gotchas: ['Always separate Read QPS from Write QPS; social apps are often 100:1 read-heavy.']
+          },
+          {
+            title: 'Latency Numbers Every Engineer Should Know',
+            short: 'Know the order-of-magnitude gap between L1 Cache, RAM, SSD, and Cross-DC Network.',
+            bullets: ['L1 Cache: 1 ns | RAM: 100 ns | SSD: 100 µs', 'Same-DC Network: 0.5 ms | Cross-Continent: 150 ms'],
+            mental: 'RAM is ~1,000x faster than SSD, and SSD is ~100x faster than HDD. Cross-continent network round trips (~150ms) dominate everything — which is why CDNs and caching matter.',
+            snippet: `L1 cache ref .............. 0.5 ns
+Main memory (RAM) ref ..... 100 ns
+SSD random read ........... 150 µs   (0.15 ms)
+Packet within same DC ..... 500 µs   (0.5 ms)
+HDD seek .................. 10 ms
+CA -> Netherlands RTT ..... 150 ms`,
+            tradeoffs: 'Trading a few MB of RAM for caching avoids hundreds of milliseconds of disk/network I/O.',
+            gotchas: ['Making 20 sequential DB queries per HTTP request (N+1 problem) adds 20× network RTTs!']
+          }
+        ]
+      },
+      {
+        id: 'M02', num: '02', track: 'Core Infra',
+        title: 'Load Balancing, Proxies & DNS',
+        subtitle: 'Forward vs Reverse Proxy, L4 vs L7 Load Balancers, Algorithms, Health Checks & Anycast DNS',
+        tableTitle: '⚖️ Layer 4 (Transport) vs. Layer 7 (Application) Load Balancer',
+        tableHeaders: ['Feature', 'L4 Load Balancer (TCP/UDP)', 'L7 Load Balancer (HTTP/HTTPS)'],
+        tableRows: [
+          ['Inspects', 'IP Address & Port only', 'URL Path, Headers, Cookies, HTTP Method'],
+          ['Routing', 'Simple packet forwarding (NAT)', 'Smart routing (/api -> API, /img -> Media)'],
+          ['TLS Termination', 'Pass-through (fast)', 'Terminates SSL/TLS at LB (offloads backends)'],
+          ['Performance', 'Ultra-high throughput, lowest latency', 'Slightly higher CPU due to HTTP parsing'],
+          ['Examples', 'AWS NLB, HAProxy (TCP mode)', 'AWS ALB, NGINX, Envoy']
+        ],
+        concepts: [
+          {
+            title: 'Forward Proxy vs. Reverse Proxy',
+            short: 'Forward proxy hides the Client from servers; Reverse proxy hides Servers from clients.',
+            bullets: ['Forward: VPNs, corporate firewalls, client privacy', 'Reverse: Load balancing, SSL termination, caching, WAF'],
+            mental: 'A Forward Proxy sits in front of clients and acts on their behalf. A Reverse Proxy sits in front of your backend servers so clients only ever see one public endpoint.',
+            snippet: `Forward:  Client -> [Forward Proxy] -> Internet -> Origin
+Reverse:  Client -> Internet -> [Reverse Proxy / NGINX] -> App 1..N`,
+            tradeoffs: 'Reverse proxies centralize SSL, compression, and DDoS protection, but must themselves be deployed in HA pairs.',
+            gotchas: ['Clients cannot tell how many backend servers exist behind a Reverse Proxy.']
+          },
+          {
+            title: 'L4 vs. L7 Load Balancing',
+            short: 'Choose L4 for raw TCP speed; choose L7 for HTTP path/header-based routing.',
+            bullets: ['L4: inspects IP/Port, maintains 1 TCP connection', 'L7: terminates TLS, inspects URLs/headers'],
+            mental: 'Many large systems stack both: an L4 balancer at the edge for massive TCP scale forwarding into L7 balancers (NGINX/Envoy) for smart microservice routing.',
+            snippet: `# NGINX L7 Path-Based Routing
+location /api/orders { proxy_pass http://order_pool; }
+location /api/users  { proxy_pass http://user_pool;  }`,
+            tradeoffs: 'L7 enables canary deploys and rate limiting at the edge at the cost of extra CPU for TLS & HTTP parsing.',
+            gotchas: ['With L7 TLS termination, backend servers receive client IP via the `X-Forwarded-For` header.']
+          },
+          {
+            title: 'Load Balancing Algorithms',
+            short: 'Round Robin, Weighted RR, Least Connections, and IP Hash.',
+            bullets: ['Round Robin: simple, assumes equal servers & requests', 'Least Connections: best for long-lived/variable requests'],
+            mental: 'Round Robin works great for uniform fast APIs. When request durations vary wildly (e.g., video uploads vs pings), Least Connections prevents slow requests from piling up on one server.',
+            snippet: `Round Robin:       S1 -> S2 -> S3 -> S1
+Weighted RR:       S1(3x) -> S2(1x)  // Heterogeneous hardware
+Least Connections: Pick server with min(active_conns)
+IP Hash:           hash(client_ip) % N  // Sticky routing`,
+            tradeoffs: 'IP Hash provides stickiness without cookies, but breaks when users sit behind a shared corporate NAT.',
+            gotchas: ['Weighted algorithms are essential when mixing older and newer instance types.']
+          },
+          {
+            title: 'Health Checks & Connection Draining',
+            short: 'Active HTTP/TCP probes remove dead nodes; draining finishes in-flight requests cleanly.',
+            bullets: ['Active probe: GET /health every 5s', 'Draining: stop new traffic, wait for active requests'],
+            mental: 'Without health checks, a load balancer keeps sending users to a crashed server. During deployments, connection draining prevents dropped HTTP 502 errors.',
+            snippet: `GET /health -> 200 OK (Check DB & critical deps)
+3 consecutive failures -> Mark UNHEALTHY -> Remove from pool`,
+            tradeoffs: 'Too-aggressive health check intervals can cause false positives under brief GC pauses.',
+            gotchas: ['A `/health` endpoint that checks a slow downstream DB can cascade-fail your entire fleet if the DB hiccups.']
+          },
+          {
+            title: 'GSLB & Anycast DNS',
+            short: 'Route global users to the nearest healthy region using GeoDNS or Anycast BGP.',
+            bullets: ['GeoDNS returns closest region IP based on user location', 'Anycast advertises 1 IP from all PoPs via BGP'],
+            mental: 'DNS is your first layer of load balancing. Anycast (used by Cloudflare & CDNs) lets BGP routers automatically send packets to the topologically closest data center.',
+            snippet: `User (Mumbai) -> GeoDNS -> 13.234.x.x (ap-south-1)
+User (London) -> GeoDNS -> 18.130.x.x (eu-west-2)`,
+            tradeoffs: 'DNS TTL caching delays failover (e.g. 60s TTL); Anycast fails over in seconds via BGP route withdrawal.',
+            gotchas: ['ISPs sometimes ignore very low DNS TTLs (like 5 seconds).']
+          }
+        ]
+      },
+      {
+        id: 'M03', num: '03', track: 'Core Infra',
+        title: 'Consistent Hashing & Virtual Nodes',
+        subtitle: 'Hash Ring (0 to 2^32-1), Clockwise Lookup, K/N Minimal Remapping & VNodes',
+        tableTitle: '⚖️ Modulo Hashing vs. Consistent Hashing',
+        tableHeaders: ['Property', 'Modulo: hash(key) % N', 'Consistent Hashing + VNodes'],
+        tableRows: [
+          ['Node Added / Removed', '~(N-1)/N keys remapped (Catastrophic!)', 'Only ~K/N keys remapped (Minimal)'],
+          ['Cache Stampede Risk', 'Huge — almost all cache keys miss', 'Low — only 1/N slice affected'],
+          ['Load Distribution', 'Uniform if hash is uniform', 'Uniform with 100–200 Virtual Nodes/server'],
+          ['Heterogeneous Hardware', 'Not supported', 'Assign more VNodes to beefier servers'],
+          ['Lookup Complexity', 'O(1)', 'O(log(N * V)) via Binary Search / TreeMap']
+        ],
+        concepts: [
+          {
+            title: 'Why `hash(key) % N` Fails on Resizing',
+            short: 'Changing N shifts nearly every key to a different server, causing a massive cache stampede.',
+            bullets: ['Adding 1 server to 4 remaps ~80% of keys', 'Crashes the backing DB with cache misses'],
+            mental: 'With modulo hashing, the server index depends directly on N. The moment a node dies or you scale from 4 to 5 nodes, almost every key hashes to a brand new bucket.',
+            snippet: `key=10: 10 % 4 = 2  ->  10 % 5 = 0  (MOVED!)
+key=11: 11 % 4 = 3  ->  11 % 5 = 1  (MOVED!)
+key=12: 12 % 4 = 0  ->  12 % 5 = 2  (MOVED!)`,
+            tradeoffs: 'Modulo hashing is O(1) and fine ONLY for fixed-size static pools that never resize.',
+            gotchas: ['Always mention Consistent Hashing when designing distributed caches or sharded KV stores.']
+          },
+          {
+            title: 'The Hash Ring & Clockwise Lookup',
+            short: 'Map both servers and keys onto a circular ring [0 .. 2^32 - 1]; walk clockwise to find the owner.',
+            bullets: ['Server pos = hash(server_ip)', 'Key owner = first server clockwise >= hash(key)'],
+            mental: 'Imagine a clock face from 0 to 2^32 - 1. Drop servers and keys onto the clock using the same hash function (e.g. MurmurHash/SHA-1). Each key belongs to the first server you hit walking clockwise.',
+            snippet: `// O(log M) lookup using sorted ring positions
+pos = hash(key) % 2^32
+idx = binary_search_upper_bound(ring_positions, pos)
+if (idx == ring_positions.size()) idx = 0 // wrap around!
+return ring_map[ring_positions[idx]]`,
+            tradeoffs: 'Slightly slower lookup O(log M) than modulo O(1), completely negligible compared to network I/O.',
+            gotchas: ['Don\'t forget the wrap-around case when `hash(key)` is greater than the largest server position on the ring!']
+          },
+          {
+            title: 'Minimal Key Remapping (K/N)',
+            short: 'When a server joins or leaves, only keys in its immediate counter-clockwise arc move.',
+            bullets: ['Removing S2 shifts only S2\'s keys to S3', 'S1 and S3\'s existing keys stay untouched'],
+            mental: 'Because the ring topology is independent of N, adding a new node only splits one neighbor\'s arc. On average, only K/N keys move.',
+            snippet: `Total Keys K = 1,000,000 | Nodes N = 10 -> 11
+Keys moved ≈ 1,000,000 / 11 ≈ 90,909 (~9% instead of ~91%!)`,
+            tradeoffs: 'Dramatically reduces data migration bandwidth during cluster scaling.',
+            gotchas: ['For replication factor R=3, walk clockwise and store copies on the first 3 distinct physical servers.']
+          },
+          {
+            title: 'Virtual Nodes (VNodes)',
+            short: 'Place 100–200 virtual replicas per physical server around the ring to eliminate skew.',
+            bullets: ['Prevents uneven arcs & hotspot servers', 'Supports weighted hardware (2x RAM = 2x VNodes)'],
+            mental: 'With only 3 physical nodes, random hashing might put them close together, leaving one server with 70% of the ring. Scattering 150 VNodes per server makes the distribution statistically uniform (<5% variance).',
+            snippet: `for i in 1..150:
+  pos = hash(server_id + "#" + i)
+  ring[pos] = server_id`,
+            tradeoffs: 'More VNodes = smoother load balance, slightly larger ring metadata in memory.',
+            gotchas: ['When replicating to R nodes, skip VNodes belonging to the SAME physical server!']
+          },
+          {
+            title: 'Bounded-Load & Real-World Uses',
+            short: 'Cap max load per node to handle celebrity hot keys; used in DynamoDB, Cassandra & Memcached.',
+            bullets: ['Bounded-load: if node > 1.25x avg, walk to next node', 'Used by DynamoDB, Cassandra, Discord, CDN edge'],
+            mental: 'Even with VNodes, a single viral key can overload one server. Consistent Hashing with Bounded Loads (Google) caps each server\'s load and spills overflow to the next clockwise node.',
+            snippet: `max_load = ceil((total_requests / N) * 1.25)
+while (server.load >= max_load):
+  server = next_clockwise_server(server)`,
+            tradeoffs: 'Prevents hot-node collapse at the cost of checking an extra node on overflow.',
+            gotchas: ['Consistent hashing solves key-distribution hotspots, not single-key read hotspots (which need local caching or key salting).']
+          }
+        ]
+      },
+      {
+        id: 'M04', num: '04', track: 'Core Infra',
+        title: 'Caching Strategies & CDNs',
+        subtitle: 'Cache-Aside, Write-Through/Back, Eviction (LRU/LFU), Stampede/Penetration & Edge CDNs',
+        tableTitle: '⚖️ Caching Write & Read Patterns',
+        tableHeaders: ['Pattern', 'How It Works', 'Pros', 'Cons / Risks'],
+        tableRows: [
+          ['Cache-Aside (Lazy)', 'App checks Cache -> Miss -> Read DB -> Populate', 'Only caches requested data; resilient to cache crash', 'Initial cache miss latency; stale data until TTL'],
+          ['Write-Through', 'App writes Cache + DB synchronously together', 'Strong cache-DB consistency', 'Higher write latency (2 writes); caches unused data'],
+          ['Write-Back (Behind)', 'App writes Cache only; async flush to DB later', 'Blazing fast writes; batches DB I/O', 'Data loss risk if cache crashes before flush!'],
+          ['Read-Through', 'Cache itself fetches from DB on miss', 'Clean app code', 'Requires cache-library/DB integration']
+        ],
+        concepts: [
+          {
+            title: 'Cache-Aside (Lazy Loading)',
+            short: 'The most common pattern: App manages both Redis and DB directly.',
+            bullets: ['Read: Check Redis -> Miss -> Query DB -> SET with TTL', 'Write: Update DB -> Invalidate (DELETE) cache key'],
+            mental: 'Always DELETE the cache key on write rather than updating it, to avoid race conditions between concurrent writers.',
+            snippet: `val = redis.get(key)
+if (val == null):
+  val = db.query(key)
+  redis.setex(key, TTL=300, val)
+return val`,
+            tradeoffs: 'Simple and resilient — if Redis goes down, the app still works (just slower) against the DB.',
+            gotchas: ['Always set a TTL (Time-To-Live) as a safety net against stale data.']
+          },
+          {
+            title: 'Write-Through vs. Write-Back',
+            short: 'Synchronous dual-write for consistency vs. async batch-flush for write-heavy workloads.',
+            bullets: ['Write-Through: safe, slower writes', 'Write-Back: ultra-fast writes (e.g. view counters), durability risk'],
+            mental: 'Use Write-Through for user profiles where consistency matters. Use Write-Back for high-frequency counters (likes, views) where losing 2 seconds of counts on crash is acceptable.',
+            snippet: `// Write-Back (Counters)
+INCR video:123:views          // Instant in Redis
+// Background worker every 10s flushes delta to Postgres`,
+            tradeoffs: 'Write-Back trades strict durability for 10x–100x write throughput.',
+            gotchas: ['Never use Write-Back for financial balances or payment ledgers!']
+          },
+          {
+            title: 'Eviction Policies (LRU, LFU, TTL)',
+            short: 'RAM is finite — decide which keys to evict when memory fills up.',
+            bullets: ['LRU (Least Recently Used): HashMap + Doubly Linked List O(1)', 'LFU (Least Frequently Used): protects hot items from scans'],
+            mental: 'LRU is the default workhorse. LFU shines when a one-time batch scan would otherwise flush out your hottest keys.',
+            snippet: `Redis Config:
+maxmemory 16gb
+maxmemory-policy allkeys-lru  # or allkeys-lfu`,
+            tradeoffs: 'LFU requires tracking access frequency counters (slightly more metadata overhead).',
+            gotchas: ['Without `maxmemory-policy`, Redis returns OOM errors on writes once full.']
+          },
+          {
+            title: 'Cache Failure Modes (Stampede, Penetration, Avalanche)',
+            short: 'Protect your DB from sudden spikes when cache misses happen simultaneously.',
+            bullets: ['Stampede: 10k reqs miss same hot key -> Mutex / Singleflight', 'Penetration: fake IDs miss DB -> Bloom Filter / Null Cache', 'Avalanche: mass TTL expiry -> Random Jitter on TTL'],
+            mental: 'Three classic interview traps: (1) Stampede = 1 hot key expires; (2) Penetration = attacker queries non-existent IDs; (3) Avalanche = 100k keys expire at the exact same second.',
+            snippet: `// Prevent Avalanche with Jitter
+ttl = base_ttl + random(0, 60) // Spreads expirations!
+// Prevent Penetration: Bloom Filter rejects missing IDs in O(1)`,
+            tradeoffs: 'Null caching uses a little extra RAM (short TTL ~30s) to save the DB from repeated missing-key scans.',
+            gotchas: ['Singleflight / distributed locks ensure only 1 worker rebuilds an expired hot key while others wait.']
+          },
+          {
+            title: 'CDN Architecture (Push vs. Pull)',
+            short: 'Cache static assets (JS, CSS, images, video chunks) at global Edge PoPs close to users.',
+            bullets: ['Pull CDN: fetches from origin on first miss (most common)', 'Push CDN: you upload content proactively (large/rare files)'],
+            mental: 'A CDN cuts latency from 150ms (origin) down to 10–20ms (local PoP) and offloads 80–95% of bandwidth from your origin servers.',
+            snippet: `Cache-Control: public, max-age=31536000, immutable
+// Versioning trick: app.a8f3c2.js -> Instant cache busting!`,
+            tradeoffs: 'Invalidating cached objects globally takes seconds to minutes; file versioning/fingerprinting avoids invalidation completely.',
+            gotchas: ['Never cache personalized/private user responses on a public CDN without `Cache-Control: private`.']
+          }
+        ]
+      },
+      {
+        id: 'M05', num: '05', track: 'Data & Scale',
+        title: 'Database Sharding, Replication & Storage Engines',
+        subtitle: 'Leader-Follower Replication, Horizontal Sharding, Shard Keys, SQL vs NoSQL & B-Tree vs LSM-Tree',
+        tableTitle: '⚖️ B+ Tree vs. LSM-Tree Storage Engines',
+        tableHeaders: ['Dimension', 'B+ Tree (Postgres, MySQL InnoDB)', 'LSM-Tree (Cassandra, RocksDB, Scylla)'],
+        tableRows: [
+          ['Write Pattern', 'In-place random disk page updates', 'Sequential append (WAL + MemTable -> SSTables)'],
+          ['Write Throughput', 'Moderate (random I/O + page splits)', 'Ultra-high (sequential disk writes)'],
+          ['Read Performance', 'Fast & predictable O(log N)', 'Can check multiple SSTables (mitigated by Bloom Filters)'],
+          ['Space / Compaction', 'Page fragmentation', 'Background Compaction merges SSTables'],
+          ['Best For', 'OLTP, point lookups, range scans', 'Write-heavy logs, telemetry, chat messages']
+        ],
+        concepts: [
+          {
+            title: 'Leader-Follower & Multi-Leader Replication',
+            short: 'Scale reads with followers; handle replication lag with Read-Your-Writes.',
+            bullets: ['Sync: zero data loss, slower writes', 'Async: fast writes, replication lag risk'],
+            mental: 'All writes go to the Leader; Followers replicate the WAL/binlog and serve reads. If a user updates their profile and immediately refreshes from a lagging Follower, they see old data unless you route their own reads to the Leader.',
+            snippet: `// Read-Your-Writes Pattern
+if (user_wrote_in_last_5s): route_read_to(LEADER)
+else:                       route_read_to(FOLLOWER)`,
+            tradeoffs: 'Multi-leader enables multi-region writes, but introduces write-write conflicts requiring LWW or CRDTs.',
+            gotchas: ['Promoting an async Follower to Leader on crash can lose recent uncommitted transactions.']
+          },
+          {
+            title: 'Horizontal Sharding vs. Vertical Partitioning',
+            short: 'Split rows across multiple DB servers (Sharding) when writes or storage exceed 1 machine.',
+            bullets: ['Vertical: split tables/columns by domain', 'Horizontal (Sharding): split rows by Shard Key'],
+            mental: 'Sharding is the last resort after caching and read replicas because it makes cross-shard JOINs and distributed transactions hard.',
+            snippet: `// Range vs Hash Sharding
+Range: Users A-M -> Shard 1 | N-Z -> Shard 2 (Easy range scans, hotspot risk)
+Hash:  hash(user_id) % N                     (Even spread, hard range scans)`,
+            tradeoffs: 'Unlocks massive write scale, but loses simple SQL JOINs, foreign keys, and auto-increment IDs.',
+            gotchas: ['Resharding later is painful — use Consistent Hashing or Virtual Shards (e.g. 1024 logical shards).']
+          },
+          {
+            title: 'Choosing a Shard Key & Preventing Hotspots',
+            short: 'Pick high-cardinality keys aligned with your primary query pattern.',
+            bullets: ['Bad key: timestamp (all new writes hit 1 shard!)', 'Good key: user_id, tenant_id, or composite (user_id + salt)'],
+            mental: 'If you shard tweets by `created_at`, today\'s shard takes 100% of writes while old shards sit idle. Shard by `user_id` (and add a random suffix `0..9` for celebrity hot keys).',
+            snippet: `// Celebrity Key Salting
+shard_key = user_id + "_" + (random() % 10)
+// Spreads 1 celebrity's writes across 10 shards!`,
+            tradeoffs: 'Salting fixes write hotspots but requires scatter-gather reads across the salted buckets.',
+            gotchas: ['Always verify that 90%+ of your queries include the shard key so you avoid scatter-gather across all shards.']
+          },
+          {
+            title: 'SQL vs. NoSQL Data Models',
+            short: 'Match your access pattern to Relational, Key-Value, Document, Wide-Column, or Graph.',
+            bullets: ['SQL: ACID, complex joins, strict schema', 'NoSQL: Key-Value (Redis), Doc (Mongo), Wide-Col (Cassandra), Graph (Neo4j)'],
+            mental: 'Choose SQL by default for structured transactional data (payments, orders). Choose Wide-Column (Cassandra) for massive append-only time-series/chat, and Graph for deep social hops.',
+            snippet: `Orders/Payments -> PostgreSQL (ACID)
+User Sessions   -> Redis (Key-Value)
+Product Catalog -> MongoDB (Flexible Document)
+Chat History    -> Cassandra (Wide-Column)
+Friend Graph    -> Neo4j (Graph)`,
+            tradeoffs: 'NoSQL trades ad-hoc joins and strict multi-row ACID for horizontal write scalability.',
+            gotchas: ['Modern Postgres with JSONB handles many document use cases without adding a second database.']
+          },
+          {
+            title: 'Storage Internals: B+ Tree vs. LSM-Tree',
+            short: 'B+ Trees optimize for fast reads; LSM-Trees convert random writes into sequential appends.',
+            bullets: ['B+ Tree: balanced disk pages, great for reads', 'LSM-Tree: WAL -> MemTable (RAM) -> Immutable SSTables + Compaction'],
+            mental: 'When a write arrives in an LSM-Tree (Cassandra/RocksDB), it appends to a Write-Ahead Log and inserts into an in-memory sorted MemTable — zero random disk seeks! Background threads flush to immutable SSTables.',
+            snippet: `LSM Write Path:
+1. Append to WAL (disk durability)
+2. Insert into MemTable (RAM Red-Black/SkipList)
+3. Flush full MemTable -> Sorted SSTable on Disk
+4. Background Compaction merges SSTables`,
+            tradeoffs: 'LSM-Trees use Bloom Filters per SSTable to avoid slow reads across many files.',
+            gotchas: ['Heavy compaction in LSM-Trees can cause periodic tail-latency spikes.']
+          }
+        ]
+      },
+      {
+        id: 'M06', num: '06', track: 'Data & Scale',
+        title: 'Message Queues, Pub/Sub & Event-Driven Systems',
+        subtitle: 'Async Decoupling, Kafka Topics/Partitions/Consumer Groups, Delivery Guarantees & DLQ',
+        tableTitle: '⚖️ Point-to-Point Queue vs. Pub/Sub (Kafka)',
+        tableHeaders: ['Feature', 'Point-to-Point Queue (SQS / RabbitMQ)', 'Pub/Sub Log (Apache Kafka)'],
+        tableRows: [
+          ['Consumption', '1 message consumed by 1 worker, then deleted', 'Multiple Consumer Groups read the same event'],
+          ['Replayability', 'No — deleted after ACK', 'Yes — retained for days/weeks via Offsets'],
+          ['Ordering', 'Best-effort (FIFO queues limit throughput)', 'Strict ordering GUARANTEED within a Partition'],
+          ['Throughput', 'Tens of thousands msg/sec', 'Millions of events/sec (sequential disk log)'],
+          ['Best For', 'Background jobs (emails, image resize)', 'Event streaming, analytics, microservices bus']
+        ],
+        concepts: [
+          {
+            title: 'Sync vs. Async Decoupling',
+            short: 'Buffer traffic spikes and isolate slow downstream services with a message broker.',
+            bullets: ['Sync HTTP: caller blocks, cascading failures', 'Async Queue: instant 202 Accepted, smooth peak load'],
+            mental: 'If a checkout service synchronously calls Email, Analytics, and Fraud services, a slowdown in Email stalls checkout. Publishing an `OrderPlaced` event decouples them completely.',
+            snippet: `Order Service -> Publish("OrderPlaced") -> Return 202 OK
+  ├── Email Consumer     (sends receipt)
+  ├── Inventory Consumer (reserves stock)
+  └── Analytics Consumer (updates dashboard)`,
+            tradeoffs: 'Adds eventual consistency and operational complexity of monitoring queue lag.',
+            gotchas: ['Do NOT use async queues when the user immediately needs the computed result in the same HTTP response.']
+          },
+          {
+            title: 'Kafka Architecture: Topics, Partitions & Offsets',
+            short: 'A Topic is split into ordered append-only Partitions; Consumer Groups scale parallel reads.',
+            bullets: ['Partition Key guarantees ordering for same entity', 'Max active consumers in a group = number of partitions'],
+            mental: 'Think of a Kafka Topic as a folder and Partitions as parallel log files. Each Consumer Group tracks its own read Offset independently.',
+            snippet: `Topic: "orders" (3 Partitions: P0, P1, P2)
+Key = order.user_id -> hash(user_id) % 3
+// All events for user_42 land in the SAME partition in exact order!`,
+            tradeoffs: 'More partitions = higher parallelism, but more open file handles and longer leader elections.',
+            gotchas: ['Adding more consumers than partitions leaves extra consumers completely idle!']
+          },
+          {
+            title: 'Delivery Guarantees & Idempotency',
+            short: 'Networks fail — design consumers for At-Least-Once delivery using Idempotency Keys.',
+            bullets: ['At-Most-Once: fire & forget (may lose data)', 'At-Least-Once: retry until ACK (may duplicate!)', 'Exactly-Once = At-Least-Once + Idempotent Consumer'],
+            mental: 'In distributed systems, duplicate messages WILL happen if an ACK is lost. Storing a unique `idempotency_key` (e.g. `payment_id`) in a DB unique constraint makes retries completely safe.',
+            snippet: `// Idempotent Payment Consumer
+INSERT INTO processed_events (event_id) VALUES (:id)
+ON CONFLICT DO NOTHING;
+if (rows_inserted == 0) return; // Already processed!`,
+            tradeoffs: 'True broker-level Exactly-Once has throughput overhead; At-Least-Once + Idempotency is the industry standard.',
+            gotchas: ['Always mention Idempotency Keys when discussing queues or payment retries!']
+          },
+          {
+            title: 'Backpressure & Dead Letter Queues (DLQ)',
+            short: 'Prevent poison-pill messages from blocking consumers and protect overwhelmed workers.',
+            bullets: ['DLQ: isolates messages that fail N retries', 'Backpressure: pull-based consumers fetch at their own pace'],
+            mental: 'If 1 malformed JSON message crashes a consumer, infinite retries will halt the entire partition. After 3 retries with exponential backoff, route it to a Dead Letter Queue (DLQ) and alert engineers.',
+            snippet: `Retry 1 (1s) -> Retry 2 (4s) -> Retry 3 (16s)
+Still failing? -> Move to "orders-DLQ" -> Alert Ops`,
+            tradeoffs: 'DLQs keep the main pipeline healthy, but require a replay tool to reprocess fixed messages.',
+            gotchas: ['Kafka\'s pull model naturally handles backpressure because slow consumers simply poll fewer batches.']
+          }
+        ]
+      },
+      {
+        id: 'M07', num: '07', track: 'Distributed',
+        title: 'Microservices, APIs & Resilience Patterns',
+        subtitle: 'API Gateway, Service Discovery, REST/gRPC/WebSockets, Circuit Breaker, Backoff & Saga',
+        tableTitle: '⚖️ Communication Protocols Comparison',
+        tableHeaders: ['Protocol', 'Direction', 'Payload / Transport', 'Best Use Case'],
+        tableRows: [
+          ['REST (HTTP/1.1+)', 'Client -> Server', 'JSON (Human-readable)', 'Public APIs, CRUD web services'],
+          ['gRPC (HTTP/2)', 'Bidirectional', 'Protobuf (Compact binary)', 'Internal microservice-to-microservice RPC'],
+          ['GraphQL', 'Client -> Server', 'JSON (Client-specified)', 'Mobile/Web BFFs avoiding over-fetching'],
+          ['SSE', 'Server -> Client', 'Text stream over HTTP', 'Live feeds, AI token streaming, stock tickers'],
+          ['WebSockets', 'Full-Duplex', 'Persistent TCP frame', 'Real-time chat, multiplayer gaming, collab docs']
+        ],
+        concepts: [
+          {
+            title: 'API Gateway & BFF Pattern',
+            short: 'Single entry point handling Auth, Rate Limiting, SSL, Routing, and Protocol Translation.',
+            bullets: ['Cross-cutting concerns live in 1 place', 'BFF (Backend-for-Frontend) tailors payloads for Mobile vs Web'],
+            mental: 'Instead of implementing JWT validation and rate limiting in 30 microservices, the API Gateway handles them once at the edge.',
+            snippet: `Client -> API Gateway (Auth + RateLimit + TLS)
+  ├── /orders/*   -> Order Service (gRPC)
+  └── /payments/* -> Payment Service (gRPC)`,
+            tradeoffs: 'Simplifies clients and services, but must be horizontally scaled so it never becomes a bottleneck.',
+            gotchas: ['Keep business logic OUT of the API Gateway — it should only do routing and cross-cutting policies.']
+          },
+          {
+            title: 'Service Discovery (Client vs. Server-Side)',
+            short: 'Dynamic containers change IPs constantly — use a Service Registry (Consul, etcd, K8s DNS).',
+            bullets: ['Services register IP:Port + send heartbeats', 'Server-Side (K8s Service) vs Client-Side (Eureka)'],
+            mental: 'Hardcoding IP addresses breaks in the cloud. A Service Registry maintains a live phonebook of healthy instances.',
+            snippet: `1. Order Pod starts -> Registers 10.0.4.12:8080 in K8s DNS
+2. Payment calls http://order-svc:8080
+3. kube-proxy routes to healthy Order Pod`,
+            tradeoffs: 'Server-side discovery keeps client code language-agnostic; client-side saves 1 network hop.',
+            gotchas: ['Cache DNS/registry lookups briefly to survive a brief registry blip.']
+          },
+          {
+            title: 'Circuit Breaker & Bulkhead Patterns',
+            short: 'Fail fast when a downstream service is dying so threads don\'t pile up and crash the caller.',
+            bullets: ['Closed (Normal) -> Open (Fail Fast) -> Half-Open (Probe)', 'Bulkhead: isolate thread pools per dependency'],
+            mental: 'Just like an electrical breaker trips to prevent a house fire, a Circuit Breaker opens after e.g. 50% failures, immediately returning a fallback instead of waiting 30s for timeouts.',
+            snippet: `CLOSED  --[Error rate > 50%]-->  OPEN (Return Fallback immediately)
+OPEN    --[After 30s cooldown]-> HALF-OPEN (Allow 1 test request)
+HALF-OPEN --[Success]--> CLOSED  |  --[Fail]--> OPEN`,
+            tradeoffs: 'Requires designing graceful fallbacks (cached data, default recommendations).',
+            gotchas: ['Always combine Circuit Breakers with strict client-side timeouts!']
+          },
+          {
+            title: 'Retry with Exponential Backoff + Jitter',
+            short: 'Retry transient errors with increasing delays + random jitter to avoid synchronized retry storms.',
+            bullets: ['Delay = min(cap, base * 2^attempt) + random_jitter', 'Only retry idempotent requests on 5xx / network errors'],
+            mental: 'If 10,000 clients retry a recovering server at the exact same 2-second mark, they DDoS it back down. Random Jitter spreads retries smoothly.',
+            snippet: `sleep_ms = min(30000, 100 * (2 ** attempt))
+sleep_ms = random(0, sleep_ms)  // Full Jitter!`,
+            tradeoffs: 'Dramatically improves resilience against transient blips without hammering struggling servers.',
+            gotchas: ['Never retry 4xx client errors (like 400 Bad Request or 401 Unauthorized) — they will never succeed!']
+          },
+          {
+            title: 'Saga Pattern (Distributed Transactions)',
+            short: 'Replace blocking 2-Phase Commit (2PC) with local transactions + compensating actions.',
+            bullets: ['Choreography (events) vs Orchestration (central coordinator)', 'On failure: run compensating rollback events'],
+            mental: 'If Order succeeds and Payment succeeds, but Inventory fails, the Saga triggers `RefundPayment` and `CancelOrder` compensating transactions.',
+            snippet: `1. Order: Create(PENDING) -> 2. Payment: Charge -> 3. Inventory: Reserve
+If Step 3 fails:
+  <- Compensate: Payment: Refund -> Compensate: Order: Cancel`,
+            tradeoffs: 'High availability and no cross-service DB locks, but lacks Isolation (intermediate states are visible).',
+            gotchas: ['Compensating transactions MUST be idempotent and retriable until they succeed.']
+          }
+        ]
+      },
+      {
+        id: 'M08', num: '08', track: 'Distributed',
+        title: 'CAP, PACELC, Consistency & Consensus',
+        subtitle: 'CP vs AP, PACELC Latency/Consistency, Quorums (W+R>N), Raft Leader Election & Gossip',
+        tableTitle: '⚖️ CP vs. AP Systems & PACELC Classification',
+        tableHeaders: ['System', 'On Partition (CAP)', 'Normal Operation (PACELC)', 'Typical Use Case'],
+        tableRows: [
+          ['PostgreSQL / Spanner / HBase', 'CP (Consistent)', 'PC / EC (Consistent)', 'Banking, inventory, distributed locks'],
+          ['ZooKeeper / etcd (Raft)', 'CP (Consistent)', 'PC / EC (Consistent)', 'Leader election, config, service registry'],
+          ['Cassandra / DynamoDB', 'AP (Available)', 'PA / EL (Low Latency)', 'Shopping carts, chat history, activity feeds'],
+          ['MongoDB (default)', 'CP (Primary-based)', 'PC / EC (Tunable)', 'Content management, product catalogs']
+        ],
+        concepts: [
+          {
+            title: 'CAP Theorem (Why P is Mandatory)',
+            short: 'During a network partition (P), a distributed system must choose Consistency (C) or Availability (A).',
+            bullets: ['Networks ALWAYS partition eventually -> P is non-negotiable', 'CP rejects stale requests; AP serves potentially stale data'],
+            mental: 'You cannot "sacrifice P" in a distributed system because you cannot stop a backhoe from cutting a fiber cable. The real choice during a split is: return an error (CP) or return possibly stale data (AP).',
+            snippet: `Network Partition Occurs!
+CP (Banking):  "503 Service Unavailable" (Refuses to risk double-spend)
+AP (Social):   Returns 2-second-old feed (Always stays up!)`,
+            tradeoffs: 'CP protects correctness at the cost of availability; AP protects uptime at the cost of temporary inconsistency.',
+            gotchas: ['CAP only applies DURING a network partition; when the network is healthy, you can have both C and A.']
+          },
+          {
+            title: 'PACELC Theorem',
+            short: 'Extends CAP: if Partition (P) choose A or C; Else (E) choose Latency (L) or Consistency (C).',
+            bullets: ['Explains normal-operation trade-offs', 'Sync replication = Consistent (EC); Async = Low Latency (EL)'],
+            mental: 'Even when there is NO network partition, replicating data across data centers takes time. Waiting for replicas gives Consistency (EC); returning immediately gives Low Latency (EL).',
+            snippet: `IF Partition (P):  choose Availability (A) or Consistency (C)
+ELSE (E):          choose Latency (L)      or Consistency (C)`,
+            tradeoffs: 'Helps you articulate why DynamoDB/Cassandra stay fast even when the network is 100% healthy.',
+            gotchas: ['Mentioning PACELC in an interview immediately signals senior-level distributed systems depth.']
+          },
+          {
+            title: 'Quorums (W + R > N) & Sloppy Quorums',
+            short: 'Guarantee strong reads in leaderless replication by overlapping Write (W) and Read (R) quorums.',
+            bullets: ['N=3, W=2, R=2 -> W + R = 4 > 3 (Overlap guaranteed!)', 'Read Repair & Anti-Entropy (Merkle Trees) sync stale nodes'],
+            mental: 'If you write to 2 out of 3 replicas and read from 2 out of 3 replicas, at least 1 replica in your read set MUST have the latest version.',
+            snippet: `N = 3 replicas:
+Strong Consistency:  W=2, R=2  (W + R > N)
+Fast Writes (AP):    W=1, R=3  (Fast write, slow read)
+Fast Reads (AP):     W=3, R=1  (Slow write, fast read)`,
+            tradeoffs: 'Sloppy Quorums (Hinted Handoff) boost write availability during outages by writing to temporary neighbor nodes.',
+            gotchas: ['W + R > N still needs timestamps or Vector Clocks to resolve concurrent writes.']
+          },
+          {
+            title: 'Consensus (Raft), Split Brain & Distributed Locks',
+            short: 'Use odd-sized clusters (3 or 5 nodes) and majority voting to elect a single Leader safely.',
+            bullets: ['Raft: Leader Election (randomized timeout) + Log Replication', 'Fencing Tokens prevent Split-Brain stale writes'],
+            mental: 'In a 5-node Raft cluster, a leader needs 3 votes (majority). Even if the network splits into 2 vs 3, only the 3-node side can elect a leader — preventing Split Brain!',
+            snippet: `Cluster Size N | Majority (N/2 + 1) | Fault Tolerance
+      3        |         2          |    1 node failure
+      5        |         3          |    2 node failures`,
+            tradeoffs: '4 nodes has the SAME fault tolerance (1 failure) as 3 nodes — always deploy odd cluster sizes (3, 5, 7).',
+            gotchas: ['Redis SETNX locks with TTL can suffer from GC pause expiration; use Fencing Tokens for strict correctness.']
+          },
+          {
+            title: 'Vector Clocks & Gossip Protocol',
+            short: 'Detect concurrent conflicting writes with Vector Clocks; spread cluster membership via Gossip.',
+            bullets: ['Gossip: each node pings 1–2 random peers every second (O(log N) convergence)', 'Vector Clock: [S1:2, S2:1] tracks causal history'],
+            mental: 'Gossip works like a rumor spreading in a school — decentralized, no SPOF, reaches 1,000 nodes in just a few seconds.',
+            snippet: `V1 = [A:2, B:1]  vs  V2 = [A:1, B:2]
+Neither dominates the other -> CONCURRENT CONFLICT detected!`,
+            tradeoffs: 'Vector clocks detect conflicts accurately but grow with the number of writing nodes.',
+            gotchas: ['Never trust wall-clock timestamps (`System.currentTimeMillis`) across servers due to NTP clock skew!']
+          }
+        ]
+      },
+      {
+        id: 'M09', num: '09', track: 'Distributed',
+        title: 'Rate Limiting, URL Shortener & Distributed IDs',
+        subtitle: 'Token Bucket + Redis Lua, 64-Bit Snowflake IDs, Base62 URL Shortener & Bloom Filters',
+        tableTitle: '⚖️ Rate Limiting Algorithms Comparison',
+        tableHeaders: ['Algorithm', 'Burst Handling', 'Memory', 'Accuracy / Notes'],
+        tableRows: [
+          ['Token Bucket', 'Allows controlled bursts', 'O(1) per user', 'Industry standard (AWS, Stripe)'],
+          ['Leaky Bucket', 'Smooth constant outflow (no bursts)', 'O(1) queue', 'Great for protecting fragile downstream DBs'],
+          ['Fixed Window', '2x spike at window boundary!', 'O(1) per user', 'Simple, but edge-burst vulnerability'],
+          ['Sliding Window Log', 'Exact', 'O(R) timestamps', 'High memory; exact enforcement'],
+          ['Sliding Window Counter', 'Smooths boundary spikes', 'O(1) per user', 'Best memory-vs-accuracy hybrid']
+        ],
+        concepts: [
+          {
+            title: 'Token Bucket & Distributed Redis Rate Limiting',
+            short: 'Refill tokens at rate R up to capacity B; execute check-and-decrement atomically in Redis Lua.',
+            bullets: ['Return HTTP 429 Too Many Requests + Retry-After header', 'Lua script eliminates Read-Modify-Write race conditions'],
+            mental: 'If two app servers read `tokens = 1` from Redis at the exact same millisecond, both allow the request. Running the check + decrement inside a single Redis Lua script makes it 100% atomic.',
+            snippet: `-- Atomic Redis Token Bucket (Lua)
+local tokens = tonumber(redis.call('GET', KEYS[1]) or ARGV[1])
+if tokens > 0 then
+  redis.call('DECR', KEYS[1])
+  return 1 -- ALLOWED
+end
+return 0   -- HTTP 429 REJECTED`,
+            tradeoffs: 'Adds ~1ms Redis hop; fail-open (allow traffic) if Redis crashes so rate limiter never causes an outage.',
+            gotchas: ['Always mention Race Conditions and atomic Redis Lua scripts!']
+          },
+          {
+            title: '64-Bit Twitter Snowflake ID Generator',
+            short: 'Generate 4,096 time-sortable unique IDs per millisecond per machine with zero central DB.',
+            bullets: ['1 sign | 41-bit timestamp (69 yrs) | 5 DC | 5 machine | 12 seq', 'Roughly K-sorted by time -> great for B+ Tree index locality!'],
+            mental: 'UUIDv4 is 128-bit and completely random (destroys B+ Tree index locality). Snowflake is 64-bit, fits in a `BIGINT`, and increases monotonically over time.',
+            snippet: `Snowflake 64-bit Layout:
+[0] [41-bit ms timestamp] [5-bit DC] [5-bit Machine] [12-bit Seq]
+Max IDs/sec/machine = 4,096 * 1,000 = 4.096 Million IDs/sec!`,
+            tradeoffs: 'Zero central bottleneck, but sensitive to NTP clock moving backward.',
+            gotchas: ['If a server\'s clock drifts backward, pause briefly or reject requests until clock catches up to avoid duplicate IDs.']
+          },
+          {
+            title: 'URL Shortener Architecture (TinyURL)',
+            short: 'Encode a unique 64-bit ID into a 7-character Base62 string (`a-z, A-Z, 0-9`).',
+            bullets: ['62^7 ≈ 3.5 Trillion unique short URLs', '301 (Permanent: browser caches) vs 302 (Temp: tracks analytics)'],
+            mental: 'Hash-based shortening risks collisions and requires DB checks. Generating a unique ID (Snowflake or Range-based Counter) and Base62-encoding it guarantees zero collisions!',
+            snippet: `ID = 11157  ->  Base62("2TX")  ->  https://sho.rt/2TX
+HTTP 301: Browser caches redirect (Saves server load, loses click stats)
+HTTP 302: Browser hits server every time (Full click analytics!)`,
+            tradeoffs: '301 reduces server QPS dramatically; 302 is mandatory if you need accurate click tracking.',
+            gotchas: ['Cache hot `short_code -> long_url` mappings in Redis — URL shorteners are 100:1 read-heavy!']
+          },
+          {
+            title: 'Bloom Filters & HyperLogLog',
+            short: 'Probabilistic structures that save 99% of RAM for membership checks and unique counts.',
+            bullets: ['Bloom Filter: "Definitely NOT present" or "Probably present"', 'HyperLogLog: counts billions of uniques in ~12 KB RAM (<1% error)'],
+            mental: 'A Bloom Filter uses a bit array and K hash functions. Zero false negatives, tiny tunable false positives — perfect for rejecting non-existent URLs or usernames before hitting disk.',
+            snippet: `Bloom Filter (1B items, 1% FP rate) ≈ 1.2 GB RAM (vs 30+ GB HashSet)
+HyperLogLog (1B unique visitors)    ≈ 12 KB RAM!`,
+            tradeoffs: 'Standard Bloom Filters do not support deletion (use Counting Bloom Filter if deletes are needed).',
+            gotchas: ['Redis natively includes `PFADD`/`PFCOUNT` for HyperLogLog and RedisBloom module for Bloom Filters.']
+          }
+        ]
+      },
+      {
+        id: 'M10', num: '10', track: 'HLD Designs',
+        title: 'Design Real-Time Chat System (WhatsApp)',
+        subtitle: 'Stateful WebSocket Gateways, 1-on-1 & Group Fan-Out, Presence Heartbeats, Ordering & E2EE',
+        tableTitle: '⚖️ Real-Time Chat Transport & Storage Choices',
+        tableHeaders: ['Component', 'Recommended Choice', 'Why?'],
+        tableRows: [
+          ['Client <-> Gateway', 'WebSockets (Persistent TCP)', 'Full-duplex, low-overhead real-time push'],
+          ['Session Mapping', 'Redis (`user_id -> gateway_ip`)', 'Sub-millisecond lookup to route messages'],
+          ['Message History', 'Cassandra / ScyllaDB (LSM)', 'Massive write throughput, partition by `chat_id`'],
+          ['Media (Img/Video)', 'Pre-signed S3 URL + CDN', 'Never push large binary blobs through chat servers'],
+          ['Offline Delivery', 'APNs / FCM Push Notifications', 'Wakes mobile device when WebSocket is closed']
+        ],
+        concepts: [
+          {
+            title: 'Stateful WebSocket Gateways & Routing',
+            short: 'Each gateway holds ~100k–500k open TCP sockets; Redis maps `user_id -> gateway_id`.',
+            bullets: ['L4 LB distributes WebSocket connections', 'Redis tracks which Gateway holds User B\'s socket'],
+            mental: 'Unlike stateless REST APIs, a WebSocket server MUST remember its open sockets. When User A sends a message to User B, Chat Service checks Redis to find User B\'s Gateway and forwards via internal RPC/Queue.',
+            snippet: `User A -> GW_1 -> Chat Service -> Redis: GET gw:UserB -> "GW_7"
+Chat Service -> Queue/gRPC -> GW_7 -> WebSocket Push -> User B`,
+            tradeoffs: 'Requires graceful connection draining and client auto-reconnect with jitter during gateway deploys.',
+            gotchas: ['10M concurrent users / 200k conns per server ≈ 50 WebSocket Gateway servers.']
+          },
+          {
+            title: '1-on-1 & Group Chat Fan-Out',
+            short: 'For small groups (<500), fan-out message pointers to each member\'s inbox queue.',
+            bullets: ['Group Service returns member list from cache', 'Offline members get Push Notification + sync on reconnect'],
+            mental: 'WhatsApp caps groups (~1,024 members) specifically so Fan-Out-on-Write stays fast and cheap. Each online member\'s Gateway receives the message immediately.',
+            snippet: `GroupMsg(group_id=G1):
+1. Persist once in Cassandra (partition_key = G1)
+2. Fetch members [U1..U50] -> Fan-out notify to each user's Gateway`,
+            tradeoffs: 'Persisting once per group avoids duplicating message text 500 times.',
+            gotchas: ['For mega-channels (100k+ members like Telegram), switch to Pull/Pub-Sub broadcast instead of per-user queues.']
+          },
+          {
+            title: 'Presence (Online / Last Seen) & Heartbeats',
+            short: 'Clients send lightweight heartbeats every ~15s; Redis TTL expires status automatically.',
+            bullets: ['SET presence:U1 "online" EX 30', 'Fan-out presence ONLY to active/visible chats (not all contacts!)'],
+            mental: 'Broadcasting "User A came online" to all 1,000 contacts creates a massive thundering herd. Instead, fetch presence lazily when a user opens a chat window.',
+            snippet: `Client --[Heartbeat every 15s]--> Presence Service
+Presence Service -> Redis: SETEX online:user_42 30 1
+// No heartbeat for 30s -> Key expires -> User is Offline!`,
+            tradeoffs: '30-second TTL prevents rapid online/offline flapping on spotty mobile networks.',
+            gotchas: ['Presence traffic can easily exceed actual chat message traffic if not throttled!']
+          },
+          {
+            title: 'Message Ordering & Delivery Receipts',
+            short: 'Use per-conversation sequence numbers or Snowflake IDs; track Sent (✓), Delivered (✓✓), Read (Blue ✓✓).',
+            bullets: ['1 tick: Server persisted to DB', '2 ticks: Recipient device ACKed', 'Blue ticks: Recipient opened chat'],
+            mental: 'Client clocks cannot be trusted for ordering. Assign a Snowflake ID (or per-chat monotonic counter) on the server when the message arrives.',
+            snippet: `Cassandra Table:
+PRIMARY KEY ((conversation_id), message_id)
+WITH CLUSTERING ORDER BY (message_id DESC)`,
+            tradeoffs: 'Clustering by `message_id DESC` makes loading the latest 50 messages a single sequential disk read.',
+            gotchas: ['Store offline sync cursors (`last_synced_msg_id`) per device for multi-device support.']
+          },
+          {
+            title: 'Media Storage & End-to-End Encryption (E2EE)',
+            short: 'Upload encrypted media directly to S3 via pre-signed URLs; exchange keys via Signal Protocol.',
+            bullets: ['App requests Pre-Signed S3 URL -> Uploads directly to S3', 'Only sends S3 URL + decryption key inside E2EE chat message'],
+            mental: 'Never stream a 50MB video through your WebSocket chat servers. Offload binary uploads straight to Object Storage (S3) and serve downloads via CDN.',
+            snippet: `1. Client encrypts image with random AES key K
+2. Uploads ciphertext directly to S3 via Pre-Signed URL
+3. Sends { cdn_url, key_K } inside E2EE message to User B`,
+            tradeoffs: 'Server cannot scan or index E2EE message text; search must happen locally on the user\'s device.',
+            gotchas: ['E2EE means even if the server database is breached, attackers only see unreadable ciphertext.']
+          }
+        ]
+      },
+      {
+        id: 'M11', num: '11', track: 'HLD Designs',
+        title: 'Design Social Feed & Geo-Discovery (Instagram & Tinder)',
+        subtitle: 'Hybrid Fan-Out (Push + Pull), Media Pipeline, Geohashing / QuadTrees & Match Events',
+        tableTitle: '⚖️ Feed Fan-Out: Push vs. Pull vs. Hybrid',
+        tableHeaders: ['Strategy', 'Write Latency', 'Read Latency', 'Best For'],
+        tableRows: [
+          ['Fan-Out-on-Write (Push)', 'Slow for celebrities (10M writes!)', 'Ultra-fast O(1) Redis read', 'Normal users (<10k followers)'],
+          ['Fan-Out-on-Read (Pull)', 'Instant O(1) write', 'Slow — merges N followees on read', 'Celebrities (millions of followers)'],
+          ['Hybrid (Industry Std)', 'Fast (Push normal, skip celebs)', 'Fast (Redis feed + merge few celebs)', 'Instagram, X/Twitter, LinkedIn']
+        ],
+        concepts: [
+          {
+            title: 'Fan-Out-on-Write (Push) vs. Fan-Out-on-Read (Pull)',
+            short: 'Pre-compute timelines into Redis on post (Push) vs. merge followed accounts at read time (Pull).',
+            bullets: ['Push: pre-materialized Redis List per user', 'Pull: query DB for followed users and merge-sort'],
+            mental: 'Most users have ~200 followers, so pushing a post ID into 200 Redis timelines takes milliseconds and makes opening the app instantaneous.',
+            snippet: `// Push Fan-Out (Normal User posts post_99)
+for follower_id in get_followers(user_id):
+  redis.lpush("feed:" + follower_id, "post_99")
+  redis.ltrim("feed:" + follower_id, 0, 499) // Keep top 500`,
+            tradeoffs: 'Push wastes work for inactive users (skip pushing to users inactive > 30 days!).',
+            gotchas: ['Store only `post_id` in the Redis feed list, then hydrate full post/user objects from cache.']
+          },
+          {
+            title: 'The Celebrity Problem & Hybrid Fan-Out',
+            short: 'Do NOT push when a 50M-follower celebrity posts; merge their recent posts at read time!',
+            bullets: ['Normal users (<10k followers): Push to Redis', 'Celebrities: Pull & merge on read'],
+            mental: 'If a celebrity with 50M followers posts a photo, Fan-Out-on-Write creates 50 million Redis writes and clogs the entire queue. Hybrid Fan-Out skips pushing for celebrities and merges the 3–5 celebrities you follow on read.',
+            snippet: `// Hybrid Read Path
+feed = redis.lrange("feed:" + me, 0, 50)
+for celeb in my_followed_celebrities:
+  feed.merge(redis.lrange("posts:" + celeb, 0, 10))
+return top_k_by_ranking(feed)`,
+            tradeoffs: 'Combines O(1) fast reads with zero celebrity write storms.',
+            gotchas: ['Also cache active/ranked celebrity posts in Redis so read-time merging never hits the primary DB.']
+          },
+          {
+            title: 'Media Upload Pipeline (S3 + CDN + Thumbnails)',
+            short: 'Separate metadata (SQL/NoSQL) from binary blobs (S3) and generate thumbnails asynchronously.',
+            bullets: ['Upload -> S3 -> Event -> Async Resize Workers (thumb/med/hd)', 'Serve globally via Edge CDN'],
+            mental: 'Resizing images synchronously blocks the upload API. Return `202 Accepted` once uploaded to S3, then let Kafka workers generate WebP/JPEG variants in the background.',
+            snippet: `Client -> S3 (raw.jpg) -> S3 Event -> Kafka -> Image Worker
+Image Worker -> S3 (thumb_150.webp, med_720.webp) -> CDN`,
+            tradeoffs: 'Pre-generating sizes uses slightly more S3 storage (cheap) to save massive mobile bandwidth.',
+            gotchas: ['Strip EXIF GPS metadata from uploaded user photos for privacy!']
+          },
+          {
+            title: 'Geo-Spatial Indexing (Geohash, QuadTree, S2)',
+            short: 'Find nearby profiles within 5 km in milliseconds without scanning all users.',
+            bullets: ['Geohash: encodes (lat, lng) into base32 string prefix', 'QuadTree: recursively splits dense cities into 4 quadrants'],
+            mental: 'Nearby coordinates share a common Geohash prefix (e.g. `ttnf`). Query your cell plus its 8 surrounding neighbor cells to handle edge-boundary cases!',
+            snippet: `// Redis Native Geospatial (Geohash Sorted Set)
+GEOADD users:loc 77.3178 28.4089 "user_101"
+GEOSEARCH users:loc FROMLONLAT 77.31 28.40 BYRADIUS 5 km`,
+            tradeoffs: 'QuadTrees adapt better to uneven population density (Manhattan vs desert) than fixed-precision Geohashes.',
+            gotchas: ['Always query the 8 neighboring Geohash cells — two users 10 meters apart can sit on opposite sides of a grid line!']
+          },
+          {
+            title: 'Swipe / Match Pipeline & Profile Pre-Fetching',
+            short: 'Pre-fetch batches of 20 profiles to the client; process right-swipes asynchronously via Kafka.',
+            bullets: ['Client caches 20 profiles locally for zero-latency swiping', 'Right swipe -> Check reverse swipe in Redis -> Emit Match event'],
+            mental: 'Swiping feels instant because the app already downloaded the next 20 profile cards. On a right swipe, check `SISMEMBER likes:B A` in Redis; if true, publish a Match event and notify both users!',
+            snippet: `User A swipes RIGHT on User B:
+1. SADD likes:A B
+2. if SISMEMBER likes:B A == 1:
+     Publish("MatchCreated", A, B) -> Push Notification!`,
+            tradeoffs: 'Redis Sets make mutual-like checks O(1) in under 1 millisecond.',
+            gotchas: ['Filter out already-swiped users using a Bloom Filter or Redis Set so users never see the same profile twice.']
+          }
+        ]
+      },
+      {
+        id: 'M12', num: '12', track: 'HLD Designs',
+        title: 'Video Streaming, Search & Observability (Netflix / YouTube)',
+        subtitle: 'DAG Transcoding, Adaptive Bitrate (HLS/DASH), Inverted Index, 3 Pillars & Reliability Math',
+        tableTitle: '⚖️ Availability Nines & Error Budget Table',
+        tableHeaders: ['Availability (SLO)', 'Allowed Downtime / Year', 'Allowed Downtime / Month', 'Typical Tier'],
+        tableRows: [
+          ['99% (Two 9s)', '3.65 days', '7.31 hours', 'Internal tools / dev'],
+          ['99.9% (Three 9s)', '8.77 hours', '43.8 minutes', 'Standard B2B SaaS'],
+          ['99.99% (Four 9s)', '52.6 minutes', '4.38 minutes', 'E-commerce, Payments, Streaming'],
+          ['99.999% (Five 9s)', '5.26 minutes', '26.3 seconds', 'Cloud DNS, Telecom, Core Auth']
+        ],
+        concepts: [
+          {
+            title: 'Video Upload & Distributed Transcoding DAG',
+            short: 'Split raw video into GOP chunks and transcode into 360p/720p/1080p/4K in parallel.',
+            bullets: ['Resumable chunked upload to Object Storage', 'DAG Workers: Split -> Parallel Encode -> Merge -> Manifest'],
+            mental: 'Transcoding a 2-hour 4K video on 1 server takes hours. Splitting it into 5-second GOP chunks lets 100 spot-instance workers encode all resolutions in parallel in minutes.',
+            snippet: `Raw Video -> Split (5s chunks) -> Kafka
+  ├── Worker Pool A: 360p, 480p (H.264)
+  ├── Worker Pool B: 720p, 1080p (H.265 / AV1)
+  └── Worker Pool C: Audio + Thumbnails -> S3 + Manifest.m3u8`,
+            tradeoffs: 'Multi-bitrate encoding multiplies storage ~3–4x, but ensures smooth playback on every device.',
+            gotchas: ['Always support Resumable Uploads (e.g. tus / S3 Multipart) so a Wi-Fi drop at 90% doesn\'t restart from 0%.']
+          },
+          {
+            title: 'Adaptive Bitrate Streaming (HLS / DASH) & Edge CDN',
+            short: 'Player dynamically switches chunk quality (360p <-> 4K) every few seconds based on bandwidth.',
+            bullets: ['Manifest (.m3u8 / .mpd) lists available bitrates & chunk URLs', 'ISP Edge Caching (Open Connect) serves 95%+ traffic locally'],
+            mental: 'Netflix places custom caching appliances directly inside ISP data centers. Popular shows are pushed during off-peak night hours so evening streaming never crosses the public internet backbone.',
+            snippet: `# HLS Master Playlist (master.m3u8)
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+360p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080
+1080p/index.m3u8`,
+            tradeoffs: 'Shorter chunks (2s) adapt faster to bandwidth drops; longer chunks (6s) compress better.',
+            gotchas: ['Use CDN signed URLs / DRM tokens to prevent unauthorized hotlinking of video chunks.']
+          },
+          {
+            title: 'Search Engine (Inverted Index) & Autocomplete (Trie)',
+            short: 'Inverted Index maps `word -> [doc_ids]` for full-text search; Trie powers sub-50ms typeahead.',
+            bullets: ['Inverted Index: tokenize -> lowercase -> stem -> posting list', 'Trie: store Top-K popular queries at each prefix node'],
+            mental: 'Scanning 10M video titles with `LIKE %query%` is O(N). An Inverted Index (Elasticsearch) looks up `"system"` and `"design"` posting lists and intersects them in milliseconds.',
+            snippet: `Inverted Index:
+"system" -> [doc_1, doc_4, doc_9]
+"design" -> [doc_4, doc_7, doc_9]
+Intersection("system", "design") = [doc_4, doc_9]`,
+            tradeoffs: 'Caching Top-5 suggestions at every Trie node makes autocomplete O(prefix_len) instead of traversing the whole subtree.',
+            gotchas: ['Update the Autocomplete Trie asynchronously via offline MapReduce/Spark batch jobs — not on every keystroke!']
+          },
+          {
+            title: 'The Three Pillars of Observability',
+            short: 'Structured Logs, Time-Series Metrics (Prometheus), and Distributed Tracing (OpenTelemetry).',
+            bullets: ['Logs: discrete JSON events ("what happened")', 'Metrics: numeric aggregates (p99 latency, QPS, error rate)', 'Traces: follow 1 `trace_id` across 15 microservices'],
+            mental: 'Metrics alert you THAT p99 latency spiked; Distributed Traces pinpoint WHICH microservice caused it; Logs explain WHY it crashed.',
+            snippet: `// Propagate Trace Context Header across all RPCs
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+// Golden Signals: Latency, Traffic, Errors, Saturation`,
+            tradeoffs: '100% trace sampling is expensive at scale — use tail-based sampling (keep 100% of errors & slow traces, 1% of normal).',
+            gotchas: ['Always track p95 and p99 latency — average latency hides terrible experiences for 1 in 100 users!']
+          },
+          {
+            title: 'Reliability Math: SLI, SLO, SLA & Error Budgets',
+            short: 'Measure with SLIs, target with SLOs, contract with SLAs, and gate releases with Error Budgets.',
+            bullets: ['SLI = actual metric (e.g. 99.95% requests < 200ms)', 'SLO = internal target (99.9%) | SLA = external contract', 'Error Budget = 100% - SLO (spent on risky releases)'],
+            mental: 'If your monthly SLO is 99.9%, your Error Budget is 43.8 minutes of downtime. If you burn the budget early, freeze feature launches and focus 100% on reliability.',
+            snippet: `SLI = (Good Requests / Total Requests) * 100
+SLO = 99.9%   ->   Error Budget = 0.1% (43.8 mins/month)
+Serial Availability:   A_total = A1 * A2 * A3 (drops fast!)`,
+            tradeoffs: 'Chasing 99.999% instead of 99.99% can 10x engineering cost — match the SLO to real business need.',
+            gotchas: ['10 microservices in series each at 99.9% give only `0.999^10 = 99.0%` overall availability!']
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    const BOARD_W = 1400;
+    const BOARD_H = 620;
+
+    let activeScheme = 'paper';
+    let activeModId = 'M01';
+    let activeTrack = 'all';
+    let searchQuery = '';
+    let sidebarOpen = window.innerWidth >= 1024;
+    let mastered = new Set();
+
+    try {
+      const s = localStorage.getItem('hld_studio_scheme');
+      if (s && SCHEMES[s]) activeScheme = s;
+      const m = JSON.parse(localStorage.getItem('hld_studio_mastered') || '[]');
+      if (Array.isArray(m)) mastered = new Set(m);
+    } catch (e) {}
+
+    // Stage Pan & Zoom state
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastTouchDist = null;
+
+    const stageWrap = document.getElementById('stage-wrap');
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const zoomLabel = document.getElementById('zoom-label');
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
+    function getP() { return SCHEMES[activeScheme].canvas; }
+
+    // =========================================================================
+    // 4. ROUGH.JS CANVAS DRAWING PRIMITIVES
+    // =========================================================================
+    function dText(c, str, x, y, opts = {}) {
+      const P = getP();
+      const font = opts.font || 'hand';
+      const size = opts.size || 16;
+      const weight = opts.weight || (font === 'title' ? '700' : '500');
+      const family =
+        font === 'title' ? "'Caveat', cursive" :
+        font === 'code' ? "'JetBrains Mono', monospace" :
+        font === 'ui' ? "'Inter', sans-serif" :
+        "'Architects Daughter', cursive";
+      c.save();
+      c.font = `${weight} ${size}px ${family}`;
+      c.fillStyle = opts.color || P.ink;
+      c.textAlign = opts.align || 'left';
+      c.textBaseline = opts.baseline || 'alphabetic';
+      c.fillText(str, x, y);
+      c.restore();
+    }
+
+    function dBox(rc, x, y, w, h, col, opts = {}) {
+      const P = getP();
+      rc.rectangle(x, y, w, h, {
+        fill: opts.fill !== undefined ? opts.fill : (col ? col.fill : P.card),
+        fillStyle: opts.fillStyle || 'hachure',
+        fillWeight: 1.0,
+        hachureGap: opts.gap || 9,
+        stroke: opts.stroke || (col ? col.stroke : P.ink),
+        strokeWidth: opts.sw || 1.9,
+        roughness: opts.roughness !== undefined ? opts.roughness : 1.0,
+        seed: opts.seed || 101
+      });
+    }
+
+    function dCircle(rc, cx, cy, d, col, opts = {}) {
+      const P = getP();
+      rc.circle(cx, cy, d, {
+        fill: opts.fill !== undefined ? opts.fill : (col ? col.fill : P.card),
+        fillStyle: opts.fillStyle || 'hachure',
+        hachureGap: 8,
+        stroke: opts.stroke || (col ? col.stroke : P.ink),
+        strokeWidth: opts.sw || 1.9,
+        roughness: 0.9,
+        seed: opts.seed || 202
+      });
+    }
+
+    function dCylinder(rc, x, y, w, h, col, seed = 303) {
+      const P = getP();
+      const eh = 18;
+      rc.rectangle(x, y + eh / 2, w, h - eh, { fill: col.fill, fillStyle: 'hachure', hachureGap: 9, stroke: 'none', seed });
+      rc.line(x, y + eh / 2, x, y + h - eh / 2, { stroke: col.stroke, strokeWidth: 2, seed: seed + 1 });
+      rc.line(x + w, y + eh / 2, x + w, y + h - eh / 2, { stroke: col.stroke, strokeWidth: 2, seed: seed + 2 });
+      rc.ellipse(x + w / 2, y + h - eh / 2, w, eh, { fill: col.fill, fillStyle: 'hachure', hachureGap: 9, stroke: col.stroke, strokeWidth: 2, seed: seed + 3 });
+      rc.ellipse(x + w / 2, y + eh / 2, w, eh, { fill: P.card, fillStyle: 'solid', stroke: col.stroke, strokeWidth: 2, seed: seed + 4 });
+    }
+
+    function dArrow(rc, c, x1, y1, x2, y2, opts = {}) {
+      const P = getP();
+      const stroke = opts.stroke || P.ink;
+      const sw = opts.sw || 2;
+      const lo = { stroke, strokeWidth: sw, roughness: 0.85, seed: opts.seed || 400 };
+      if (opts.dashed) lo.strokeLineDash = [6, 5];
+      rc.line(x1, y1, x2, y2, lo);
+
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const head = opts.head || 9;
+      rc.line(x2, y2, x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6), { stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 400) + 1 });
+      rc.line(x2, y2, x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6), { stroke, strokeWidth: sw, roughness: 0.6, seed: (opts.seed || 400) + 2 });
+
+      if (opts.label) {
+        dText(c, opts.label, (x1 + x2) / 2 + (opts.dx || 0), (y1 + y2) / 2 + (opts.dy || -8), {
+          font: opts.lfont || 'code', size: opts.lsize || 12, color: stroke, align: 'center'
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. ALL 12 BESPOKE ROUGH.JS ARCHITECTURE DIAGRAMS (1400 x 620)
+    // =========================================================================
+    function renderModuleDiagram(rc, c, modId) {
+      const P = getP();
+
+      switch (modId) {
+        case 'M01': { // Scaling Fundamentals & Capacity Estimation
+          dText(c, '1. Single Server -> Vertical vs. Horizontal Scaling', 40, 44, { font: 'title', size: 30, color: P.blue.stroke });
+
+          // Single Server
+          dBox(rc, 40, 210, 175, 110, P.red, { seed: 101 });
+          dText(c, 'Single Server', 127, 255, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'App + DB (SPOF!)', 127, 288, { font: 'code', size: 12, align: 'center', color: P.red.stroke });
+
+          dArrow(rc, c, 220, 235, 325, 140, { stroke: P.orange.stroke, label: 'Scale Up', dx: -15, seed: 102 });
+          dArrow(rc, c, 220, 290, 325, 375, { stroke: P.green.stroke, label: 'Scale Out', dx: -15, dy: 18, seed: 103 });
+
+          // Vertical Scaling
+          dBox(rc, 335, 85, 310, 125, P.orange, { seed: 104 });
+          dText(c, 'Vertical Scaling (Bigger Box)', 490, 125, { font: 'title', size: 24, align: 'center' });
+          dText(c, '64 vCPU · 512 GB RAM · NVMe', 490, 158, { font: 'code', size: 12.5, align: 'center' });
+          dText(c, 'Hard Ceiling + Still SPOF!', 490, 188, { font: 'code', size: 12, align: 'center', color: P.red.stroke });
+
+          // Horizontal Scaling
+          dBox(rc, 335, 255, 650, 310, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.green.stroke, seed: 105 });
+          dText(c, 'Horizontal Scaling (Stateless Fleet + Shared State)', 355, 288, { font: 'title', size: 24, color: P.green.stroke });
+
+          dBox(rc, 360, 365, 125, 85, P.blue, { seed: 106 });
+          dText(c, 'Load', 422, 402, { font: 'title', size: 22, align: 'center' });
+          dText(c, 'Balancer', 422, 428, { font: 'title', size: 22, align: 'center' });
+
+          [0, 1, 2].forEach(i => {
+            const sy = 310 + i * 82;
+            dArrow(rc, c, 490, 408, 565, sy + 28, { stroke: P.ink, head: 7, seed: 110 + i });
+            dBox(rc, 570, sy, 145, 58, P.green, { seed: 115 + i });
+            dText(c, `App Node ${i + 1}`, 642, sy + 35, { font: 'code', size: 13, align: 'center' });
+            dArrow(rc, c, 720, sy + 28, 795, 360, { stroke: P.purple.stroke, head: 7, seed: 120 + i });
+            dArrow(rc, c, 720, sy + 28, 795, 485, { stroke: P.blue.stroke, head: 7, seed: 125 + i });
+          });
+
+          dCylinder(rc, 805, 315, 145, 92, P.purple, 130);
+          dText(c, 'Redis Session', 877, 372, { font: 'code', size: 12, align: 'center' });
+          dCylinder(rc, 805, 440, 145, 96, P.blue, 135);
+          dText(c, 'Shared DB', 877, 500, { font: 'code', size: 13, align: 'center' });
+
+          // Back-of-the-Envelope Callout
+          dBox(rc, 1020, 85, 345, 480, P.yellow, { seed: 140 });
+          dText(c, 'Capacity Cheat Sheet', 1192, 128, { font: 'title', size: 28, align: 'center' });
+          const nums = [
+            '1 Day   ≈ 86,400s ≈ 10^5 s',
+            'Peak QPS = 2x – 3x Avg QPS',
+            '──────────────────────────',
+            'L1 Cache : 1 ns',
+            'RAM Read : 100 ns',
+            'SSD Read : 100 µs (0.1 ms)',
+            'Same DC  : 0.5 ms',
+            'HDD Seek : 10 ms',
+            'Cross-DC : 150 ms',
+            '──────────────────────────',
+            '10M DAU × 10 req / 10^5',
+            '= 1,000 Avg | 3,000 Peak QPS'
+          ];
+          nums.forEach((n, i) => dText(c, n, 1042, 175 + i * 31, { font: 'code', size: 12.5 }));
+          break;
+        }
+
+        case 'M02': { // Load Balancing, Proxies & DNS
+          dText(c, 'Global DNS -> Reverse Proxy / L4 & L7 Load Balancers -> Health-Checked Pool', 40, 44, { font: 'title', size: 28, color: P.blue.stroke });
+
+          // Client & GeoDNS
+          dBox(rc, 45, 250, 135, 95, P.yellow, { seed: 201 });
+          dText(c, 'Client', 112, 294, { font: 'title', size: 26, align: 'center' });
+          dText(c, '(Browser/App)', 112, 322, { font: 'code', size: 11.5, align: 'center' });
+
+          dArrow(rc, c, 112, 245, 112, 165, { stroke: P.purple.stroke, label: '1. DNS', dx: 36, seed: 202 });
+          dBox(rc, 35, 85, 225, 74, P.purple, { seed: 203 });
+          dText(c, 'GeoDNS / Anycast', 147, 120, { font: 'title', size: 22, align: 'center' });
+          dText(c, 'Closest Region IP', 147, 144, { font: 'code', size: 11.5, align: 'center' });
+
+          // L4 LB
+          dArrow(rc, c, 185, 298, 295, 298, { stroke: P.ink, label: '2. TCP', seed: 204 });
+          dBox(rc, 300, 220, 195, 155, P.blue, { seed: 205 });
+          dText(c, 'L4 Load Balancer', 397, 265, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'IP + Port (TCP)', 397, 298, { font: 'code', size: 12.5, align: 'center' });
+          dText(c, 'Ultra-Fast Pass', 397, 328, { font: 'code', size: 12, align: 'center', color: P.blue.stroke });
+
+          // Active-Passive Standby LB
+          dBox(rc, 300, 445, 195, 90, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.orange.stroke, seed: 206 });
+          dText(c, 'Passive Standby LB', 397, 486, { font: 'title', size: 21, align: 'center', color: P.orange.stroke });
+          dText(c, 'Heartbeat Failover', 397, 514, { font: 'code', size: 11.5, align: 'center' });
+          dArrow(rc, c, 397, 380, 397, 440, { stroke: P.orange.stroke, dashed: true, label: 'VRRP', dx: 28, seed: 207 });
+
+          // L7 Reverse Proxy
+          dArrow(rc, c, 500, 298, 605, 298, { stroke: P.ink, label: '3. TLS', seed: 208 });
+          dBox(rc, 610, 185, 250, 225, P.green, { seed: 209 });
+          dText(c, 'L7 Reverse Proxy', 735, 225, { font: 'title', size: 25, align: 'center' });
+          dText(c, 'NGINX / Envoy / ALB', 735, 255, { font: 'code', size: 12.5, align: 'center' });
+          dText(c, '• SSL Termination', 632, 295, { font: 'code', size: 12 });
+          dText(c, '• /api/* -> API Pool', 632, 325, { font: 'code', size: 12 });
+          dText(c, '• /img/* -> Media', 632, 355, { font: 'code', size: 12 });
+          dText(c, '• Least Connections', 632, 385, { font: 'code', size: 12 });
+
+          // Backend Pools + Health Check
+          const backends = [
+            { t: 'API Server 1', s: '200 OK ✓', y: 110, col: P.green },
+            { t: 'API Server 2', s: '200 OK ✓', y: 245, col: P.green },
+            { t: 'API Server 3', s: '500 DEAD ✗ (Removed)', y: 380, col: P.red }
+          ];
+          backends.forEach((b, i) => {
+            dBox(rc, 1020, b.y, 285, 92, b.col, { seed: 215 + i });
+            dText(c, b.t, 1162, b.y + 38, { font: 'title', size: 24, align: 'center' });
+            dText(c, b.s, 1162, b.y + 68, { font: 'code', size: 12.5, align: 'center', color: b.col.stroke });
+            dArrow(rc, c, 865, 298, 1014, b.y + 46, { stroke: i === 2 ? P.red.stroke : P.green.stroke, dashed: i === 2, label: i === 0 ? 'GET /health' : '', seed: 220 + i });
+          });
+          break;
+        }
+
+        case 'M03': { // Consistent Hashing Ring + Virtual Nodes
+          dText(c, 'Consistent Hash Ring (0 .. 2^32 - 1) with Virtual Nodes & Minimal K/N Remapping', 40, 44, { font: 'title', size: 28, color: P.purple.stroke });
+
+          const cx = 460, cy = 335, r = 215;
+          dCircle(rc, cx, cy, r * 2, null, { fill: 'none', stroke: P.ink, sw: 2.5, seed: 301 });
+          dText(c, '0 / 2^32-1', cx, cy - r - 18, { font: 'code', size: 13, align: 'center', color: P.muted });
+          dText(c, 'Clockwise Lookup ↻', cx, cy, { font: 'title', size: 24, align: 'center', color: P.purple.stroke });
+
+          // Physical & Virtual Nodes around ring
+          const nodes = [
+            { ang: -60, lbl: 'S1#1', col: P.blue },
+            { ang: 30,  lbl: 'S2#1', col: P.green },
+            { ang: 110, lbl: 'S3#1', col: P.orange },
+            { ang: 170, lbl: 'S1#2', col: P.blue },
+            { ang: 230, lbl: 'S2#2 (Down!)', col: P.red },
+            { ang: 280, lbl: 'S3#2', col: P.orange }
+          ];
+          nodes.forEach((n, i) => {
+            const rad = (n.ang * Math.PI) / 180;
+            const nx = cx + r * Math.cos(rad);
+            const ny = cy + r * Math.sin(rad);
+            dCircle(rc, nx, ny, 44, n.col, { seed: 310 + i });
+            dText(c, n.lbl.split(' ')[0], nx, ny + 5, { font: 'code', size: 11.5, align: 'center' });
+          });
+
+          // Keys mapping clockwise
+          const keys = [
+            { ang: -90, lbl: 'K1' },
+            { ang: 0,   lbl: 'K2' },
+            { ang: 205, lbl: 'K3 (Remaps -> S3#2!)' }
+          ];
+          keys.forEach((k, i) => {
+            const rad = (k.ang * Math.PI) / 180;
+            const kx = cx + (r - 58) * Math.cos(rad);
+            const ky = cy + (r - 58) * Math.sin(rad);
+            dBox(rc, kx - 22, ky - 16, 44, 32, P.yellow, { seed: 325 + i });
+            dText(c, k.lbl.split(' ')[0], kx, ky + 5, { font: 'code', size: 12, align: 'center' });
+          });
+
+          // Right Side: Explanation & VNode Box
+          dBox(rc, 800, 105, 560, 210, P.blue, { seed: 330 });
+          dText(c, 'Why Virtual Nodes (VNodes)?', 825, 145, { font: 'title', size: 26, color: P.blue.stroke });
+          dText(c, '• Each physical server gets 100–200 VNodes on ring', 825, 185, { font: 'code', size: 13 });
+          dText(c, '• Eliminates skewed arcs & hotspot servers', 825, 220, { font: 'code', size: 13 });
+          dText(c, '• Beefier server (2x RAM) -> assign 2x VNodes!', 825, 255, { font: 'code', size: 13 });
+          dText(c, '• Lookup = O(log(N * V)) via Binary Search', 825, 290, { font: 'code', size: 13 });
+
+          dBox(rc, 800, 345, 560, 215, P.green, { seed: 335 });
+          dText(c, 'Node Failure = Only K/N Keys Move!', 825, 385, { font: 'title', size: 26, color: P.green.stroke });
+          dText(c, 'When S2#2 goes down:', 825, 425, { font: 'code', size: 13.5, color: P.red.stroke });
+          dText(c, '→ Only K3 (between S1#2 and S2#2) walks clockwise', 825, 460, { font: 'code', size: 13 });
+          dText(c, '  to the next healthy node (S3#2).', 825, 488, { font: 'code', size: 13 });
+          dText(c, '→ K1 and K2 stay 100% untouched (No stampede!)', 825, 526, { font: 'code', size: 13, color: P.green.stroke });
+          break;
+        }
+
+        case 'M04': { // Caching Strategies & CDNs
+          dText(c, 'Edge CDN + Cache-Aside (Lazy) vs. Write-Through Architecture', 40, 44, { font: 'title', size: 28, color: P.green.stroke });
+
+          dBox(rc, 40, 240, 140, 95, P.yellow, { seed: 401 });
+          dText(c, 'Client', 110, 294, { font: 'title', size: 26, align: 'center' });
+
+          dArrow(rc, c, 185, 288, 285, 288, { stroke: P.ink, label: 'Static', seed: 402 });
+          dBox(rc, 290, 215, 195, 145, P.purple, { seed: 403 });
+          dText(c, 'Edge CDN', 387, 260, { font: 'title', size: 26, align: 'center' });
+          dText(c, 'Pull / Push PoP', 387, 292, { font: 'code', size: 12, align: 'center' });
+          dText(c, '15ms Latency ✓', 387, 322, { font: 'code', size: 12, align: 'center', color: P.green.stroke });
+
+          dArrow(rc, c, 490, 288, 595, 288, { stroke: P.ink, label: 'API / Miss', seed: 404 });
+          dBox(rc, 600, 225, 185, 125, P.blue, { seed: 405 });
+          dText(c, 'App Server', 692, 282, { font: 'title', size: 26, align: 'center' });
+          dText(c, '(Stateless)', 692, 312, { font: 'code', size: 12, align: 'center' });
+
+          // Redis Cache Cluster
+          dArrow(rc, c, 790, 255, 955, 170, { stroke: P.green.stroke, label: '1. GET (Hit=1ms)', seed: 406 });
+          dCylinder(rc, 965, 95, 200, 125, P.green, 407);
+          dText(c, 'Redis Cluster', 1065, 158, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'LRU / LFU + TTL', 1065, 188, { font: 'code', size: 12, align: 'center' });
+
+          // Primary DB
+          dArrow(rc, c, 790, 320, 955, 420, { stroke: P.orange.stroke, label: '2. On Miss -> Query DB', dy: 18, seed: 408 });
+          dCylinder(rc, 965, 365, 200, 130, P.orange, 409);
+          dText(c, 'Primary DB', 1065, 432, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'Source of Truth', 1065, 462, { font: 'code', size: 12, align: 'center' });
+
+          dArrow(rc, c, 1065, 355, 1065, 228, { stroke: P.blue.stroke, dashed: true, label: '3. Populate / Write-Through', dx: 112, seed: 410 });
+
+          // Failure Modes Box
+          dBox(rc, 40, 455, 745, 125, P.red, { seed: 412 });
+          dText(c, '3 Cache Failure Defenses:', 60, 488, { font: 'title', size: 23, color: P.red.stroke });
+          dText(c, '• Stampede: Singleflight Mutex Lock   • Penetration: Bloom Filter   • Avalanche: Random TTL Jitter', 60, 528, { font: 'code', size: 12.5 });
+          break;
+        }
+
+        case 'M05': { // Sharding, Replication & Storage Engines
+          dText(c, '1. Leader-Follower Replication & Horizontal Sharding', 40, 44, { font: 'title', size: 26, color: P.blue.stroke });
+
+          // Sharding Router
+          dBox(rc, 40, 230, 185, 110, P.yellow, { seed: 501 });
+          dText(c, 'Shard Router', 132, 275, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'hash(user_id)', 132, 305, { font: 'code', size: 12, align: 'center' });
+
+          // Shard 1 (A-M) + Follower
+          dArrow(rc, c, 230, 260, 345, 175, { stroke: P.blue.stroke, label: 'Shard 1 (A-M)', seed: 502 });
+          dCylinder(rc, 355, 105, 165, 115, P.blue, 503);
+          dText(c, 'Shard 1 Leader', 437, 168, { font: 'code', size: 12.5, align: 'center' });
+          dArrow(rc, c, 525, 162, 625, 162, { stroke: P.green.stroke, label: 'Async WAL', seed: 504 });
+          dCylinder(rc, 632, 105, 165, 115, P.green, 505);
+          dText(c, 'Read Follower', 714, 168, { font: 'code', size: 12.5, align: 'center' });
+
+          // Shard 2 (N-Z) + Follower
+          dArrow(rc, c, 230, 310, 345, 405, { stroke: P.purple.stroke, label: 'Shard 2 (N-Z)', dy: 18, seed: 506 });
+          dCylinder(rc, 355, 345, 165, 115, P.purple, 507);
+          dText(c, 'Shard 2 Leader', 437, 408, { font: 'code', size: 12.5, align: 'center' });
+          dArrow(rc, c, 525, 402, 625, 402, { stroke: P.green.stroke, label: 'Sync/Async', seed: 508 });
+          dCylinder(rc, 632, 345, 165, 115, P.green, 509);
+          dText(c, 'Read Follower', 714, 408, { font: 'code', size: 12.5, align: 'center' });
+
+          // Right: B+ Tree vs LSM-Tree Mini Sketch
+          rc.line(845, 70, 845, 575, { stroke: P.muted, strokeLineDash: [6, 5], seed: 510 });
+          dText(c, '2. B+ Tree vs. LSM-Tree', 880, 44, { font: 'title', size: 26, color: P.orange.stroke });
+
+          dBox(rc, 880, 95, 480, 210, P.blue, { seed: 511 });
+          dText(c, 'B+ Tree (Read-Optimized — Postgres/MySQL)', 900, 130, { font: 'title', size: 22, color: P.blue.stroke });
+          dBox(rc, 1050, 148, 120, 36, P.card, { fill: P.card, fillStyle: 'solid', seed: 512 }); dText(c, 'Root Page', 1110, 172, { font: 'code', size: 12, align: 'center' });
+          dArrow(rc, c, 1085, 186, 995, 224, { head: 6, seed: 513 });
+          dArrow(rc, c, 1135, 186, 1225, 224, { head: 6, seed: 514 });
+          dBox(rc, 920, 226, 150, 42, P.green, { seed: 515 }); dText(c, 'Leaf [1..50]', 995, 252, { font: 'code', size: 12, align: 'center' });
+          dBox(rc, 1150, 226, 150, 42, P.green, { seed: 516 }); dText(c, 'Leaf [51..100]', 1225, 252, { font: 'code', size: 12, align: 'center' });
+
+          dBox(rc, 880, 335, 480, 230, P.orange, { seed: 517 });
+          dText(c, 'LSM-Tree (Write-Optimized — Cassandra)', 900, 370, { font: 'title', size: 22, color: P.orange.stroke });
+          dBox(rc, 905, 395, 130, 56, P.yellow, { seed: 518 }); dText(c, 'WAL (Disk)', 970, 428, { font: 'code', size: 12, align: 'center' });
+          dArrow(rc, c, 1040, 423, 1090, 423, { head: 7, seed: 519 });
+          dBox(rc, 1095, 395, 130, 56, P.green, { seed: 520 }); dText(c, 'MemTable', 1160, 428, { font: 'code', size: 12, align: 'center' });
+          dArrow(rc, c, 1160, 455, 1160, 492, { head: 7, label: 'Flush', dx: 28, seed: 521 });
+          dBox(rc, 905, 496, 430, 48, P.purple, { seed: 522 }); dText(c, 'Immutable SSTables + Background Compaction', 1120, 526, { font: 'code', size: 12, align: 'center' });
+          break;
+        }
+
+        case 'M06': { // Kafka Message Queues, Partitions, Consumer Groups & DLQ
+          dText(c, 'Event-Driven Kafka Architecture: Topics, Partitions, Consumer Groups & DLQ', 40, 44, { font: 'title', size: 28, color: P.purple.stroke });
+
+          // Producers
+          [0, 1].forEach(i => {
+            dBox(rc, 45, 165 + i * 155, 165, 86, P.blue, { seed: 601 + i });
+            dText(c, `Producer ${i + 1}`, 127, 214 + i * 155, { font: 'title', size: 23, align: 'center' });
+            dArrow(rc, c, 215, 208 + i * 155, 345, 275, { stroke: P.blue.stroke, seed: 605 + i });
+          });
+
+          // Kafka Topic with 3 Partitions
+          dBox(rc, 350, 115, 455, 340, P.purple, { seed: 610 });
+          dText(c, 'Kafka Topic: "orders" (Ordered Log)', 577, 152, { font: 'title', size: 24, align: 'center' });
+          ['P0: [0][1][2][3] ->', 'P1: [0][1][2]    ->', 'P2: [0][1][2][3] ->'].forEach((p, i) => {
+            dBox(rc, 378, 178 + i * 86, 400, 62, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.purple.stroke, seed: 615 + i });
+            dText(c, p, 398, 216 + i * 86, { font: 'code', size: 14.5 });
+          });
+
+          // Consumer Group
+          dBox(rc, 940, 115, 415, 260, P.green, { seed: 620 });
+          dText(c, 'Consumer Group A (Pull Model)', 1147, 152, { font: 'title', size: 24, align: 'center' });
+          [0, 1, 2].forEach(i => {
+            dBox(rc, 970, 175 + i * 62, 355, 48, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.green.stroke, seed: 625 + i });
+            dText(c, `Consumer ${i + 1}  <-- reads P${i} (Offset)`, 990, 205 + i * 62, { font: 'code', size: 13 });
+            dArrow(rc, c, 810, 208 + i * 86, 965, 198 + i * 62, { stroke: P.green.stroke, head: 7, seed: 630 + i });
+          });
+
+          // Dead Letter Queue (DLQ)
+          dArrow(rc, c, 1147, 380, 1147, 455, { stroke: P.red.stroke, label: 'After 3 Failed Retries', dx: 85, seed: 635 });
+          dBox(rc, 940, 460, 415, 95, P.red, { seed: 636 });
+          dText(c, 'Dead Letter Queue (DLQ)', 1147, 502, { font: 'title', size: 24, align: 'center', color: P.red.stroke });
+          dText(c, 'Isolates poison pills + Alerts Ops', 1147, 532, { font: 'code', size: 12.5, align: 'center' });
+
+          dBox(rc, 45, 490, 760, 68, P.yellow, { seed: 640 });
+          dText(c, 'Exactly-Once Processing = At-Least-Once Delivery + Idempotent Consumer (Idempotency Key)', 425, 530, { font: 'code', size: 13.5, align: 'center' });
+          break;
+        }
+
+        case 'M07': { // Microservices, API Gateway, Circuit Breaker & Saga
+          dText(c, 'API Gateway -> Service Discovery -> Microservices + Circuit Breaker & Saga', 40, 44, { font: 'title', size: 27, color: P.blue.stroke });
+
+          dBox(rc, 35, 225, 130, 90, P.yellow, { seed: 701 });
+          dText(c, 'Clients', 100, 276, { font: 'title', size: 25, align: 'center' });
+
+          dArrow(rc, c, 170, 270, 245, 270, { stroke: P.ink, seed: 702 });
+          dBox(rc, 250, 165, 205, 210, P.blue, { seed: 703 });
+          dText(c, 'API Gateway', 352, 205, { font: 'title', size: 25, align: 'center' });
+          dText(c, '• Auth / JWT', 270, 245, { font: 'code', size: 12.5 });
+          dText(c, '• Rate Limit', 270, 275, { font: 'code', size: 12.5 });
+          dText(c, '• SSL / Route', 270, 305, { font: 'code', size: 12.5 });
+          dText(c, '• BFF Layer', 270, 335, { font: 'code', size: 12.5 });
+
+          // Service Discovery
+          dBox(rc, 535, 85, 265, 76, P.purple, { seed: 704 });
+          dText(c, 'Service Discovery (K8s/etcd)', 667, 130, { font: 'code', size: 13, align: 'center' });
+
+          // Microservices
+          const svcs = [
+            { n: 'Order Svc', y: 195, col: P.green },
+            { n: 'Payment Svc', y: 315, col: P.orange },
+            { n: 'Inventory Svc', y: 435, col: P.blue }
+          ];
+          svcs.forEach((s, i) => {
+            dBox(rc, 555, s.y, 225, 82, s.col, { seed: 710 + i });
+            dText(c, s.n, 667, s.y + 48, { font: 'title', size: 24, align: 'center' });
+            dArrow(rc, c, 460, 270, 550, s.y + 40, { stroke: P.ink, head: 7, seed: 715 + i });
+          });
+
+          // Right: Circuit Breaker State Machine + Saga
+          dBox(rc, 855, 95, 505, 235, P.red, { seed: 720 });
+          dText(c, 'Circuit Breaker State Machine', 1107, 132, { font: 'title', size: 25, align: 'center', color: P.red.stroke });
+          dBox(rc, 880, 165, 125, 60, P.green, { seed: 721 }); dText(c, 'CLOSED', 942, 201, { font: 'code', size: 13.5, align: 'center' });
+          dArrow(rc, c, 1010, 195, 1065, 195, { stroke: P.red.stroke, label: 'Err>50%', seed: 722 });
+          dBox(rc, 1070, 165, 115, 60, P.red, { seed: 723 }); dText(c, 'OPEN', 1127, 201, { font: 'code', size: 13.5, align: 'center' });
+          dArrow(rc, c, 1190, 195, 1235, 195, { stroke: P.orange.stroke, label: '30s', seed: 724 });
+          dBox(rc, 1240, 165, 105, 60, P.yellow, { seed: 725 }); dText(c, 'HALF', 1292, 201, { font: 'code', size: 13.5, align: 'center' });
+          dText(c, 'OPEN fails fast with fallback; HALF-OPEN probes recovery!', 1107, 285, { font: 'code', size: 12, align: 'center' });
+
+          dBox(rc, 855, 360, 505, 175, P.yellow, { seed: 730 });
+          dText(c, 'Saga Pattern (Compensating Rollbacks)', 1107, 398, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'Order -> Payment -> Inventory (FAIL!)', 1107, 442, { font: 'code', size: 14, align: 'center', color: P.red.stroke });
+          dText(c, '<- Refund Payment <- Cancel Order', 1107, 484, { font: 'code', size: 14, align: 'center', color: P.green.stroke });
+          break;
+        }
+
+        case 'M08': { // CAP Triangle + Quorum W+R>N + Raft
+          dText(c, 'CAP Theorem, Quorums (W + R > N) & Raft Consensus', 40, 44, { font: 'title', size: 28, color: P.purple.stroke });
+
+          // CAP Triangle
+          const tx = 250, ty = 135;
+          rc.polygon([[tx, ty], [tx - 175, ty + 310], [tx + 175, ty + 310]], { fill: P.purple.fill, fillStyle: 'hachure', hachureGap: 12, stroke: P.purple.stroke, strokeWidth: 2.5, seed: 801 });
+          dCircle(rc, tx, ty, 72, P.blue, { seed: 802 }); dText(c, 'C', tx, ty + 8, { font: 'title', size: 32, align: 'center' });
+          dCircle(rc, tx - 175, ty + 310, 72, P.green, { seed: 803 }); dText(c, 'A', tx - 175, ty + 318, { font: 'title', size: 32, align: 'center' });
+          dCircle(rc, tx + 175, ty + 310, 72, P.red, { seed: 804 }); dText(c, 'P', tx + 175, ty + 318, { font: 'title', size: 32, align: 'center' });
+          dText(c, 'CP (SQL/etcd)', tx + 115, ty + 145, { font: 'code', size: 13, color: P.blue.stroke });
+          dText(c, 'AP (Cassandra)', tx, ty + 365, { font: 'code', size: 13, align: 'center', color: P.green.stroke });
+          dText(c, 'P is Mandatory!', tx, ty + 225, { font: 'title', size: 24, align: 'center', color: P.red.stroke });
+
+          // Quorum Box (Middle)
+          dBox(rc, 505, 110, 410, 435, P.blue, { seed: 810 });
+          dText(c, 'Quorum Overlap (N=3, W=2, R=2)', 710, 150, { font: 'title', size: 24, align: 'center' });
+          [0, 1, 2].forEach(i => {
+            dCylinder(rc, 545 + i * 115, 200, 95, 100, i === 1 ? P.yellow : (i === 0 ? P.blue : P.green), 815 + i * 5);
+            dText(c, `Node ${i + 1}`, 592 + i * 115, 260, { font: 'code', size: 12.5, align: 'center' });
+          });
+          rc.rectangle(535, 190, 228, 122, { stroke: P.red.stroke, strokeWidth: 2.5, strokeLineDash: [6, 4], seed: 830 });
+          dText(c, 'Write Quorum (W=2)', 649, 336, { font: 'code', size: 12.5, align: 'center', color: P.red.stroke });
+          rc.rectangle(650, 190, 228, 122, { stroke: P.green.stroke, strokeWidth: 2.5, strokeLineDash: [6, 4], seed: 831 });
+          dText(c, 'Read Quorum (R=2)', 764, 362, { font: 'code', size: 12.5, align: 'center', color: P.green.stroke });
+          dBox(rc, 530, 405, 360, 110, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.blue.stroke, seed: 832 });
+          dText(c, 'W + R > N  (2 + 2 > 3)', 710, 448, { font: 'code', size: 16, align: 'center', color: P.blue.stroke });
+          dText(c, 'Node 2 guarantees fresh read!', 710, 486, { font: 'code', size: 13, align: 'center' });
+
+          // Raft Consensus (Right)
+          dBox(rc, 955, 110, 405, 435, P.green, { seed: 840 });
+          dText(c, 'Raft Leader Election', 1157, 150, { font: 'title', size: 25, align: 'center' });
+          dCircle(rc, 1157, 235, 76, P.yellow, { seed: 841 }); dText(c, 'Leader', 1157, 241, { font: 'code', size: 13, align: 'center' });
+          dCircle(rc, 1045, 385, 68, P.green, { seed: 842 }); dText(c, 'F1', 1045, 391, { font: 'code', size: 14, align: 'center' });
+          dCircle(rc, 1270, 385, 68, P.green, { seed: 843 }); dText(c, 'F2', 1270, 391, { font: 'code', size: 14, align: 'center' });
+          dArrow(rc, c, 1132, 272, 1065, 350, { stroke: P.ink, label: 'Heartbeat', dx: -36, seed: 844 });
+          dArrow(rc, c, 1182, 272, 1250, 350, { stroke: P.ink, label: 'Append', dx: 34, seed: 845 });
+          dText(c, 'Odd Cluster (3/5) prevents Split Brain!', 1157, 495, { font: 'code', size: 12.5, align: 'center', color: P.green.stroke });
+          break;
+        }
+
+        case 'M09': { // Token Bucket Rate Limiter + 64-Bit Snowflake ID
+          dText(c, '1. Token Bucket Rate Limiter (Redis + Lua)', 40, 44, { font: 'title', size: 27, color: P.blue.stroke });
+
+          dBox(rc, 50, 105, 195, 145, P.blue, { seed: 901 });
+          dText(c, 'Token Bucket', 147, 142, { font: 'title', size: 23, align: 'center' });
+          [0, 1, 2, 3].forEach(i => dCircle(rc, 85 + i * 40, 195, 28, P.yellow, { seed: 902 + i }));
+          dText(c, 'Refill: R tokens/s', 147, 236, { font: 'code', size: 11.5, align: 'center' });
+
+          dArrow(rc, c, 250, 178, 360, 178, { stroke: P.ink, label: 'Atomic Lua', seed: 910 });
+          dBox(rc, 365, 115, 200, 125, P.purple, { seed: 911 });
+          dText(c, 'Redis Cluster', 465, 168, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'Check & DECR', 465, 198, { font: 'code', size: 12.5, align: 'center' });
+
+          dArrow(rc, c, 570, 150, 685, 120, { stroke: P.green.stroke, label: 'Has Token', seed: 912 });
+          dBox(rc, 690, 90, 210, 64, P.green, { seed: 913 }); dText(c, '200 OK -> API ✓', 795, 128, { font: 'code', size: 13.5, align: 'center' });
+
+          dArrow(rc, c, 570, 205, 685, 235, { stroke: P.red.stroke, label: 'Empty', dy: 18, seed: 914 });
+          dBox(rc, 690, 200, 210, 64, P.red, { seed: 915 }); dText(c, 'HTTP 429 Drop ✗', 795, 238, { font: 'code', size: 13.5, align: 'center', color: P.red.stroke });
+
+          // URL Shortener Mini Box
+          dBox(rc, 945, 90, 415, 175, P.yellow, { seed: 918 });
+          dText(c, 'URL Shortener (Base62)', 1152, 128, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'ID: 11157  -->  Base62  -->  "2TX"', 1152, 170, { font: 'code', size: 13.5, align: 'center' });
+          dText(c, '62^7 ≈ 3.5 Trillion Short URLs', 1152, 205, { font: 'code', size: 12.5, align: 'center', color: P.blue.stroke });
+          dText(c, '301 (Cached) vs 302 (Analytics)', 1152, 240, { font: 'code', size: 12.5, align: 'center' });
+
+          // Bottom: 64-Bit Snowflake ID Layout
+          dText(c, '2. 64-Bit Distributed Snowflake ID Bit-Layout (4,096 IDs / ms / machine)', 40, 345, { font: 'title', size: 27, color: P.green.stroke });
+          const bits = [
+            { w: 70,  t: '1 bit', s: 'Sign (0)', col: P.red },
+            { w: 540, t: '41 bits', s: 'Timestamp (ms since epoch — 69 yrs)', col: P.blue },
+            { w: 190, t: '5 bits', s: 'DC ID (0..31)', col: P.purple },
+            { w: 220, t: '5 bits', s: 'Machine (0..31)', col: P.orange },
+            { w: 290, t: '12 bits', s: 'Sequence (0..4095 / ms)', col: P.green }
+          ];
+          let bx = 45;
+          bits.forEach((b, i) => {
+            dBox(rc, bx, 375, b.w - 6, 130, b.col, { seed: 925 + i });
+            dText(c, b.t, bx + (b.w - 6) / 2, 425, { font: 'code', size: 16, align: 'center', color: b.col.stroke });
+            dText(c, b.s, bx + (b.w - 6) / 2, 468, { font: 'code', size: 12, align: 'center' });
+            bx += b.w;
+          });
+          dText(c, 'Time-sortable 64-bit BIGINT -> Zero central DB bottleneck + Great B+ Tree Index locality!', 700, 560, { font: 'code', size: 14, align: 'center', color: P.green.stroke });
+          break;
+        }
+
+        case 'M10': { // Real-Time Chat System (WhatsApp)
+          dText(c, 'Real-Time Chat System: Stateful WebSocket Gateways, Redis Presence & Cassandra', 40, 44, { font: 'title', size: 27, color: P.green.stroke });
+
+          dBox(rc, 35, 220, 125, 90, P.yellow, { seed: 1001 }); dText(c, 'User A', 97, 272, { font: 'title', size: 25, align: 'center' });
+          dArrow(rc, c, 165, 265, 240, 265, { stroke: P.green.stroke, label: 'WS', seed: 1002 });
+
+          dBox(rc, 245, 200, 180, 130, P.blue, { seed: 1003 });
+          dText(c, 'WS Gateway 1', 335, 255, { font: 'title', size: 23, align: 'center' });
+          dText(c, '(Stateful TCP)', 335, 286, { font: 'code', size: 12, align: 'center' });
+
+          dArrow(rc, c, 430, 265, 515, 265, { stroke: P.ink, seed: 1004 });
+          dBox(rc, 520, 195, 195, 140, P.purple, { seed: 1005 });
+          dText(c, 'Chat Service', 617, 252, { font: 'title', size: 24, align: 'center' });
+          dText(c, 'Routing + Order', 617, 284, { font: 'code', size: 12, align: 'center' });
+
+          // Redis Presence & Session Store
+          dArrow(rc, c, 617, 190, 617, 135, { stroke: P.red.stroke, label: 'Lookup B', dx: 44, seed: 1006 });
+          dCylinder(rc, 525, 65, 185, 68, P.red, 1007);
+          dText(c, 'Redis Session/Online', 617, 108, { font: 'code', size: 11.5, align: 'center' });
+
+          // Cassandra Message Store
+          dArrow(rc, c, 617, 340, 617, 430, { stroke: P.orange.stroke, label: 'Persist', dx: 38, seed: 1008 });
+          dCylinder(rc, 515, 435, 205, 115, P.orange, 1009);
+          dText(c, 'Cassandra DB', 617, 495, { font: 'title', size: 23, align: 'center' });
+          dText(c, '(chat_id, msg_id)', 617, 524, { font: 'code', size: 11.5, align: 'center' });
+
+          // Message Queue -> User B Gateway
+          dArrow(rc, c, 720, 265, 810, 265, { stroke: P.ink, seed: 1010 });
+          dBox(rc, 815, 220, 140, 90, P.yellow, { seed: 1011 });
+          dText(c, 'Msg Queue', 885, 272, { font: 'title', size: 22, align: 'center' });
+
+          dArrow(rc, c, 960, 245, 1045, 205, { stroke: P.green.stroke, label: 'Online', seed: 1012 });
+          dBox(rc, 1050, 155, 165, 95, P.blue, { seed: 1013 });
+          dText(c, 'WS Gateway 7', 1132, 208, { font: 'title', size: 22, align: 'center' });
+          dArrow(rc, c, 1220, 202, 1270, 202, { stroke: P.green.stroke, seed: 1014 });
+          dBox(rc, 1275, 162, 95, 80, P.yellow, { seed: 1015 }); dText(c, 'User B', 1322, 208, { font: 'title', size: 22, align: 'center' });
+
+          // Push Notification (Offline)
+          dArrow(rc, c, 960, 290, 1045, 365, { stroke: P.red.stroke, dashed: true, label: 'Offline', dy: 18, seed: 1016 });
+          dBox(rc, 1050, 325, 215, 88, P.red, { seed: 1017 });
+          dText(c, 'Push (APNs / FCM)', 1157, 376, { font: 'title', size: 22, align: 'center' });
+
+          // Media S3/CDN Note
+          dBox(rc, 815, 455, 550, 95, P.green, { seed: 1018 });
+          dText(c, 'Media (Photos/Videos): Direct Pre-Signed S3 Upload -> CDN', 1090, 495, { font: 'code', size: 13, align: 'center' });
+          dText(c, 'Delivery Receipts: ✓ Sent  |  ✓✓ Delivered  |  Blue ✓✓ Read', 1090, 528, { font: 'code', size: 12.5, align: 'center', color: P.green.stroke });
+          break;
+        }
+
+        case 'M11': { // Social Feed (Hybrid Fan-Out) + Geo-Discovery
+          // Left: Instagram Hybrid Fan-Out
+          dText(c, '1. Social Feed: Hybrid Fan-Out (Push + Pull)', 40, 44, { font: 'title', size: 26, color: P.blue.stroke });
+
+          dBox(rc, 40, 105, 175, 80, P.green, { seed: 1101 }); dText(c, 'Normal User', 127, 150, { font: 'title', size: 22, align: 'center' });
+          dArrow(rc, c, 220, 145, 310, 145, { stroke: P.green.stroke, label: 'Push', seed: 1102 });
+          dBox(rc, 315, 105, 155, 80, P.yellow, { seed: 1103 }); dText(c, 'Fan-Out Q', 392, 150, { font: 'title', size: 22, align: 'center' });
+          dArrow(rc, c, 475, 145, 540, 145, { stroke: P.green.stroke, seed: 1104 });
+          dCylinder(rc, 545, 95, 155, 105, P.red, 1105); dText(c, 'Redis Feeds', 622, 155, { font: 'code', size: 12.5, align: 'center' });
+
+          dBox(rc, 40, 265, 175, 80, P.purple, { seed: 1106 }); dText(c, 'Celebrity (50M)', 127, 310, { font: 'title', size: 21, align: 'center' });
+          dArrow(rc, c, 220, 305, 540, 305, { stroke: P.purple.stroke, dashed: true, label: 'Skip Push! Pull on Read ->', seed: 1107 });
+          dBox(rc, 545, 265, 155, 80, P.blue, { seed: 1108 }); dText(c, 'Feed Merger', 622, 310, { font: 'title', size: 22, align: 'center' });
+          dArrow(rc, c, 622, 205, 622, 260, { stroke: P.ink, seed: 1109 });
+
+          dBox(rc, 40, 425, 660, 130, P.orange, { seed: 1110 });
+          dText(c, 'Media Pipeline: Upload -> S3 -> Async Thumbnails -> Edge CDN', 370, 475, { font: 'code', size: 13.5, align: 'center' });
+          dText(c, 'Read = Redis Pre-computed Feed + Merge Followed Celebrities!', 370, 520, { font: 'code', size: 13, align: 'center', color: P.blue.stroke });
+
+          // Divider
+          rc.line(740, 60, 740, 575, { stroke: P.muted, strokeLineDash: [6, 5], seed: 1115 });
+
+          // Right: Geo-Spatial Discovery (Tinder)
+          dText(c, '2. Geo-Spatial Discovery (Geohash / QuadTree)', 775, 44, { font: 'title', size: 26, color: P.green.stroke });
+
+          // 3x3 Geohash Grid
+          for (let r = 0; r < 3; r++) {
+            for (let col = 0; col < 3; col++) {
+              const gx = 785 + col * 85, gy = 105 + r * 85;
+              const center = (r === 1 && col === 1);
+              dBox(rc, gx, gy, 80, 80, center ? P.green : P.blue, { seed: 1120 + r * 3 + col });
+              dText(c, center ? 'YOU' : 'Nbr', gx + 40, gy + 45, { font: 'code', size: 13, align: 'center' });
+            }
+          }
+          dText(c, 'Query Cell + 8 Neighbors!', 912, 388, { font: 'code', size: 13, align: 'center', color: P.green.stroke });
+
+          // Swipe -> Match Pipeline
+          dBox(rc, 1085, 115, 275, 130, P.purple, { seed: 1135 });
+          dText(c, 'Location Service', 1222, 160, { font: 'title', size: 23, align: 'center' });
+          dText(c, 'Redis GEOSEARCH', 1222, 195, { font: 'code', size: 12.5, align: 'center' });
+          dText(c, 'Pre-fetch 20 cards', 1222, 224, { font: 'code', size: 12, align: 'center' });
+
+          dArrow(rc, c, 1222, 250, 1222, 310, { stroke: P.ink, label: 'Right Swipe', dx: 48, seed: 1136 });
+          dBox(rc, 1085, 315, 275, 125, P.red, { seed: 1137 });
+          dText(c, 'Match Engine', 1222, 360, { font: 'title', size: 23, align: 'center', color: P.red.stroke });
+          dText(c, 'SISMEMBER likes:B A', 1222, 395, { font: 'code', size: 12, align: 'center' });
+          dText(c, 'Match! -> Push Notify', 1222, 422, { font: 'code', size: 12, align: 'center', color: P.green.stroke });
+
+          dBox(rc, 785, 465, 575, 90, P.yellow, { seed: 1140 });
+          dText(c, 'Bloom Filter / Redis Set prevents showing already-swiped profiles!', 1072, 518, { font: 'code', size: 13, align: 'center' });
+          break;
+        }
+
+        case 'M12': { // Video Streaming (Netflix/YT), Search & Observability
+          dText(c, '1. Video Streaming Pipeline (DAG Transcoding -> HLS/DASH -> Edge CDN)', 40, 44, { font: 'title', size: 26, color: P.red.stroke });
+
+          const stages = [
+            { t: 'Upload', s: 'Chunked S3', col: P.yellow },
+            { t: 'Transcode DAG', s: '360p/720p/4K', col: P.purple },
+            { t: 'Object Store', s: 'HLS Chunks', col: P.blue },
+            { t: 'Edge CDN', s: 'ISP OpenConnect', col: P.green },
+            { t: 'ABR Player', s: 'Adaptive Stream', col: P.red }
+          ];
+          stages.forEach((st, i) => {
+            const x = 40 + i * 272;
+            dBox(rc, x, 85, 220, 125, st.col, { seed: 1201 + i });
+            dText(c, st.t, x + 110, 138, { font: 'title', size: 25, align: 'center' });
+            dText(c, st.s, x + 110, 175, { font: 'code', size: 12.5, align: 'center' });
+            if (i < 4) dArrow(rc, c, x + 225, 148, x + 267, 148, { stroke: P.ink, head: 8, seed: 1210 + i });
+          });
+
+          // Bottom-Left: Search Inverted Index
+          dBox(rc, 40, 265, 620, 305, P.blue, { seed: 1220 });
+          dText(c, '2. Search Engine (Inverted Index) & Trie', 65, 305, { font: 'title', size: 25, color: P.blue.stroke });
+          dBox(rc, 65, 328, 570, 115, P.card, { fill: P.card, fillStyle: 'solid', stroke: P.blue.stroke, seed: 1221 });
+          dText(c, '"system" -> [doc_1, doc_4, doc_9]', 85, 366, { font: 'code', size: 14 });
+          dText(c, '"design" -> [doc_4, doc_7, doc_9]', 85, 398, { font: 'code', size: 14 });
+          dText(c, 'Intersect -> [doc_4, doc_9] (O(1) lookup!)', 85, 428, { font: 'code', size: 13.5, color: P.green.stroke });
+          dText(c, 'Autocomplete Trie caches Top-K queries at each prefix node!', 65, 495, { font: 'code', size: 13 });
+          dText(c, 'Updated asynchronously via offline Spark/MapReduce jobs.', 65, 530, { font: 'code', size: 12.5, color: P.muted });
+
+          // Bottom-Right: 3 Pillars of Observability
+          dBox(rc, 700, 265, 660, 305, P.green, { seed: 1230 });
+          dText(c, '3. Three Pillars of Observability & SLO Math', 725, 305, { font: 'title', size: 25, color: P.green.stroke });
+          const pillars = [
+            { t: 'Logs', s: 'JSON Events\n(ELK / Loki)', col: P.yellow },
+            { t: 'Metrics', s: 'p99, QPS, Err%\n(Prometheus)', col: P.orange },
+            { t: 'Traces', s: 'trace_id Spans\n(OpenTelemetry)', col: P.purple }
+          ];
+          pillars.forEach((p, i) => {
+            const px = 725 + i * 212;
+            dBox(rc, px, 328, 192, 132, p.col, { seed: 1235 + i });
+            dText(c, p.t, px + 96, 365, { font: 'title', size: 24, align: 'center' });
+            const [l1, l2] = p.s.split('\n');
+            dText(c, l1, px + 96, 402, { font: 'code', size: 12, align: 'center' });
+            dText(c, l2, px + 96, 430, { font: 'code', size: 11.5, align: 'center', color: P.muted });
+          });
+          dText(c, 'Error Budget = 100% - SLO  |  99.99% = 52.6 mins/yr downtime!', 1030, 525, { font: 'code', size: 13.5, align: 'center', color: P.red.stroke });
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. CANVAS RENDERING (RETINA DPR + DOT GRID + PAN/ZOOM)
+    // =========================================================================
+    function drawDotGrid(targetCtx, w, h, ox, oy, z) {
+      const P = getP();
+      const step = 24 * z;
+      if (step < 8) return;
+      targetCtx.fillStyle = P.dot;
+      const sx = ((ox % step) + step) % step;
+      const sy = ((oy % step) + step) % step;
+      for (let x = sx; x < w; x += step) {
+        for (let y = sy; y < h; y += step) {
+          targetCtx.beginPath();
+          targetCtx.arc(x, y, 1.3, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+    }
+
+    function renderCanvas() {
+      try {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.max(window.devicePixelRatio || 1, 2);
+        const w = Math.max(Math.floor(rect.width), 300);
+        const h = Math.max(Math.floor(rect.height), 300);
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        const P = getP();
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(0, 0, w, h);
+        drawDotGrid(ctx, w, h, panX, panY, zoom);
+
+        ctx.translate(panX, panY);
+        ctx.scale(zoom, zoom);
+
+        const rc = rough.canvas(canvas);
+        renderModuleDiagram(rc, ctx, activeModId);
+        ctx.restore();
+
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      } catch (err) {
+        console.error('Canvas render error:', err);
+      }
+    }
+
+    function fitToStage() {
+      const rect = stageWrap.getBoundingClientRect();
+      const w = Math.max(rect.width, 300);
+      const h = Math.max(rect.height, 300);
+      zoom = Math.min((w - 28) / BOARD_W, (h - 28) / BOARD_H, 1.05);
+      panX = (w - BOARD_W * zoom) / 2;
+      panY = (h - BOARD_H * zoom) / 2;
+      renderCanvas();
+    }
+
+    function zoomBy(factor, cx, cy) {
+      const rect = stageWrap.getBoundingClientRect();
+      const px = cx !== undefined ? cx - rect.left : rect.width / 2;
+      const py = cy !== undefined ? cy - rect.top : rect.height / 2;
+      const next = Math.min(Math.max(zoom * factor, 0.35), 2.5);
+      const ratio = next / zoom;
+      panX = px - (px - panX) * ratio;
+      panY = py - (py - panY) * ratio;
+      zoom = next;
+      renderCanvas();
+    }
+
+    // =========================================================================
+    // 7. UI RENDERING (SIDEBAR, ACTIVE MODULE VIEW, DRAWER, TABLE)
+    // =========================================================================
+    function getFilteredModules() {
+      const q = searchQuery.trim().toLowerCase();
+      return MODULES.filter(m => {
+        if (activeTrack !== 'all' && m.track !== activeTrack) return false;
+        if (!q) return true;
+        const hay = `${m.num} ${m.title} ${m.subtitle} ${m.track} ${m.concepts.map(c => c.title + ' ' + c.short + ' ' + c.bullets.join(' ')).join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('module-list');
+      list.innerHTML = '';
+      const filtered = getFilteredModules();
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="p-4 text-center text-xs opacity-60">No matching modules found.</div>';
+      }
+
+      filtered.forEach(m => {
+        const isActive = m.id === activeModId;
+        const isDone = mastered.has(m.id);
+
+        const item = document.createElement('div');
+        item.className = `mod-item p-2.5 flex items-start gap-2.5 ${isActive ? 'active' : ''}`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isDone;
+        cb.className = 'mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0';
+        cb.title = 'Mark module as mastered';
+        cb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (cb.checked) mastered.add(m.id);
+          else mastered.delete(m.id);
+          saveMastered();
+          updateProgressUI();
+          updateFooterMasterBtn();
+        });
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+        info.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-mono-code font-bold opacity-85">MOD ${m.num}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded border opacity-75" style="border-color: var(--border);">${m.track}</span>
+          </div>
+          <div class="text-xs font-semibold leading-snug mt-0.5 truncate">${m.title}</div>
+        `;
+
+        item.appendChild(cb);
+        item.appendChild(info);
+        item.addEventListener('click', () => {
+          selectModule(m.id);
+          if (window.innerWidth < 1024) toggleSidebar();
+        });
+        list.appendChild(item);
+      });
+
+      updateProgressUI();
+    }
+
+    function selectModule(id) {
+      activeModId = id;
+      renderSidebar();
+      renderActiveModule();
+      document.getElementById('main-scroll').scrollTop = 0;
+    }
+
+    function renderActiveModule() {
+      const idx = MODULES.findIndex(m => m.id === activeModId);
+      const mod = MODULES[idx] || MODULES[0];
+
+      document.getElementById('top-mod-indicator').textContent = `Module ${mod.num} · ${mod.title}`;
+      document.getElementById('mod-num-badge').textContent = `MODULE ${mod.num}`;
+      document.getElementById('mod-track-badge').textContent = mod.track;
+      document.getElementById('mod-title').textContent = mod.title;
+      document.getElementById('mod-subtitle').textContent = mod.subtitle;
+
+      ['top-prev', 'foot-prev'].forEach(id => { document.getElementById(id).disabled = idx <= 0; });
+      ['top-next', 'foot-next'].forEach(id => { document.getElementById(id).disabled = idx >= MODULES.length - 1; });
+
+      // Concept Cards
+      const grid = document.getElementById('concept-grid');
+      grid.innerHTML = '';
+      const q = searchQuery.trim().toLowerCase();
+
+      mod.concepts.forEach((c, ci) => {
+        const isHit = q.length > 0 && `${c.title} ${c.short} ${c.bullets.join(' ')} ${c.mental}`.toLowerCase().includes(q);
+        const card = document.createElement('article');
+        card.className = `concept-card p-4 flex flex-col justify-between gap-3 ${isHit ? 'search-match' : ''}`;
+        card.innerHTML = `
+          <div>
+            <h3 class="font-bold text-base leading-snug mb-1.5">${c.title}</h3>
+            <p class="text-xs leading-relaxed mb-2.5" style="color: var(--text-muted);">${c.short}</p>
+            <ul class="space-y-1 text-xs">
+              ${c.bullets.map(b => `<li class="flex items-start gap-1.5"><span style="color: var(--active-text);">•</span><span>${b}</span></li>`).join('')}
+            </ul>
+          </div>
+          <div class="pt-2 border-t flex items-center justify-between text-xs font-semibold" style="border-color: var(--border); color: var(--active-text);">
+            <span>Deep Dive</span><span>→</span>
+          </div>
+        `;
+        card.addEventListener('click', () => openDrawer(mod, ci));
+        grid.appendChild(card);
+      });
+
+      // Trade-Off Table
+      document.getElementById('table-title').textContent = mod.tableTitle;
+      document.getElementById('table-head').innerHTML = `
+        <tr style="background: var(--table-head); border-bottom: 1px solid var(--border);">
+          ${mod.tableHeaders.map(h => `<th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider">${h}</th>`).join('')}
+        </tr>
+      `;
+      document.getElementById('table-body').innerHTML = mod.tableRows.map(row => `
+        <tr style="border-bottom: 1px solid var(--border);">
+          ${row.map((cell, ci) => `<td class="px-4 py-2.5 text-xs sm:text-sm ${ci === 0 ? 'font-semibold' : ''}">${cell}</td>`).join('')}
+        </tr>
+      `).join('');
+
+      updateFooterMasterBtn();
+      fitToStage();
+    }
+
+    function openDrawer(mod, conceptIdx) {
+      const c = mod.concepts[conceptIdx];
+      if (!c) return;
+      document.getElementById('drawer-mod-tag').textContent = `MODULE ${mod.num} · ${mod.track.toUpperCase()}`;
+      document.getElementById('drawer-title').textContent = c.title;
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="p-3.5 rounded-xl border" style="border-color: var(--border); background: var(--hover-bg);">
+          <div class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-1">Mental Model &amp; How It Works</div>
+          <p class="text-sm leading-relaxed">${c.mental}</p>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-2">Formulas / Pseudocode / Config</div>
+          <pre class="code-box thin-scroll"><code>${escapeHtml(c.snippet)}</code></pre>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-1.5">Trade-Offs &amp; When to Use</div>
+          <p class="text-sm leading-relaxed">${c.tradeoffs}</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-rose-400/40 bg-rose-500/10">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-500 mb-1.5">⚠ Common Interview Gotchas</div>
+          <ul class="space-y-1 text-sm">
+            ${c.gotchas.map(g => `<li>• ${g}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+      document.getElementById('drawer-backdrop').classList.add('open');
+      document.getElementById('deep-drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.remove('open');
+      document.getElementById('deep-drawer').classList.remove('open');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // 8. INTERACTIONS, THEMES, PERSISTENCE & PNG EXPORT
+    // =========================================================================
+    function setScheme(key, silent = false) {
+      if (!SCHEMES[key]) return;
+      activeScheme = key;
+      try { localStorage.setItem('hld_studio_scheme', key); } catch (e) {}
+      const u = SCHEMES[key].ui;
+      const r = document.documentElement.style;
+      r.setProperty('--bg-app', u.bgApp);
+      r.setProperty('--bg-sidebar', u.bgSidebar);
+      r.setProperty('--bg-card', u.bgCard);
+      r.setProperty('--bg-stage', u.bgStage);
+      r.setProperty('--dot-color', u.dot);
+      r.setProperty('--border', u.border);
+      r.setProperty('--text-main', u.textMain);
+      r.setProperty('--text-muted', u.textMuted);
+      r.setProperty('--hover-bg', u.hoverBg);
+      r.setProperty('--active-bg', u.activeBg);
+      r.setProperty('--active-text', u.activeText);
+      r.setProperty('--active-border', u.activeBorder);
+      r.setProperty('--code-bg', u.codeBg);
+      r.setProperty('--code-text', u.codeText);
+      r.setProperty('--table-head', u.tableHead);
+
+      document.querySelectorAll('[data-scheme]').forEach(b => b.classList.toggle('active', b.dataset.scheme === key));
+      renderCanvas();
+      if (!silent) showToast(`Theme: ${SCHEMES[key].name}`);
+    }
+
+    function setTrack(track) {
+      activeTrack = track;
+      document.querySelectorAll('[data-track]').forEach(b => b.classList.toggle('active', b.dataset.track === track));
+      renderSidebar();
+    }
+
+    function onSearch(val) {
+      searchQuery = val;
+      renderSidebar();
+      renderActiveModule();
+    }
+
+    function navigateModule(delta) {
+      const idx = MODULES.findIndex(m => m.id === activeModId);
+      const next = idx + delta;
+      if (next >= 0 && next < MODULES.length) selectModule(MODULES[next].id);
+    }
+
+    function toggleActiveMastered() {
+      if (mastered.has(activeModId)) mastered.delete(activeModId);
+      else mastered.add(activeModId);
+      saveMastered();
+      renderSidebar();
+      updateFooterMasterBtn();
+    }
+
+    function saveMastered() {
+      try { localStorage.setItem('hld_studio_mastered', JSON.stringify([...mastered])); } catch (e) {}
+    }
+
+    function updateProgressUI() {
+      const done = mastered.size;
+      document.getElementById('progress-text').textContent = `${done} / 12 Mastered`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / 12) * 100)}%`;
+    }
+
+    function updateFooterMasterBtn() {
+      const btn = document.getElementById('foot-master');
+      const isDone = mastered.has(activeModId);
+      if (isDone) {
+        btn.textContent = '✓ Module Mastered (Click to Undo)';
+        btn.style.background = '#10b981';
+        btn.style.color = '#ffffff';
+      } else {
+        btn.textContent = 'Mark Module as Mastered';
+        btn.style.background = 'var(--active-bg)';
+        btn.style.color = 'var(--active-text)';
+      }
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      if (window.innerWidth >= 1024) {
+        sidebarEl.style.display = sidebarOpen ? 'flex' : 'none';
+      } else {
+        sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-105%)';
+        sidebarBackdrop.classList.toggle('hidden', !sidebarOpen);
+      }
+      setTimeout(() => fitToStage(), 60);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function exportPNG() {
+      try {
+        const exportScale = 2;
+        const off = document.createElement('canvas');
+        off.width = BOARD_W * exportScale;
+        off.height = BOARD_H * exportScale;
+        const octx = off.getContext('2d');
+        const P = getP();
+
+        octx.scale(exportScale, exportScale);
+        octx.fillStyle = P.bg;
+        octx.fillRect(0, 0, BOARD_W, BOARD_H);
+        drawDotGrid(octx, BOARD_W, BOARD_H, 0, 0, 1);
+
+        const rc = rough.canvas(off);
+        renderModuleDiagram(rc, octx, activeModId);
+
+        const link = document.createElement('a');
+        link.download = `hld-${activeModId.toLowerCase()}-${activeScheme}.png`;
+        link.href = off.toDataURL('image/png');
+        link.click();
+        showToast(`Exported ${activeModId} (${SCHEMES[activeScheme].name}) as 2× PNG!`);
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Export failed.');
+      }
+    }
+
+    // Stage Pan & Zoom Events
+    stageWrap.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      stageWrap.classList.add('grabbing');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      renderCanvas();
+    });
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      stageWrap.classList.remove('grabbing');
+    });
+    stageWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 0.91, e.clientX, e.clientY);
+    }, { passive: false });
+
+    stageWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    stageWrap.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        renderCanvas();
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomBy(dist / lastTouchDist, cx, cy);
+        lastTouchDist = dist;
+      }
+    }, { passive: false });
+    stageWrap.addEventListener('touchend', () => { isDragging = false; lastTouchDist = null; });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+
+    // =========================================================================
+    // 9. INITIALIZATION & DEEP-LINKING
+    // =========================================================================
+    function getDeepLinkTopic() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('topic=')) return decodeURIComponent(h.slice(6));
+      const p = new URLSearchParams(window.location.search).get('topic');
+      return p || '';
+    }
+    function applyDeepLinkTopic(raw) {
+      if (!raw) return false;
+      const [id, subPart] = raw.split('@');
+      if (!id || !MODULES.some(m => m.id === id)) return false;
+      selectModule(id);
+      if (subPart) {
+        const mod = MODULES.find(m => m.id === id);
+        if (mod && mod.concepts && mod.concepts.length > 0) {
+          openDrawer(mod, 0);
+          const tagEl = document.getElementById('drawer-mod-tag');
+          if (tagEl) tagEl.textContent = `FOCUSED: ${subPart.toUpperCase()} · MODULE ${mod.num}`;
+        }
+      } else {
+        closeDrawer();
+      }
+      return true;
+    }
+    window.addEventListener('hashchange', () => applyDeepLinkTopic(getDeepLinkTopic()));
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'jumpToTopic') applyDeepLinkTopic(e.data.topicId);
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        sidebarEl.style.transform = 'translateX(0)';
+        sidebarEl.style.display = sidebarOpen ? 'flex' : 'none';
+        sidebarBackdrop.classList.add('hidden');
+      } else {
+        sidebarEl.style.display = 'flex';
+        sidebarEl.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(-105%)';
+      }
+      fitToStage();
+    });
+
+    window.addEventListener('load', () => {
+      if (window.innerWidth < 1024) {
+        sidebarOpen = false;
+        sidebarEl.style.transform = 'translateX(-105%)';
+      }
+      setScheme(activeScheme, true);
+      if (!applyDeepLinkTopic(getDeepLinkTopic())) {
+        renderSidebar();
+        renderActiveModule();
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    });
+  </script>
+</body>
+</html>
