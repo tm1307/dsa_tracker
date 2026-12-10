@@ -8,15 +8,10 @@
   <meta name="description"
     content="Structured DSA problem tracker with daily study planner, spaced revision, NoteSpace, and core subject roadmaps">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script>
-    if (localStorage.getItem('has_entered_dashboard') === 'true') {
-      document.write('<style>#landing-page { display: none !important; } #app-dashboard { display: block !important; opacity: 1 !important; }</style>');
-    }
-  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script>try{if(localStorage.getItem("has_entered_dashboard")==="true"){document.documentElement.classList.add("entered");}}catch(e){}</script>
 </head>
 
 <body>
@@ -28,21 +23,7 @@
   <div id="landing-page" class="landing-page">
     <div class="landing-nav">
       <div class="landing-brand">
-        <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none"
-          xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)" />
-          <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)" />
-          <defs>
-            <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#84CEEB" />
-              <stop offset="1" stop-color="#5AB9EA" />
-            </linearGradient>
-            <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#84CEEB" />
-              <stop offset="1" stop-color="#8E99C4" />
-            </linearGradient>
-          </defs>
-        </svg>
+        <i class="ico ico-cube brand-logo-ico" aria-hidden="true"></i>
         <div class="brand-text">AlgoNova</div>
       </div>
     </div>
@@ -56,7 +37,7 @@
         </p>
         <div class="hero-cta-group">
           <button class="hero-btn-primary" onclick="enterDashboard()">
-            Open Workspace <span class="arrow">→</span>
+            Open Workspace <i class="ico ico-arrow-right arrow" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -68,30 +49,22 @@
 
       <div class="features-grid">
         <div class="feature-card glass-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h8"/></svg>
-          </div>
+          <div class="feature-icon" aria-hidden="true"><i class="ico ico-calendar"></i></div>
           <h3>Adaptive Daily Planner</h3>
           <p>Balances new patterns, target company frequency, spaced revision, and core subject drills within your daily hours.</p>
         </div>
         <div class="feature-card glass-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          </div>
+          <div class="feature-icon" aria-hidden="true"><i class="ico ico-book"></i></div>
           <h3>NoteSpace &amp; Revision Lists</h3>
           <p>Organize study notes alongside problem bookmarks and spaced review queues before technical interviews.</p>
         </div>
         <div class="feature-card glass-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-          </div>
+          <div class="feature-icon" aria-hidden="true"><i class="ico ico-repeat"></i></div>
           <h3>Spaced Repetition</h3>
           <p>Tag problems as Revisit, Tricky, or Key Concept and surface them automatically on review intervals.</p>
         </div>
         <div class="feature-card glass-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
-          </div>
+          <div class="feature-icon" aria-hidden="true"><i class="ico ico-list"></i></div>
           <h3>690 Problems &amp; Core CS</h3>
           <p>15 DSA topics, company problem sets, competitive programming ladders, and OS, DBMS, CN, OOPs, and System Design guides.</p>
         </div>
@@ -99,8 +72,7 @@
     </div>
 
     <div style="text-align: center; padding: 40px; color: var(--text2); font-family: 'DM Sans', sans-serif;">
-      <p>Created by Tanvi | <a href="https://github.com/tm1307" target="_blank"
-          style="color: #84CEEB; text-decoration: none; font-weight: bold;">GitHub</a></p>
+      <p>Created by Tanvi | <a href="https://github.com/tm1307" target="_blank" rel="noopener noreferrer" style="color:var(--link);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:6px;"><i class="ico ico-github" aria-hidden="true"></i> GitHub</a></p>
     </div>
   </div>
 
@@ -109,26 +81,12 @@
     <!-- ═══ NAVIGATION ═══ -->
     <nav class="main-nav">
       <div class="nav-inner">
-        <div class="nav-brand" onclick="exitDashboard()" style="cursor: pointer;">
-          <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none"
-            xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 2L2 10L16 18L30 10L16 2Z" fill="url(#paint0_linear)" />
-            <path d="M2 22L16 30L30 22V10L16 18L2 10V22Z" fill="url(#paint1_linear)" />
-            <defs>
-              <linearGradient id="paint0_linear" x1="16" y1="2" x2="16" y2="18" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#84CEEB" />
-                <stop offset="1" stop-color="#5AB9EA" />
-              </linearGradient>
-              <linearGradient id="paint1_linear" x1="16" y1="10" x2="16" y2="30" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#84CEEB" />
-                <stop offset="1" stop-color="#8E99C4" />
-              </linearGradient>
-            </defs>
-          </svg>
+        <button type="button" class="nav-brand" onclick="exitDashboard()" aria-label="AlgoNova — return to landing page">
+          <i class="ico ico-cube brand-logo-ico" aria-hidden="true"></i>
           <div class="brand-text"
             style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;color:var(--text);margin-left: 10px;">
             AlgoNova</div>
-        </div>
+        </button>
         <div class="nav-tabs">
           <button class="nav-tab active" data-tab="tracker" id="tab-btn-tracker">DSA Tracker</button>
           <button class="nav-tab" data-tab="planner" id="tab-btn-planner">Planner</button>
@@ -158,9 +116,7 @@
           <span class="lc-daily-label">LeetCode Daily Challenge</span>
           <span class="lc-daily-date" id="lcDailyDate"></span>
         </div>
-        <a href="https://leetcode.com/problemset/" target="_blank" class="lc-daily-cta" id="lcDailyCta">
-          Open Challenge →
-        </a>
+        <a href="https://leetcode.com/problemset/?envType=daily-question" target="_blank" rel="noopener noreferrer" class="lc-daily-cta" id="lcDailyCta"><i class="ico ico-leetcode" aria-hidden="true"></i> Open Challenge <i class="ico ico-arrow-up-right" aria-hidden="true"></i></a>
       </div>
     </div>
 
@@ -213,7 +169,8 @@
       </div>
 
       <div class="controls">
-        <input class="search-box" type="text" id="searchInput" placeholder="Search problems...">
+        <input class="search-box" type="text" id="searchInput" placeholder="Search problems..." aria-label="Search DSA problems">
+        <button type="button" class="filter-btn mobile-topics-btn" id="mobileTopicsBtn" onclick="openSidebarDrawer()" aria-expanded="false" aria-controls="sidebar">Topics</button>
         <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
         <button class="filter-btn" data-filter="unsolved" onclick="setFilter('unsolved',this)">Unsolved</button>
         <button class="filter-btn" data-filter="solved" onclick="setFilter('solved',this)">Solved</button>
@@ -277,7 +234,29 @@
           <p>Interactive roadmaps for comprehensive interview preparation</p>
         </div>
         <div class="subject-tabs" id="subjectTabs"></div>
-        <div class="roadmap-container" id="roadmapContainer"></div>
+        <div class="subjects-workspace" id="subjectsWorkspace">
+          <div class="roadmap-container" id="roadmapContainer"></div>
+          <aside class="subject-notes-pane" id="subjectNotesPane" aria-label="Focused Topic Notes">
+            <div class="snp-header">
+              <div class="snp-title-wrap">
+                <span class="sn-subject-badge" id="snSubjectBadge"></span>
+                <div>
+                  <div class="snp-title" id="snModalTitle"></div>
+                  <div class="snp-subtitle" id="snModalSubtitle"></div>
+                </div>
+              </div>
+              <div class="snp-actions">
+                <button type="button" class="sn-action-btn" id="snDiagramToggleBtn" onclick="toggleSubjectNotesDiagram()">Diagram</button>
+                <a id="snExternalLink" class="sn-action-btn" href="#" target="_blank" rel="noopener noreferrer">Whiteboard <i class="ico ico-arrow-up-right" aria-hidden="true"></i></a>
+                <button type="button" class="modal-close" onclick="closeSubjectNotes()" title="Close (Esc)" aria-label="Close"><i class="ico ico-xmark" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="snp-body" id="snPaneBody"></div>
+            <div class="snp-diagram-wrap" id="snDiagramWrap" style="display:none">
+              <iframe id="snFrame" class="sn-frame" title="Subject Whiteboard Diagram"></iframe>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
 
@@ -571,9 +550,9 @@
             <div style="font-size:13px; color:var(--muted); margin-top:4px;">Codeforces grind from Newbie to Candidate Master</div>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <a href="https://www.tle-eliminators.com/cp-sheet" target="_blank" class="cd-back">TLE-31</a>
-            <a href="https://c2-ladders-juol.onrender.com" target="_blank" class="cd-back">C2 Ladders</a>
-            <a href="https://takeuforward.org/interview-experience/strivers-cp-sheet" target="_blank" class="cd-back">Striver's</a>
+            <a href="https://www.tle-eliminators.com/cp-sheet" target="_blank" rel="noopener noreferrer" class="cd-back">TLE-31</a>
+            <a href="https://c2-ladders-juol.onrender.com" target="_blank" rel="noopener noreferrer" class="cd-back">C2 Ladders</a>
+            <a href="https://takeuforward.org/interview-experience/strivers-cp-sheet" target="_blank" rel="noopener noreferrer" class="cd-back">Striver's</a>
           </div>
         </div>
 
@@ -605,7 +584,7 @@
         </div>
         <div class="modal-meta">
           <span class="diff-badge" id="modalDiff"></span>
-          <button class="modal-close" onclick="closeModalDirect()">✕</button>
+          <button type="button" class="modal-close" onclick="closeModalDirect()" aria-label="Close"><i class="ico ico-xmark" aria-hidden="true"></i></button>
         </div>
       </div>
       <div class="modal-links" id="modalLinks"></div>
@@ -619,7 +598,13 @@
   <script src="companies.js"></script>
   <script src="data.js"></script>
   <script src="cp_data.js"></script>
-  <script src="app.js"></script>
+  <script src="subject_notes.js"></script>
+  <script src="pattern_animator.js"></script>
+  <script src="pattern_dryruns_1.js"></script>
+  <script src="pattern_dryruns_2.js"></script>
+  <script src="pattern_dryruns_3.js"></script>
+  <script src="pattern_dryruns_4.js"></script>
+  <script src="app.js?v=3"></script>
 
 </body>
 
