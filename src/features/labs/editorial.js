@@ -17,8 +17,8 @@ export function renderSanitizedMarkdown(target, markdown) {
   const wrapper = doc.body.firstElementChild;
   target.replaceChildren();
   if (wrapper) {
-    while (wrapper.firstChild) {
-      target.appendChild(document.importNode(wrapper.firstChild, true));
+    for (const node of [...wrapper.childNodes]) {
+      target.appendChild(document.importNode(node, true));
     }
   }
 }

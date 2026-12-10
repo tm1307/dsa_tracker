@@ -5,7 +5,6 @@ import {
   loadProblems,
   subscribeAppState,
 } from '../data/index.js';
-import { openNotesDrawer } from '../features/notes/index.js';
 import { createButton, createIcon, h, openDialog } from '../ui/index.js';
 import { applyTheme } from './theme.js';
 
@@ -153,7 +152,7 @@ export function createAppShell() {
           size: 'sm',
           ariaLabel: 'Open Notes drawer',
           title: 'Notes & Bookmarks',
-          onClick: openNotesDrawer,
+          onClick: () => import('../features/notes/index.js').then((m) => m.openNotesDrawer()),
         }),
         createButton({
           icon: 'download',

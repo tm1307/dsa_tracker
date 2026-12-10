@@ -31,6 +31,18 @@
   --text-xl: 22px;
   --text-2xl: 28px;
   --leading-prose: 1.7;
+
+  /* Compatibility aliases for interactive dry-run pattern visualizer */
+  --bg2: var(--surface);
+  --surface2: var(--surface-2);
+  --border2: var(--border-strong);
+  --mono: var(--font-mono);
+  --easy: var(--success);
+  --medium: var(--accent);
+  --hard: var(--error);
+  --accent2: var(--accent);
+  --accent-fill: var(--accent);
+  --radius: var(--radius-md);
 }
 
 [data-theme='light'],

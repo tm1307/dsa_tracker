@@ -78,6 +78,7 @@ export default [
         Response: 'readonly',
         setTimeout: 'readonly',
         clearTimeout: 'readonly',
+        localStorage: 'readonly',
       },
     },
     rules: {

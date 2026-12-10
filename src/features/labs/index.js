@@ -5,7 +5,6 @@ import {
   saveLabProgress,
 } from '../../data/index.js';
 import { applyTheme, createButton, createIcon, createTabs, h, openDialog } from '../../ui/index.js';
-import { openNotesDrawer } from '../notes/index.js';
 import { requestAiAssist } from './ai-client.js';
 import { createCodeEditor } from './editor.js';
 import { renderSanitizedMarkdown } from './editorial.js';
@@ -209,7 +208,6 @@ async function renderLabWorkspace(container, trackId, labId) {
   const savedProgress = state.labProgress[lab.id] || {};
   const workingFiles = { ...starterFiles, ...(savedProgress.files || {}) };
   let activeFile = (lab.files && lab.files[0]?.name) || '';
-  let dirty = false;
   let difficulty = savedProgress.difficulty || 'normal';
   let fontSize = Number(savedProgress.fontSize) || 14;
   let checkpointPassed =
@@ -388,7 +386,7 @@ async function renderLabWorkspace(container, trackId, labId) {
           },
           createIcon('code', { size: 14 }),
           f.name,
-          active && !dirty ? null : active ? unsavedDot : null
+          active ? unsavedDot : null
         )
       );
     }
@@ -517,62 +515,66 @@ async function renderLabWorkspace(container, trackId, labId) {
     );
   };
 
-  chapterContainer.append(
-    hasSpeech
-      ? h(
-          'div',
-          { className: 'lab-listen-panel' },
-          h(
-            'span',
-            {
-              style: {
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontWeight: '600',
-              },
+  if (hasSpeech) {
+    chapterContainer.append(
+      h(
+        'div',
+        { className: 'lab-listen-panel' },
+        h(
+          'span',
+          {
+            style: {
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: '600',
             },
-            createIcon('sound-high', { size: 16 }),
-            'Listen to this lab'
-          ),
-          listenBtn
-        )
-      : null,
+          },
+          createIcon('sound-high', { size: 16 }),
+          'Listen to this lab'
+        ),
+        listenBtn
+      )
+    );
+  }
+  chapterContainer.append(
     h('h1', null, lab.title),
     h('p', { className: 'lab-outcomes' }, `Outcomes: ${(lab.outcomes || []).join(' · ')}`),
     h('h2', null, 'Why you need this'),
     h('p', null, lab.scenario),
-    editorialHost,
-    Array.isArray(lab.sources) && lab.sources.length > 0
-      ? h(
-          'div',
-          { style: { marginTop: '20px' } },
-          h('h2', null, 'Sources & References'),
-          h(
-            'ul',
-            null,
-            ...lab.sources.map((s) =>
+    editorialHost
+  );
+  if (Array.isArray(lab.sources) && lab.sources.length > 0) {
+    chapterContainer.append(
+      h(
+        'div',
+        { style: { marginTop: '20px' } },
+        h('h2', null, 'Sources & References'),
+        h(
+          'ul',
+          null,
+          ...lab.sources.map((s) =>
+            h(
+              'li',
+              null,
               h(
-                'li',
-                null,
-                h(
-                  'a',
-                  {
-                    href: s.url,
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                    style: { color: 'var(--accent)' },
-                  },
-                  s.title
-                ),
-                ` (${s.licence}) — ${s.usage}`
-              )
+                'a',
+                {
+                  href: s.url,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  style: { color: 'var(--accent)' },
+                },
+                s.title
+              ),
+              ` (${s.licence}) — ${s.usage}`
             )
           )
         )
-      : null,
-    checkpointBox
-  );
+      )
+    );
+  }
+  chapterContainer.append(checkpointBox);
   renderCheckpoint();
 
   const runSingleTask = async (task, submission = {}) => {
@@ -1042,7 +1044,7 @@ async function renderLabWorkspace(container, trackId, labId) {
         title: 'Reset starter code',
         onClick: () => {
           Object.assign(workingFiles, starterFiles);
-          dirty = false;
+          unsavedDot.hidden = true;
           const fileMeta = (lab.files || []).find((f) => f.name === activeFile);
           if (editorCtrl)
             editorCtrl.setDocument(workingFiles[activeFile] || '', fileMeta?.language);
@@ -1055,7 +1057,7 @@ async function renderLabWorkspace(container, trackId, labId) {
         variant: 'icon',
         ariaLabel: 'Open Notes drawer',
         title: 'Notes',
-        onClick: openNotesDrawer,
+        onClick: () => import('../notes/index.js').then((m) => m.openNotesDrawer()),
       }),
       createButton({
         icon: 'text-size',
@@ -1122,11 +1124,9 @@ async function renderLabWorkspace(container, trackId, labId) {
     fontSize,
     onChange: (val) => {
       workingFiles[activeFile] = val;
-      dirty = true;
       unsavedDot.hidden = false;
       clearTimeout(saveDebounce);
       saveDebounce = setTimeout(() => {
-        dirty = false;
         unsavedDot.hidden = true;
         persistProgress();
         if (activeDrawerTab === 'preview') updateDrawerView();
@@ -1146,7 +1146,21 @@ async function renderLabWorkspace(container, trackId, labId) {
 export function mount(container, params = {}) {
   unmount();
   if (params.track && params.labId) {
-    renderLabWorkspace(container, params.track, params.labId);
+    renderLabWorkspace(container, params.track, params.labId).catch((err) => {
+      console.error('[AlgoNova lab workspace error]', err);
+      container.replaceChildren(
+        h(
+          'div',
+          { className: 'page-wrap' },
+          h(
+            'div',
+            { className: 'ui-panel', role: 'alert' },
+            h('h2', null, 'Failed to open lab workspace'),
+            h('p', { className: 'page-sub' }, err instanceof Error ? err.message : String(err))
+          )
+        )
+      );
+    });
   } else {
     renderLabsCatalog(container);
   }

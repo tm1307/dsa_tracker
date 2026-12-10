@@ -24,17 +24,17 @@ export async function runJsTask(task, files, signal, extraPrelude = '') {
     ${extraPrelude}
     self.onmessage = async () => {
       try {
-        const userFn = new Function(${JSON.stringify(userCode + '\nreturn typeof exports !== "undefined" ? exports : {};')});
         const exportsObj = {};
         const modFn = new Function('exports', 'module', ${JSON.stringify(userCode)});
         const mod = { exports: exportsObj };
         modFn(exportsObj, mod);
         const exported = mod.exports;
         const cases = ${casesSpec};
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         const results = [];
         for (const c of cases) {
           try {
-            const testFn = new Function('exported', 'logs', c.assertCode);
+            const testFn = new AsyncFunction('exported', 'logs', c.assertCode);
             const res = await testFn(exported, logs);
             results.push({ name: c.name, ok: Boolean(res && res.ok), message: (res && res.message) || (res && res.ok ? 'Passed' : 'Failed') });
           } catch (err) {
