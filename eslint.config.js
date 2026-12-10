@@ -35,6 +35,8 @@ export default [
         Event: 'readonly',
         MutationObserver: 'readonly',
         ResizeObserver: 'readonly',
+        DOMParser: 'readonly',
+        Node: 'readonly',
       },
     },
     rules: {
