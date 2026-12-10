@@ -8,14 +8,15 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint src scripts tests vite.config.js eslint.config.js",
-    "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
-    "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
+    "lint": "eslint src api scripts tests vite.config.js eslint.config.js",
+    "format": "prettier --write \"src/**/*.js\" \"api/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"api/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test",
     "check:boundaries": "node scripts/check-boundaries.js",
     "check:contrast": "node scripts/check-contrast.js",
     "validate:content": "node scripts/validate-content.js",
+    "eval:ai": "node scripts/eval-ai.js",
     "verify": "npm run lint && npm run format:check && npm run check:boundaries && npm run check:contrast && npm run test:unit && npm run validate:content && npm run build && npm run test:e2e"
   },
   "devDependencies": {

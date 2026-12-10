@@ -24,8 +24,8 @@ describe('P0 scaffold', () => {
     expect(checkAllBoundaries()).toEqual([]);
   });
 
-  it('validates content/labs/index.json', () => {
-    const result = validateContent();
+  it('validates content/labs/index.json', async () => {
+    const result = await validateContent();
     expect(result.ok).toBe(true);
     expect(result.errors).toEqual([]);
   });

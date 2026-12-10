@@ -56,6 +56,7 @@ export default [
   },
   {
     files: [
+      'api/**/*.js',
       'scripts/**/*.js',
       'tests/**/*.js',
       'vite.config.js',
@@ -71,6 +72,12 @@ export default [
         URL: 'readonly',
         window: 'readonly',
         document: 'readonly',
+        fetch: 'readonly',
+        AbortController: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
       },
     },
     rules: {

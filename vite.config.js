@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -15,9 +15,9 @@ const LEGACY_STATIC_FILES = [
   'system_design_hld_studio_12_module_interactive_whiteboard.html',
 ];
 
-function copyLegacyStaticPlugin() {
+function copyStaticAssetsPlugin() {
   return {
-    name: 'copy-legacy-static',
+    name: 'copy-static-assets',
     closeBundle() {
       const outDir = resolve(process.cwd(), 'dist');
       if (!existsSync(outDir)) {
@@ -29,12 +29,16 @@ function copyLegacyStaticPlugin() {
           copyFileSync(srcPath, resolve(outDir, file));
         }
       }
+      const labsSrc = resolve(process.cwd(), 'content', 'labs');
+      if (existsSync(labsSrc)) {
+        cpSync(labsSrc, resolve(outDir, 'content', 'labs'), { recursive: true });
+      }
     },
   };
 }
 
 export default defineConfig({
-  plugins: [copyLegacyStaticPlugin()],
+  plugins: [copyStaticAssetsPlugin()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
