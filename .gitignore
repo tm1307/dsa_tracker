@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.local
+test-results/
+playwright-report/
+.DS_Store
+
+# Local scratch files (kept untracked per project agreement)
+Untitled *.csv
+/test.js

@@ -1,103 +1,49 @@
-<div align="center">
+# AlgoNova
 
-# ✦ AlgoNova
+Structured DSA problem tracker with daily study planner, spaced revision, core CS roadmaps, competitive programming ladders, and upcoming interactive Labs.
 
-### Interactive Learning & Placement Tracker
+## Prerequisites
 
-A premium, offline-first study platform for mastering Data Structures, Algorithms,
-Full-Stack Web Development, and Core AI Subjects — built entirely with vanilla web technologies.
+- Node.js `20.19+` (or `22+`) and npm `10+`
+- Playwright Chromium browser (`npx playwright install chromium` once before running E2E smoke tests)
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](.)
-[![Vanilla CSS & UI](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)](.)
-[![No Framework](https://img.shields.io/badge/Framework-None-2d2d2d?style=for-the-badge)](.)
-[![Dynamic Roadmaps](https://img.shields.io/badge/Roadmaps-Interactive-00d4aa?style=for-the-badge)](.)
+## Development
 
----
-
-**Offline Ready** · **Zero Dependencies** · **Placement-Oriented**
-
-</div>
-
----
-
-## ✦ Overview
-
-**AlgoNova** is a comprehensive, data-driven preparation platform designed for serious software engineers. It combines a curated priority problem tracker, pattern-based concept revision, company-wise interview banks, technical subject roadmaps, and a daily streak tracking system into a single, elegant interface.
-
----
-
-## ✦ Core Features
-
-### 📊 DSA Priority Queue Tracker
-- **Placement-Oriented Algorithm**: Problems are dynamically weighted by interview frequency and difficulty to ensure optimal preparation paths.
-- **362 curated problems** across **16 topics** — Arrays, Core Data Structures, Dynamic Programming, Graphs, and Advanced Algorithms.
-- Filter by difficulty, priority status, or tags. Includes code solutions with approach & complexity analysis.
-
-### 🚀 Dev Planner (Web & AI)
-- Custom interactive roadmaps built for Web Development and Generative AI masterclasses.
-- Checklist-style progress tracking with interview-focused questions integrated directly into the DOM.
-- Visually engaging graph-node system rendering roadmap paths dynamically based on curriculum JSON files.
-
-### 🧠 Concept Revision
-- **60+ algorithm patterns** with structural pseudocode templates.
-- Covers every major paradigm: Sliding Window, Two Pointers, Backtracking, Monotonic Stack, Tries, and KMP.
-- Implements spaced repetition tracking to ensure critical data structures are retained.
-
-### 🏢 Company Questions Array
-- **71 companies** · **4,188 LeetCode problems** extracted from real interview frequency data.
-- Searchable company cards sorted by major technical sectors (Top Tech, Finance, Consulting, Indian Enterprise).
-
-### 🔥 Interactive Streak Tracker
-- GitHub-style heatmap rendering visual daily activity on the platform.
-- Configurable daily problem goal and personal statistics logging.
-
----
-
-## ✦ Technical Implementation
-
-AlgoNova is engineered to be highly performant and operate locally via the browser's storage engine.
-
-| Subsystem | Implementation Details |
-|-------|-----------|
-| **DOM Engine** | Vanilla HTML5 utilizing dynamic JavaScript document fragmentation without string parsing overhead. |
-| **State Storage** | Utilizes browser `localStorage` to securely save all streaks, code notes, and roadmap progress persistently across sessions. |
-| **Logic Core** | Vanilla JavaScript — strictly separated pure functions handling data models, algorithmic priority sorting, and state initialization. |
-| **Styling** | Zero-dependency Vanilla CSS3. Implements advanced glassmorphic structures, custom properties for instant theme switching, and responsive breakpoint grids. |
-
-**Zero dependencies. Zero build tools. Instant cold boots.**
-
----
-
-## ✦ File Architecture
-
-```
-algonova/
-├── index.html        → Main Application Shell & Landing View
-├── styles.css        → Scalable Design System (Variables, Themes, Flex/Grids)
-├── data.js           → Data Layer: 362 DSA problems with full solutions
-├── companies.js      → Data Layer: Company Question Bank mapping
-├── app.js            → Controller Layer: State persisting, rendering, and logic
-└── README.md         → Operational Blueprint
+```bash
+npm install
+npm run dev
 ```
 
----
+## Build & Preview
 
-## ✦ User Data Schema
+```bash
+npm run build
+npm run preview
+```
 
-All persistent progress is seamlessly stored locally for maximum privacy and retrieval speed:
+Production static assets are emitted to `dist/`. Legacy tracker scripts and interactive whiteboard HTML files are copied into `dist/` during build so all existing features remain functional throughout the incremental migration.
 
-| `localStorage` Key | Assigned Data Target |
-|-----|------|
-| `a2z_solved` | Boolean mapping of DSA problem completion |
-| `a2z_notes` | User code snippets and personal technical notes |
-| `cv_dev_subjects` | State tracker for Web Dev and AI planner nodes |
-| `cv_streak` | Parsed ISO date strings logging activity timestamps |
-| `cv_theme` | Active UI Theme settings |
+## Testing & Verification
 
-> ⚠️ Clearing browser storage will purge internal state objects. 
+Run the full verification pipeline:
 
----
+```bash
+npm run verify
+```
 
-<div align="center">
-<i>AlgoNova — Engineered for technical excellence.</i>
-</div>
+`npm run verify` executes:
+1. `npm run lint` — ESLint across `src/`, `scripts/`, `tests/`, and root config files
+2. `npm run format:check` — Prettier formatting check
+3. `npm run check:boundaries` — Enforces layered import rules (`core` → `data` → `ui` → `features` → `app`)
+4. `npm run test:unit` — Vitest unit tests
+5. `npm run validate:content` — Validates `content/labs/index.json`
+6. `npm run build` — Vite production build to `dist/`
+7. `npm run test:e2e` — Playwright smoke tests across all routes with zero console/page errors
+
+## Deploying to Vercel
+
+1. Connect the repository to Vercel with the **Vite** framework preset (`vercel.json` sets `"framework": "vite"` and `"outputDirectory": "dist"`).
+2. Push changes to a feature branch (e.g. `feat/p0-scaffold`) to trigger a **Preview Deployment**; keep `main` for verified releases.
+3. **Environment Variables** (used starting in Phase P4b for `/api/*` serverless functions):
+   - Configure secrets in **Vercel Project Settings → Environment Variables** scoped to **Production** and **Preview** separately.
+   - For local development with `vercel dev`, pull Development variables into `.env.local` using `vercel env pull`. Never commit `.env` or `.env.local`.

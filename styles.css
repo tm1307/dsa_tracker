@@ -5458,13 +5458,12 @@ body.light .theme-toggle .icon-moon { display: none; }
   flex-direction: column;
   flex: 1 1 0;
   min-width: 0;
+  gap: 2px;
 }
 @media (max-width: 640px) {
   .rm-notes-banner {
     flex-wrap: wrap;
   }
-}
-  gap: 2px;
 }
 .rm-notes-banner-title {
   font-size: 13px;

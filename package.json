@@ -1,0 +1,27 @@
+{
+  "name": "algonova",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Structured DSA problem tracker, study planner, spaced revision, and interactive Labs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src scripts tests vite.config.js eslint.config.js",
+    "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" vite.config.js eslint.config.js",
+    "test:unit": "vitest run tests/unit",
+    "test:e2e": "playwright test",
+    "check:boundaries": "node scripts/check-boundaries.js",
+    "validate:content": "node scripts/validate-content.js",
+    "verify": "npm run lint && npm run format:check && npm run check:boundaries && npm run test:unit && npm run validate:content && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
+  }
+}
