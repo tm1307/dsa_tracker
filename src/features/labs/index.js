@@ -1,8 +1,7 @@
-/**
- * Feature module scaffold for "labs" (to be built in P4).
- * @param {HTMLElement | null} _container
- * @param {Record<string, unknown>} [_params]
- */
-export function mount(_container, _params = {}) {}
+import { renderLabMock } from '../../ui/index.js';
+
+export function mount(container) {
+  renderLabMock(container);
+}
 
 export function unmount() {}

@@ -3,12 +3,6 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const LEGACY_STATIC_FILES = [
-  'styles.css',
-  'app.js',
-  'companies.js',
-  'data.js',
-  'cp_data.js',
-  'subject_notes.js',
   'pattern_animator.js',
   'pattern_dryruns_1.js',
   'pattern_dryruns_2.js',

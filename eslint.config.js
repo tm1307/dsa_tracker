@@ -1,6 +1,12 @@
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'playwright-report/**',
+      'test-results/**',
+      'content/curriculum/**',
+    ],
   },
   {
     files: ['src/**/*.js'],
@@ -37,6 +43,7 @@ export default [
         ResizeObserver: 'readonly',
         DOMParser: 'readonly',
         Node: 'readonly',
+        FormData: 'readonly',
       },
     },
     rules: {
