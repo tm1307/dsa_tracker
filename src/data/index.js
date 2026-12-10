@@ -1,7 +1,11 @@
 import { normalizeRoute } from '../core/index.js';
 
+export * from './migrations.js';
+export * from './store.js';
+export * from './legacy-import.js';
+export * from './export-import.js';
+
 /**
- * Storage/data layer scaffold (P1 will implement IndexedDB + migrations).
  * @param {string} route
  * @returns {string}
  */

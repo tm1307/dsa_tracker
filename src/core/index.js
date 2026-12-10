@@ -1,5 +1,5 @@
 /**
- * Pure core helpers (no DOM, no storage).
+ * Pure route normalization helper.
  * @param {string} hash
  * @returns {string}
  */
@@ -10,3 +10,6 @@ export function normalizeRoute(hash) {
     .toLowerCase();
   return cleaned || 'landing';
 }
+
+export * from './activity.js';
+export * from './validators.js';
