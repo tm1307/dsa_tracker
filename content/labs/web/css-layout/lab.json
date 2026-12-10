@@ -1,0 +1,123 @@
+{
+  "id": "css-layout",
+  "track": "web",
+  "title": "Responsive CSS Grid & Flexbox",
+  "level": "Beginner",
+  "estMinutes": 25,
+  "prerequisites": ["semantic-accessibility"],
+  "outcomes": [
+    "Build a responsive card grid that stacks cleanly at 360px and expands on desktop",
+    "Prevent horizontal overflow with box-sizing: border-box and min-width: 0",
+    "Create a sticky top navigation bar with Flexbox"
+  ],
+  "scenario": "A dashboard card grid overflows horizontally on 360px phones and the header fails to stay pinned while scrolling.",
+  "sources": [
+    {
+      "title": "MDN: CSS Grid Layout",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Responsive grid and minmax() reference"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which CSS rule ensures padding and borders are included inside an element's declared width?",
+      "options": [
+        "box-sizing: border-box",
+        "overflow: visible",
+        "display: inline-block"
+      ],
+      "answerIndex": 0,
+      "explain": "With box-sizing: border-box, width: 100% plus padding does not exceed the container width."
+    }
+  ],
+  "files": [
+    {
+      "name": "styles.css",
+      "language": "css",
+      "starterPath": "files/styles.css"
+    },
+    {
+      "name": "index.html",
+      "language": "html",
+      "starterPath": "files/index.html"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "grid-columns",
+      "title": "Responsive card grid",
+      "type": "web",
+      "language": "css",
+      "difficulty": "Easy",
+      "xp": 30,
+      "entryFile": "styles.css",
+      "viewports": [360, 1024],
+      "brief": "Style .cards as a CSS Grid that renders 1 column at 360px and 2+ columns at 1024px.",
+      "hints": [
+        "Set display: grid and gap: 16px on .cards.",
+        "Use grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)).",
+        "At 360px with padding, minmax(260px, 1fr) naturally collapses to 1 column."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/styles.css",
+      "explanation": "repeat(auto-fit, minmax(260px, 1fr)) adapts column count cleanly without extra media-query duplication.",
+      "cases": [
+        {
+          "name": "Grid adapts across 360px and 1024px",
+          "assertCode": "const el = document.querySelector('.cards'); const cs = getComputedStyle(el); const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length; if (viewportWidth <= 400) return { ok: cs.display === 'grid' && cols === 1, message: '360px cols=' + cols }; return { ok: cs.display === 'grid' && cols >= 2, message: '1024px cols=' + cols };"
+        }
+      ]
+    },
+    {
+      "id": "no-overflow",
+      "title": "Eliminate horizontal overflow at 360px",
+      "type": "web",
+      "language": "css",
+      "difficulty": "Easy",
+      "xp": 30,
+      "entryFile": "styles.css",
+      "viewports": [360],
+      "brief": "Remove fixed wide widths and apply box-sizing: border-box so documentElement.scrollWidth <= window.innerWidth at 360px.",
+      "hints": [
+        "Apply *, *::before, *::after { box-sizing: border-box; }.",
+        "Remove fixed width: 900px from .wrap and use max-width: 1000px; width: 100%;.",
+        "Verify no element pushes scrollWidth past 360px."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/styles.css",
+      "explanation": "Fluid width: 100% + max-width prevents mobile horizontal scrollbars.",
+      "cases": [
+        {
+          "name": "Zero horizontal scroll at 360px",
+          "assertCode": "const sw = document.documentElement.scrollWidth; return { ok: sw <= viewportWidth, message: 'scrollWidth=' + sw + ', viewport=' + viewportWidth };"
+        }
+      ]
+    },
+    {
+      "id": "sticky-header",
+      "title": "Sticky flex header",
+      "type": "web",
+      "language": "css",
+      "difficulty": "Easy",
+      "xp": 30,
+      "entryFile": "styles.css",
+      "viewports": [1024],
+      "brief": "Give .topbar position: sticky; top: 0; and display: flex; justify-content: space-between; align-items: center;.",
+      "hints": [
+        "Set position: sticky and top: 0 on .topbar.",
+        "Use display: flex; align-items: center; justify-content: space-between.",
+        "Keep padding symmetric so brand and nav align cleanly."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/styles.css",
+      "explanation": "Sticky flex headers stay anchored without overlapping content like position: fixed.",
+      "cases": [
+        {
+          "name": "Sticky flex topbar",
+          "assertCode": "const tb = document.querySelector('.topbar'); const cs = getComputedStyle(tb); return { ok: cs.position === 'sticky' && cs.display === 'flex' && cs.justifyContent === 'space-between', message: cs.position + ' / ' + cs.display };"
+        }
+      ]
+    }
+  ]
+}

@@ -66,6 +66,7 @@ async function runWebCasesInBrowser(page, task, files, widths) {
 
   const allCases = [];
   for (const w of widths) {
+    await page.goto('about:blank');
     await page.setViewportSize({ width: w, height: 720 });
     await page.setContent(doc);
     for (const c of task.cases || []) {

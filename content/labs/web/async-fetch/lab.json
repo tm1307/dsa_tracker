@@ -1,0 +1,112 @@
+{
+  "id": "async-fetch",
+  "track": "web",
+  "title": "Async Control, Retries & Timeouts",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["js-dom"],
+  "outcomes": [
+    "Cancel slow requests with AbortController and a timeout",
+    "Retry transient 5xx failures without retrying 4xx client errors",
+    "Aggregate partial batch failures with Promise.allSettled"
+  ],
+  "scenario": "A dashboard freezes when an upstream API hangs or drops a single request inside Promise.all.",
+  "sources": [
+    {
+      "title": "MDN: AbortController",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Request cancellation and timeout pattern"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why is Promise.allSettled preferred over Promise.all when one failing item should not discard other results?",
+      "options": [
+        "Promise.allSettled waits for every promise and returns { status, value/reason } for each",
+        "Promise.allSettled automatically retries failed requests",
+        "Promise.allSettled runs requests sequentially"
+      ],
+      "answerIndex": 0,
+      "explain": "Promise.all rejects immediately on the first error, whereas Promise.allSettled preserves every fulfilled and rejected outcome."
+    }
+  ],
+  "files": [
+    {
+      "name": "async-utils.js",
+      "language": "javascript",
+      "starterPath": "files/async-utils.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "fetch-timeout",
+      "title": "Abort slow fetches with AbortController",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export fetchWithTimeout(fetcher, url, timeoutMs) that passes { signal } from an AbortController to fetcher(url, { signal }) and rejects if timeoutMs elapses first.",
+      "hints": [
+        "Create const controller = new AbortController().",
+        "Schedule setTimeout(() => controller.abort(new Error('Request timed out')), timeoutMs).",
+        "Clear the timer in a finally block."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-utils.js",
+      "explanation": "Always clear timeout timers in finally so completed requests do not leak timers.",
+      "cases": [
+        {
+          "name": "Aborts hung request after timeoutMs",
+          "assertCode": "const slow = (_u, opts) => { if (!opts || !opts.signal) return Promise.resolve({ missingSignal: true }); return new Promise((_res, rej) => { opts.signal.addEventListener('abort', () => rej(new Error('Request timed out'))); }); }; try { const r = await exported.fetchWithTimeout(slow, '/api', 25); return { ok: false, message: 'Should have timed out, got ' + JSON.stringify(r) }; } catch (e) { return { ok: e.message === 'Request timed out', message: e.message }; }"
+        }
+      ]
+    },
+    {
+      "id": "retry-backoff",
+      "title": "Retry transient 5xx errors only",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export fetchWithRetry(fetcher, url, maxRetries) that retries when status >= 500 or fetcher throws, but stops immediately on 4xx status.",
+      "hints": [
+        "Loop up to maxRetries + 1 attempts.",
+        "If res.status >= 400 && res.status < 500, return res immediately without retrying.",
+        "If res.ok (< 400), return res."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-utils.js",
+      "explanation": "Retrying 4xx client errors wastes quota; only 5xx/network errors are transient.",
+      "cases": [
+        {
+          "name": "Retries 503 then succeeds, does not retry 404",
+          "assertCode": "let n1 = 0; const flakey = async () => (++n1 < 3 ? { ok: false, status: 503 } : { ok: true, status: 200 }); const r1 = await exported.fetchWithRetry(flakey, '/x', 3); let n2 = 0; const notFound = async () => { n2++; return { ok: false, status: 404 }; }; const r2 = await exported.fetchWithRetry(notFound, '/y', 3); return { ok: r1.status === 200 && n1 === 3 && r2.status === 404 && n2 === 1, message: 'n1=' + n1 + ', n2=' + n2 };"
+        }
+      ]
+    },
+    {
+      "id": "batch-settled",
+      "title": "Aggregate batch results with Promise.allSettled",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export fetchBatch(tasks) taking an array of () => Promise functions and returning { succeeded: [...], failed: [...] }.",
+      "hints": [
+        "Invoke each task and pass to Promise.allSettled.",
+        "Collect status === 'fulfilled' values into succeeded.",
+        "Collect status === 'rejected' error messages into failed."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-utils.js",
+      "explanation": "Promise.allSettled prevents one failing request from dropping healthy siblings.",
+      "cases": [
+        {
+          "name": "Separates fulfilled and rejected results",
+          "assertCode": "const out = await exported.fetchBatch([async () => 'ok', async () => { throw new Error('boom'); }]); return { ok: out.succeeded.length === 1 && out.succeeded[0] === 'ok' && out.failed.length === 1, message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

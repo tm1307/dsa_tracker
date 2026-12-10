@@ -1,0 +1,115 @@
+{
+  "id": "semantic-accessibility",
+  "track": "web",
+  "title": "HTML Semantics & Accessibility",
+  "level": "Beginner",
+  "estMinutes": 20,
+  "prerequisites": [],
+  "outcomes": [
+    "Structure pages with semantic <header>, <nav>, and <main> landmarks",
+    "Associate form controls with <label for=\"...\">",
+    "Use native <button type=\"button\"> instead of clickable <div> elements"
+  ],
+  "scenario": "A marketing page looks fine visually, but keyboard and screen-reader users cannot jump to the main content, cannot identify the email field, and cannot activate the newsletter submit control with Enter or Space.",
+  "sources": [
+    {
+      "title": "MDN: <main> element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/main",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Landmark semantics reference"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why should interactive actions use <button> instead of <div onclick>?",
+      "options": [
+        "Native <button> provides built-in keyboard focus, Enter/Space activation, and button role",
+        "<div> cannot have CSS classes",
+        "<button> skips form validation automatically"
+      ],
+      "answerIndex": 0,
+      "explain": "Native buttons receive keyboard focus, respond to Enter/Space, and announce their role to assistive technology automatically."
+    }
+  ],
+  "files": [
+    {
+      "name": "index.html",
+      "language": "html",
+      "starterPath": "files/index.html"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "landmarks",
+      "title": "Add header, nav, and main landmarks",
+      "type": "web",
+      "language": "html",
+      "difficulty": "Easy",
+      "xp": 30,
+      "viewports": [1024],
+      "brief": "Wrap the page title in <header>, the navigation links in <nav aria-label=\"Primary\">, and the primary section in exactly one <main> element.",
+      "hints": [
+        "Replace the top wrapper <div class=\"top\"> with <header>.",
+        "Wrap the <a> links inside <nav aria-label=\"Primary\">.",
+        "Wrap the newsletter section inside a single <main> tag."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/index.html",
+      "explanation": "Semantic landmarks expose the document outline directly to assistive technologies.",
+      "cases": [
+        {
+          "name": "Single <main> and <header>/<nav> landmarks",
+          "assertCode": "const mains = document.querySelectorAll('main'); const hasHeader = Boolean(document.querySelector('header')); const hasNav = Boolean(document.querySelector('nav')); return { ok: mains.length === 1 && hasHeader && hasNav, message: mains.length === 1 && hasHeader && hasNav ? 'Landmarks present' : 'Expected <header>, <nav>, and exactly 1 <main>' };"
+        }
+      ]
+    },
+    {
+      "id": "form-labels",
+      "title": "Connect label to email input",
+      "type": "web",
+      "language": "html",
+      "difficulty": "Easy",
+      "xp": 30,
+      "viewports": [1024],
+      "brief": "Give the email input id=\"email\" and pair it with <label for=\"email\">Email address</label>.",
+      "hints": [
+        "Add id=\"email\" and type=\"email\" to the <input>.",
+        "Place <label for=\"email\">Email address</label> before the input.",
+        "Ensure the label's `for` attribute matches the input's `id` exactly."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/index.html",
+      "explanation": "Explicit for/id association lets screen readers announce the label and expands the click target.",
+      "cases": [
+        {
+          "name": "Label associated with input#email",
+          "assertCode": "const input = document.getElementById('email'); const label = document.querySelector('label[for=\"email\"]'); return { ok: Boolean(input && label && label.textContent.trim().length > 0), message: input && label ? 'Associated label found' : 'Missing label[for=\"email\"] or input#email' };"
+        }
+      ]
+    },
+    {
+      "id": "native-button",
+      "title": "Replace clickable div with native button",
+      "type": "web",
+      "language": "html",
+      "difficulty": "Easy",
+      "xp": 30,
+      "viewports": [1024],
+      "brief": "Convert <div class=\"submit-fake\">Subscribe</div> into <button type=\"submit\">Subscribe</button>.",
+      "hints": [
+        "Remove the div.submit-fake element.",
+        "Add <button type=\"submit\">Subscribe</button> inside the form.",
+        "Keep the button text non-empty."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/index.html",
+      "explanation": "Native <button> supports keyboard Enter/Space without custom keydown boilerplate.",
+      "cases": [
+        {
+          "name": "Native button replaces fake div",
+          "assertCode": "const fake = document.querySelector('.submit-fake'); const btn = document.querySelector('button[type=\"submit\"]'); return { ok: !fake && Boolean(btn && btn.textContent.trim()), message: !fake && btn ? 'Native submit button present' : 'Replace .submit-fake with button[type=\"submit\"]' };"
+        }
+      ]
+    }
+  ]
+}

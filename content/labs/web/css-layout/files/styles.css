@@ -1,0 +1,22 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+}
+
+.topbar {
+  padding: 12px 16px;
+}
+
+.wrap {
+  width: 900px;
+  padding: 20px;
+}
+
+.cards {
+  display: block;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid #333;
+}

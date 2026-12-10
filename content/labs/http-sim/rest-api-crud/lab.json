@@ -1,0 +1,108 @@
+{
+  "id": "rest-api-crud",
+  "track": "http-sim",
+  "title": "REST API CRUD & Edge Cases",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["http-fundamentals"],
+  "outcomes": [
+    "Implement GET/POST/PUT/DELETE over an isolated in-memory collection",
+    "Handle empty collections cleanly with 200 []",
+    "Return 409 Conflict on duplicates and 404 Not Found on unknown IDs"
+  ],
+  "scenario": "A REST API for tracking study items crashes on empty lists, permits duplicate slugs, and returns 200 when deleting nonexistent IDs.",
+  "sources": [
+    {
+      "title": "MDN: HTTP response status codes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+      "licence": "CC BY-SA 4.0",
+      "usage": "404 Not Found and 409 Conflict conventions"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which HTTP status code fits creating a resource whose unique slug already exists?",
+      "options": ["409 Conflict", "200 OK", "502 Bad Gateway"],
+      "answerIndex": 0,
+      "explain": "409 Conflict signals that the request conflicts with the current state of the target resource."
+    }
+  ],
+  "files": [
+    {
+      "name": "crud-api.js",
+      "language": "javascript",
+      "starterPath": "files/crud-api.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "list-create",
+      "title": "List empty collection and create items",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createItemsApi() keeping a fresh in-memory array per call. GET /items returns 200 { items: [...] }; POST /items validates { id, name } and creates with 201.",
+      "hints": [
+        "Initialize const items = [] inside createItemsApi() so each test gets a fresh store.",
+        "GET /items returns res.status(200).json({ items }).",
+        "POST /items returns 400 if !req.body?.id || !req.body?.name."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/crud-api.js",
+      "explanation": "Scoping state inside the factory isolates every simulated test case.",
+      "cases": [
+        {
+          "name": "Handles empty collection and creates item",
+          "assertCode": "const app = exported.createItemsApi(); const r0 = await app.handle({ method: 'GET', url: '/items' }); const r1 = await app.handle({ method: 'POST', url: '/items', body: { id: 'a1', name: 'Trees' } }); const r2 = await app.handle({ method: 'GET', url: '/items' }); return { ok: r0.status === 200 && Array.isArray(r0.body?.items) && r0.body.items.length === 0 && r1.status === 201 && r2.body?.items?.length === 1, message: JSON.stringify({ r0, r1, r2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-conflict",
+      "title": "Reject duplicate IDs with 409 Conflict",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "When POST /items receives an id that already exists, return 409 { error: 'Duplicate id' }.",
+      "hints": [
+        "Check items.some(x => x.id === body.id).",
+        "Return res.status(409).json({ error: 'Duplicate id' }).",
+        "Also return 400 when missing id or name."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/crud-api.js",
+      "explanation": "Checking uniqueness before inserting prevents silent overwrites.",
+      "cases": [
+        {
+          "name": "Returns 409 on duplicate create and 400 on missing fields",
+          "assertCode": "const app = exported.createItemsApi(); await app.handle({ method: 'POST', url: '/items', body: { id: 'x', name: 'DP' } }); const dup = await app.handle({ method: 'POST', url: '/items', body: { id: 'x', name: 'DP2' } }); const bad = await app.handle({ method: 'POST', url: '/items', body: { id: 'y' } }); return { ok: dup.status === 409 && bad.status === 400, message: JSON.stringify({ dup: dup.status, bad: bad.status }) };"
+        }
+      ]
+    },
+    {
+      "id": "update-delete-404",
+      "title": "PUT /items/:id and DELETE /items/:id with 404 on unknown ID",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Implement PUT /items/:id and DELETE /items/:id returning 404 when req.params.id is not found.",
+      "hints": [
+        "Find index via items.findIndex(x => x.id === req.params.id).",
+        "If idx === -1, return res.status(404).json({ error: 'Not found' }).",
+        "For PUT update name and return 200; for DELETE splice and return 200 { deleted: true }."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/crud-api.js",
+      "explanation": "Returning 404 on missing IDs makes mutations explicit and predictable.",
+      "cases": [
+        {
+          "name": "Updates existing item and returns 404 for unknown IDs",
+          "assertCode": "const app = exported.createItemsApi(); await app.handle({ method: 'POST', url: '/items', body: { id: '1', name: 'Old' } }); const up = await app.handle({ method: 'PUT', url: '/items/1', body: { name: 'New' } }); const miss = await app.handle({ method: 'DELETE', url: '/items/999' }); const del = await app.handle({ method: 'DELETE', url: '/items/1' }); return { ok: up.status === 200 && up.body?.name === 'New' && miss.status === 404 && del.status === 200, message: JSON.stringify({ up, miss, del }) };"
+        }
+      ]
+    }
+  ]
+}

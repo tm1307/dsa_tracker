@@ -1,3 +1,128 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "id": "web",
+      "title": "Web Fundamentals & Browser JS",
+      "description": "HTML semantics, accessibility, responsive CSS layout, safe DOM manipulation, and resilient async fetching.",
+      "labs": [
+        {
+          "id": "semantic-accessibility",
+          "title": "HTML Semantics & Accessibility",
+          "level": "Beginner",
+          "estMinutes": 20,
+          "modeBadge": "Web Sandbox",
+          "taskIds": ["landmarks", "form-labels", "native-button"]
+        },
+        {
+          "id": "css-layout",
+          "title": "Responsive CSS Grid & Flexbox",
+          "level": "Beginner",
+          "estMinutes": 25,
+          "modeBadge": "Web Sandbox",
+          "taskIds": ["grid-columns", "no-overflow", "sticky-header"]
+        },
+        {
+          "id": "js-dom",
+          "title": "Safe DOM Rendering & Event Delegation",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Web Sandbox",
+          "taskIds": ["safe-render", "filter-list", "delegate-toggle"]
+        },
+        {
+          "id": "async-fetch",
+          "title": "Async Control, Retries & Timeouts",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["fetch-timeout", "retry-backoff", "batch-settled"]
+        }
+      ]
+    },
+    {
+      "id": "linux",
+      "title": "Linux & Shell Automation",
+      "description": "Filesystem navigation, permissions, redirection, and text-processing pipelines in the simulated shell.",
+      "labs": [
+        {
+          "id": "files-permissions",
+          "title": "Files, Directories & Permissions",
+          "level": "Beginner",
+          "estMinutes": 20,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["create-tree", "move-config", "set-perms"]
+        },
+        {
+          "id": "logs-text-processing",
+          "title": "Log Analysis Pipelines",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["count-errors", "extract-users", "rewrite-report"]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI Engineering",
+      "description": "Build RAG retrieval and bounded tool-calling agent loops with deterministic mocks and an optional live playground.",
+      "labs": [
+        {
+          "id": "rag-from-scratch",
+          "title": "RAG Pipeline from Scratch",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "AI Mock + Playground",
+          "taskIds": ["chunk-text", "cosine-rank", "grounded-answer"]
+        },
+        {
+          "id": "agent-loop",
+          "title": "Bounded Tool-Calling Agent Loop",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "AI Mock + Playground",
+          "taskIds": ["parse-action", "bounded-loop", "tool-error-recovery"]
+        }
+      ]
+    },
+    {
+      "id": "http-sim",
+      "title": "Backend Practice (http-sim)",
+      "description": "HTTP routing, in-memory CRUD APIs, middleware chains, and error handling inside an isolated Worker simulator.",
+      "labs": [
+        {
+          "id": "http-fundamentals",
+          "title": "HTTP Fundamentals & Status Codes",
+          "level": "Beginner",
+          "estMinutes": 20,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["health-route", "query-greeting", "created-header"]
+        },
+        {
+          "id": "rest-api-crud",
+          "title": "REST API CRUD & Edge Cases",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["list-create", "duplicate-conflict", "update-delete-404"]
+        },
+        {
+          "id": "routing-middleware",
+          "title": "Routing & Middleware Chains",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["request-id-header", "auth-guard", "route-params"]
+        },
+        {
+          "id": "validation-errors",
+          "title": "Input Validation & Error Middleware",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["validate-fields", "error-middleware", "malformed-payload"]
+        }
+      ]
+    }
+  ]
 }

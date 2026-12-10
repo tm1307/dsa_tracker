@@ -1,0 +1,123 @@
+{
+  "id": "js-dom",
+  "track": "web",
+  "title": "Safe DOM Rendering & Event Delegation",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["semantic-accessibility"],
+  "outcomes": [
+    "Render untrusted item titles safely using textContent instead of innerHTML",
+    "Filter rendered lists dynamically from an input control",
+    "Use event delegation on a parent list element to toggle completion"
+  ],
+  "scenario": "A task list uses innerHTML with user strings (creating an XSS bug) and binds separate listeners to every row instead of delegating.",
+  "sources": [
+    {
+      "title": "MDN: Document.createElement()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Safe DOM node creation reference"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why does setting element.textContent prevent HTML injection?",
+      "options": [
+        "The browser treats the value as literal text rather than parsing HTML tags or scripts",
+        "textContent strips all spaces automatically",
+        "textContent only works inside Web Workers"
+      ],
+      "answerIndex": 0,
+      "explain": "textContent inserts a raw text node so <img onerror=...> is rendered literally instead of executed."
+    }
+  ],
+  "files": [
+    {
+      "name": "app.js",
+      "language": "javascript",
+      "starterPath": "files/app.js"
+    },
+    {
+      "name": "index.html",
+      "language": "html",
+      "starterPath": "files/index.html"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "safe-render",
+      "title": "Render list items without innerHTML XSS",
+      "type": "web",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "entryFile": "app.js",
+      "viewports": [1024],
+      "brief": "Implement renderItems(items) using document.createElement and textContent so HTML payloads like '<img src=x onerror=\"window.__xss=1\">' are displayed literally and never execute.",
+      "hints": [
+        "Clear the list with listEl.replaceChildren().",
+        "Create each <li> and <button> using document.createElement.",
+        "Assign item.title via button.textContent = item.title."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/app.js",
+      "explanation": "Building nodes with createElement + textContent eliminates DOM XSS vectors.",
+      "cases": [
+        {
+          "name": "XSS payload rendered safely as text",
+          "assertCode": "window.__xss = 0; window.renderItems([{ id: '1', title: '<img src=x onerror=\"window.__xss=1\">', done: false }]); const text = document.querySelector('#taskList').textContent; return { ok: window.__xss === 0 && text.includes('<img'), message: window.__xss ? 'XSS executed!' : 'Safe text rendered' };"
+        }
+      ]
+    },
+    {
+      "id": "filter-list",
+      "title": "Filter items on search input",
+      "type": "web",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "entryFile": "app.js",
+      "viewports": [1024],
+      "brief": "Wire #searchInput so typing a query filters the rendered items case-insensitively.",
+      "hints": [
+        "Listen for the 'input' event on #searchInput.",
+        "Filter the items array by title.toLowerCase().includes(query).",
+        "Call renderItems(filtered) after filtering."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/app.js",
+      "explanation": "Re-rendering from filtered state keeps DOM and input synchronized.",
+      "cases": [
+        {
+          "name": "Typing 'graph' filters rendered rows",
+          "assertCode": "window.initTaskApp([{ id: '1', title: 'Arrays', done: false }, { id: '2', title: 'Graph BFS', done: false }]); const inp = document.getElementById('searchInput'); inp.value = 'graph'; inp.dispatchEvent(new Event('input')); const rows = document.querySelectorAll('#taskList li'); return { ok: rows.length === 1 && rows[0].textContent.includes('Graph BFS'), message: 'rows=' + rows.length };"
+        }
+      ]
+    },
+    {
+      "id": "delegate-toggle",
+      "title": "Toggle completion via event delegation",
+      "type": "web",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "entryFile": "app.js",
+      "viewports": [1024],
+      "brief": "Attach one click listener on #taskList that finds ev.target.closest('button[data-id]') and toggles the matching item's done state and aria-pressed.",
+      "hints": [
+        "Attach click listener to #taskList once inside initTaskApp.",
+        "Use ev.target.closest('button[data-id]') to find the clicked item.",
+        "Toggle item.done and update aria-pressed."
+      ],
+      "checker": "web-assertions",
+      "solutionPath": "solutions/app.js",
+      "explanation": "Delegation avoids re-binding listeners on every re-render and keeps memory flat.",
+      "cases": [
+        {
+          "name": "Clicking delegated button toggles aria-pressed",
+          "assertCode": "window.initTaskApp([{ id: '10', title: 'Binary Search', done: false }]); const btn = document.querySelector('#taskList button[data-id=\"10\"]'); if (!btn) return { ok: false, message: 'Missing button[data-id=\"10\"]' }; btn.click(); const after = document.querySelector('#taskList button[data-id=\"10\"]'); return { ok: after && after.getAttribute('aria-pressed') === 'true', message: 'aria-pressed=' + (after && after.getAttribute('aria-pressed')) };"
+        }
+      ]
+    }
+  ]
+}

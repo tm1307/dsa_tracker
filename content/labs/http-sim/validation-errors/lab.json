@@ -1,0 +1,112 @@
+{
+  "id": "validation-errors",
+  "track": "http-sim",
+  "title": "Input Validation & Error Middleware",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["routing-middleware"],
+  "outcomes": [
+    "Validate field types and ranges before mutating state",
+    "Reject invalid/non-object payloads cleanly with 400 Bad Request",
+    "Centralize error formatting in a 4-argument error middleware (err, req, res, next)"
+  ],
+  "scenario": "Malformed requests trigger unhandled 500 stack crashes instead of clean 400 validation errors.",
+  "sources": [
+    {
+      "title": "MDN: HTTP response status codes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+      "licence": "CC BY-SA 4.0",
+      "usage": "400 Bad Request vs 500 Internal Server Error"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "How does createApp() distinguish error-handling middleware from regular middleware?",
+      "options": [
+        "By inspecting function arity (4 parameters: err, req, res, next)",
+        "By checking the function name",
+        "Error middleware only runs on GET requests"
+      ],
+      "answerIndex": 0,
+      "explain": "Just like Express-style routers, 4-argument middleware receives thrown or next(err) errors."
+    }
+  ],
+  "files": [
+    {
+      "name": "validated-api.js",
+      "language": "javascript",
+      "starterPath": "files/validated-api.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "validate-fields",
+      "title": "Validate title (string) and minutes (positive number)",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createValidatedApi() with POST /tasks accepting { title: string, minutes: number > 0 } and returning 201 on valid input or 400 { error } on wrong types.",
+      "hints": [
+        "Check typeof body.title === 'string' && body.title.trim().length > 0.",
+        "Check typeof body.minutes === 'number' && Number.isFinite(body.minutes) && body.minutes > 0.",
+        "Return 400 { error: '...' } when validation fails."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/validated-api.js",
+      "explanation": "Strict runtime type checks catch bad numbers/strings before storage.",
+      "cases": [
+        {
+          "name": "Accepts valid payload and rejects wrong types",
+          "assertCode": "const app = exported.createValidatedApi(); const ok = await app.handle({ method: 'POST', url: '/tasks', body: { title: 'BFS', minutes: 25 } }); const badType = await app.handle({ method: 'POST', url: '/tasks', body: { title: 'BFS', minutes: '25' } }); const neg = await app.handle({ method: 'POST', url: '/tasks', body: { title: 'BFS', minutes: -5 } }); return { ok: ok.status === 201 && badType.status === 400 && neg.status === 400, message: JSON.stringify({ ok: ok.status, badType: badType.status, neg: neg.status }) };"
+        }
+      ]
+    },
+    {
+      "id": "error-middleware",
+      "title": "Handle thrown errors in 4-arg error middleware",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Add GET /boom that throws an Error with err.status = 422 and catch it in app.use((err, req, res, next) => ...) returning err.status || 500 with { error: err.message }.",
+      "hints": [
+        "Register app.use((err, _req, res, _next) => { ... }) with exactly 4 parameters.",
+        "Inside GET /boom, create const err = new Error('Unprocessable'); err.status = 422; throw err;.",
+        "Return res.status(err.status || 500).json({ error: err.message })."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/validated-api.js",
+      "explanation": "Centralized error middleware keeps error JSON shape uniform across all routes.",
+      "cases": [
+        {
+          "name": "Error middleware returns 422 JSON",
+          "assertCode": "const app = exported.createValidatedApi(); const r = await app.handle({ method: 'GET', url: '/boom' }); return { ok: r.status === 422 && r.body?.error === 'Unprocessable', message: JSON.stringify(r) };"
+        }
+      ]
+    },
+    {
+      "id": "malformed-payload",
+      "title": "Handle non-object or invalid JSON string body with 400",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "If req.body on POST /tasks is a malformed JSON string (e.g. '{bad') or null/array, return 400 { error: 'Invalid JSON payload' } instead of 500.",
+      "hints": [
+        "If typeof req.body === 'string', try JSON.parse(req.body) inside try/catch.",
+        "If JSON.parse throws, return 400 { error: 'Invalid JSON payload' }.",
+        "Reject null or Array.isArray(body) with 400."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/validated-api.js",
+      "explanation": "Defensive parsing turns malformed strings into clean 400 responses instead of 500 crashes.",
+      "cases": [
+        {
+          "name": "Rejects malformed JSON string and null body with 400",
+          "assertCode": "const app = exported.createValidatedApi(); const r1 = await app.handle({ method: 'POST', url: '/tasks', body: '{bad-json' }); const r2 = await app.handle({ method: 'POST', url: '/tasks', body: null }); return { ok: r1.status === 400 && r2.status === 400, message: JSON.stringify({ r1: r1.status, r2: r2.status }) };"
+        }
+      ]
+    }
+  ]
+}

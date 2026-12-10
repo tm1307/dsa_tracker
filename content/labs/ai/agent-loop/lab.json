@@ -1,0 +1,113 @@
+{
+  "id": "agent-loop",
+  "track": "ai",
+  "title": "Bounded Tool-Calling Agent Loop",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["rag-from-scratch"],
+  "hasPlayground": true,
+  "outcomes": [
+    "Parse structured JSON tool-call actions safely",
+    "Enforce maxSteps bounds so an agent loop always terminates",
+    "Feed unknown-tool errors back as observations instead of crashing"
+  ],
+  "scenario": "An agent loop hangs indefinitely when the model repeats tool calls or throws an unhandled exception on a hallucinated tool name.",
+  "sources": [
+    {
+      "title": "MDN: JSON.parse()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Safe JSON parsing and loop bounds"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why must every autonomous tool loop enforce a hard maxSteps cap?",
+      "options": [
+        "To guarantee termination if the model loops on tool calls",
+        "Because JavaScript arrays only allow 5 elements",
+        "To skip JSON validation"
+      ],
+      "answerIndex": 0,
+      "explain": "Without a step cap, repeated tool requests cause infinite loops and runaway cost."
+    }
+  ],
+  "files": [
+    {
+      "name": "agent.js",
+      "language": "javascript",
+      "starterPath": "files/agent.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "parse-action",
+      "title": "Parse model JSON actions safely",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export parseAction(raw) returning the parsed object for valid JSON, or { action: 'error', message: 'Invalid action JSON' } on malformed output.",
+      "hints": [
+        "Wrap JSON.parse(raw) in try/catch.",
+        "Verify the parsed value is an object with an action string.",
+        "Return { action: 'error', message: 'Invalid action JSON' } on failure."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/agent.js",
+      "explanation": "Never let malformed model output throw an unhandled exception inside the loop.",
+      "cases": [
+        {
+          "name": "Parses valid tool JSON and handles malformed input",
+          "assertCode": "const okObj = exported.parseAction('{\"action\":\"tool\",\"tool\":\"calc\",\"input\":\"2+2\"}'); const badObj = exported.parseAction('{broken'); return { ok: okObj.action === 'tool' && badObj.action === 'error', message: JSON.stringify({ okObj, badObj }) };"
+        }
+      ]
+    },
+    {
+      "id": "bounded-loop",
+      "title": "Run bounded tool loop with mockLlm",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export runAgent(goal, toolsMap, maxSteps = 4) calling mockLlm(transcript, Object.keys(toolsMap)), executing tool calls, appending Observation:, and stopping on final or maxSteps.",
+      "hints": [
+        "Maintain transcript starting with `Goal: ${goal}`.",
+        "Loop step = 0 .. maxSteps - 1.",
+        "When action === 'final', return { status: 'done', answer: act.answer, steps: step + 1 }."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/agent.js",
+      "explanation": "Bounded loops append tool observations so the model can finish on the next turn.",
+      "cases": [
+        {
+          "name": "Executes calc tool and returns final answer within maxSteps",
+          "assertCode": "const out = await exported.runAgent('sum 2 and 3', { calc: (x) => (x === '2+3' ? '5' : '0') }, 4); return { ok: out.status === 'done' && out.steps <= 4 && out.answer.includes('Completed'), message: JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "tool-error-recovery",
+      "title": "Recover gracefully from missing or throwing tools",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "When a requested tool does not exist in toolsMap or throws, record an Observation error message and continue up to maxSteps without crashing.",
+      "hints": [
+        "Check if typeof toolsMap[act.tool] === 'function'.",
+        "Wrap tool execution in try/catch.",
+        "If maxSteps is exhausted, return { status: 'max_steps', answer: '', steps: maxSteps }."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/agent.js",
+      "explanation": "Turning tool errors into observations keeps the loop safe and inspectable.",
+      "cases": [
+        {
+          "name": "Handles unknown tool without throwing",
+          "assertCode": "const out = await exported.runAgent('sum numbers', {}, 2); return { ok: out && out.status === 'max_steps' && out.steps === 2, message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

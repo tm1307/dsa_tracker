@@ -1,0 +1,114 @@
+{
+  "id": "http-fundamentals",
+  "track": "http-sim",
+  "title": "HTTP Fundamentals & Status Codes",
+  "level": "Beginner",
+  "estMinutes": 20,
+  "prerequisites": [],
+  "outcomes": [
+    "Handle GET routes returning JSON with explicit status codes",
+    "Read req.query parameters safely",
+    "Return 201 Created with a Location response header"
+  ],
+  "scenario": "Build a simulated HTTP router using createApp() that serves /health, greets callers via query string, and creates resources with proper 201 headers.",
+  "sources": [
+    {
+      "title": "MDN: HTTP response status codes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Status codes 200, 201, 400 semantics"
+    },
+    {
+      "title": "MDN: HTTP request methods",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods",
+      "licence": "CC BY-SA 4.0",
+      "usage": "GET and POST semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which HTTP status code indicates a new resource was created by a POST request?",
+      "options": ["201", "200", "204"],
+      "answerIndex": 0,
+      "explain": "201 Created confirms resource creation and pairs with a Location header."
+    }
+  ],
+  "files": [
+    {
+      "name": "server.js",
+      "language": "javascript",
+      "starterPath": "files/server.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "health-route",
+      "title": "Expose GET /health returning { ok: true }",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export buildServer() returning a createApp() instance where GET /health responds 200 with { ok: true }.",
+      "hints": [
+        "Create const app = createApp() inside buildServer().",
+        "Register app.get('/health', (req, res) => ...).",
+        "Call res.status(200).json({ ok: true })."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/server.js",
+      "explanation": "Health endpoints verify service readiness with HTTP 200 JSON.",
+      "cases": [
+        {
+          "name": "GET /health returns 200 { ok: true }",
+          "assertCode": "const app = exported.buildServer(); const r = await app.handle({ method: 'GET', url: '/health' }); return { ok: r.status === 200 && r.body && r.body.ok === true, message: JSON.stringify(r) };"
+        }
+      ]
+    },
+    {
+      "id": "query-greeting",
+      "title": "Read req.query.name on GET /greet",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "On GET /greet, read req.query.name (default 'world') and return { message: 'Hello, <name>' }.",
+      "hints": [
+        "Use const name = (req.query && req.query.name) || 'world'.",
+        "Return res.status(200).json({ message: `Hello, ${name}` }).",
+        "Test both /greet and /greet?name=Tanvi."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/server.js",
+      "explanation": "Query parameters customize GET reads without changing the resource path.",
+      "cases": [
+        {
+          "name": "GET /greet?name=Ada greets Ada and defaults to world",
+          "assertCode": "const app = exported.buildServer(); const r1 = await app.handle({ method: 'GET', url: '/greet?name=Ada' }); const r2 = await app.handle({ method: 'GET', url: '/greet' }); return { ok: r1.body?.message === 'Hello, Ada' && r2.body?.message === 'Hello, world', message: JSON.stringify({ r1, r2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "created-header",
+      "title": "POST /notes returns 201 + Location header",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "On POST /notes, return 201 with Location: /notes/1 and { id: 1, title: req.body.title }.",
+      "hints": [
+        "Use res.set('Location', '/notes/1').",
+        "Send status 201 with res.status(201).json(...).",
+        "Handle missing req.body gracefully with 400 if title is absent."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/server.js",
+      "explanation": "201 Created responses identify the new resource URI via Location.",
+      "cases": [
+        {
+          "name": "POST /notes returns 201 and Location header",
+          "assertCode": "const app = exported.buildServer(); const r = await app.handle({ method: 'POST', url: '/notes', body: { title: 'Graphs' } }); return { ok: r.status === 201 && r.headers.location === '/notes/1' && r.body?.title === 'Graphs', message: JSON.stringify(r) };"
+        }
+      ]
+    }
+  ]
+}

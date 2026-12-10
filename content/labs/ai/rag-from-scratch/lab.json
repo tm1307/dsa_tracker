@@ -1,0 +1,113 @@
+{
+  "id": "rag-from-scratch",
+  "track": "ai",
+  "title": "RAG Pipeline from Scratch",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "hasPlayground": true,
+  "outcomes": [
+    "Split documents into overlapping chunks cleanly",
+    "Compute cosine similarity over fixed embedding vectors",
+    "Retrieve top-k chunks and ground prompts with context"
+  ],
+  "scenario": "Build a deterministic Retrieval-Augmented Generation pipeline using mockEmbed(text) and mockLlm(prompt) before testing prompts in the live playground.",
+  "sources": [
+    {
+      "title": "MDN: Math.hypot() & Array.prototype.sort()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Standard JS vector math patterns"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What does cosine similarity measure between two embedding vectors?",
+      "options": [
+        "The cosine of the angle between them (directional alignment, independent of scale)",
+        "The number of shared characters in the two strings",
+        "The total byte length of the prompt"
+      ],
+      "answerIndex": 0,
+      "explain": "Cosine similarity = dot(a,b) / (||a|| * ||b||), returning 1 for identical directions and 0 for orthogonal vectors."
+    }
+  ],
+  "files": [
+    {
+      "name": "rag.js",
+      "language": "javascript",
+      "starterPath": "files/rag.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "chunk-text",
+      "title": "Chunk text with configurable overlap",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export chunkText(text, size, overlap) splitting text into string slices of length `size`, advancing by `size - overlap` each step.",
+      "hints": [
+        "Guard against invalid overlap >= size so the loop always advances.",
+        "Start at i = 0 and slice(i, i + size).",
+        "Stop once i + size >= text.length after pushing the final slice."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/rag.js",
+      "explanation": "Overlapping chunks prevent relevant facts at chunk boundaries from being split apart.",
+      "cases": [
+        {
+          "name": "Splits text with overlap",
+          "assertCode": "const c = exported.chunkText('abcdefghij', 4, 1); return { ok: Array.isArray(c) && c[0] === 'abcd' && c[1] === 'defg' && c.length >= 3, message: JSON.stringify(c) };"
+        }
+      ]
+    },
+    {
+      "id": "cosine-rank",
+      "title": "Compute cosineSimilarity and retrieve topK",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export cosineSimilarity(a, b) and retrieveTopK(query, docs, k) using mockEmbed(text) to rank docs descending by similarity.",
+      "hints": [
+        "Compute dot = sum(a[i]*b[i]) and norms sqrt(sum(a[i]^2)).",
+        "Return 0 if either vector has zero magnitude.",
+        "Map docs to { doc, score: cosineSimilarity(qVec, mockEmbed(doc)) } and sort descending."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/rag.js",
+      "explanation": "Top-k retrieval selects the closest semantic matches before prompt assembly.",
+      "cases": [
+        {
+          "name": "Ranks matching topic first",
+          "assertCode": "const top = exported.retrieveTopK('How does IndexedDB offline storage work?', ['HTTP status codes', 'IndexedDB offline storage guide', 'Spaced repetition intervals'], 1); return { ok: top.length === 1 && top[0].doc.includes('IndexedDB'), message: JSON.stringify(top) };"
+        }
+      ]
+    },
+    {
+      "id": "grounded-answer",
+      "title": "Build grounded prompt and call mockLlm",
+      "type": "ai-mock",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export answerWithRag(query, docs) that retrieves top 2 docs, formats a prompt containing 'Context:' and the retrieved text, and returns { context, answer: mockLlm(prompt) }.",
+      "hints": [
+        "Call retrieveTopK(query, docs, 2).",
+        "Build prompt = `Context:\\n${context.join('\\n')}\\n\\nQuestion: ${query}`.",
+        "Return { context, answer: mockLlm(prompt) }."
+      ],
+      "checker": "ai-mock",
+      "solutionPath": "solutions/rag.js",
+      "explanation": "Grounding puts retrieved facts inside explicit context blocks before generation.",
+      "cases": [
+        {
+          "name": "Returns grounded mock answer",
+          "assertCode": "const res = exported.answerWithRag('worker timeout', ['Web worker sandbox timeout rules', 'HTTP status codes']); return { ok: res && Array.isArray(res.context) && res.context[0].includes('worker') && res.answer.includes('Grounded'), message: JSON.stringify(res) };"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "files-permissions",
+  "track": "linux",
+  "title": "Files, Directories & Permissions",
+  "level": "Beginner",
+  "estMinutes": 20,
+  "prerequisites": [],
+  "outcomes": [
+    "Create nested directories safely with mkdir -p",
+    "Move and copy config files between folders",
+    "Set executable permissions with chmod and verify file contents"
+  ],
+  "scenario": "You need to stage a release workspace under /home/learner/app, copy a sample config, archive the stale draft, and mark deploy.sh executable.",
+  "sources": [
+    {
+      "title": "GNU Bash Reference Manual",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "licence": "GFDL",
+      "usage": "Shell redirection and command syntax reference"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which mkdir flag creates parent directories as needed without failing if they already exist?",
+      "options": ["-p", "-r", "-f"],
+      "answerIndex": 0,
+      "explain": "mkdir -p creates any missing parent directories cleanly."
+    }
+  ],
+  "files": [
+    {
+      "name": "setup.sh",
+      "language": "bash",
+      "starterPath": "files/setup.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "create-tree",
+      "title": "Create nested app/config and app/scripts directories",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/draft.env": "PORT=8080\n",
+          "/home/learner/deploy.sh": "echo Deploying\n"
+        }
+      },
+      "brief": "Create app/config and app/scripts directories and write 'READY=1' into app/config/status.txt.",
+      "hints": [
+        "Use mkdir -p app/config app/scripts.",
+        "Use echo READY=1 > app/config/status.txt.",
+        "Paths are relative to /home/learner."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/setup.sh",
+      "explanation": "mkdir -p + redirection creates directories and files deterministically.",
+      "cases": [
+        {
+          "name": "app/config/status.txt contains READY=1",
+          "fileContains": { "path": "app/config/status.txt", "text": "READY=1" }
+        }
+      ]
+    },
+    {
+      "id": "move-config",
+      "title": "Move draft.env into app/config/prod.env",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/draft.env": "PORT=8080\n",
+          "/home/learner/deploy.sh": "echo Deploying\n"
+        }
+      },
+      "brief": "Move draft.env to app/config/prod.env using mv.",
+      "hints": [
+        "Make sure app/config exists first.",
+        "Run mv draft.env app/config/prod.env.",
+        "Verify PORT=8080 is in app/config/prod.env."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/setup.sh",
+      "explanation": "mv renames or relocates files without leaving the old path behind.",
+      "cases": [
+        {
+          "name": "app/config/prod.env has PORT=8080",
+          "fileContains": { "path": "app/config/prod.env", "text": "PORT=8080" }
+        }
+      ]
+    },
+    {
+      "id": "set-perms",
+      "title": "Move deploy.sh and set mode 750",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/draft.env": "PORT=8080\n",
+          "/home/learner/deploy.sh": "echo Deploying\n"
+        }
+      },
+      "brief": "Move deploy.sh into app/scripts/deploy.sh and run chmod 750 app/scripts/deploy.sh.",
+      "hints": [
+        "Run mv deploy.sh app/scripts/deploy.sh.",
+        "Run chmod 750 app/scripts/deploy.sh.",
+        "Numeric mode 750 grants rwx to owner, r-x to group, and --- to others."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/setup.sh",
+      "explanation": "chmod 750 restricts execution to owner and group.",
+      "cases": [
+        {
+          "name": "app/scripts/deploy.sh has mode 750",
+          "permEquals": { "path": "app/scripts/deploy.sh", "mode": "750" }
+        }
+      ]
+    }
+  ]
+}

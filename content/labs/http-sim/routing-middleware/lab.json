@@ -1,0 +1,112 @@
+{
+  "id": "routing-middleware",
+  "track": "http-sim",
+  "title": "Routing & Middleware Chains",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["rest-api-crud"],
+  "outcomes": [
+    "Register middleware with app.use((req, res, next) => ...)",
+    "Short-circuit unauthorized requests with 401 before route handlers run",
+    "Extract dynamic segments via req.params"
+  ],
+  "scenario": "Add cross-cutting request-ID headers and API-key protection using middleware without duplicating checks inside every route.",
+  "sources": [
+    {
+      "title": "MDN: HTTP response status codes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+      "licence": "CC BY-SA 4.0",
+      "usage": "401 Unauthorized semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What happens if middleware sends a response (res.status(401).json(...)) and does not call next()?",
+      "options": [
+        "Downstream routes are skipped and the 401 response is returned immediately",
+        "The router throws a 500 error",
+        "The next route still runs afterward"
+      ],
+      "answerIndex": 0,
+      "explain": "Middleware short-circuits the pipeline by sending a response without calling next()."
+    }
+  ],
+  "files": [
+    {
+      "name": "middleware-app.js",
+      "language": "javascript",
+      "starterPath": "files/middleware-app.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "request-id-header",
+      "title": "Attach x-request-id header in middleware",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createMiddlewareApp() with an app.use middleware that sets res.set('x-request-id', req.headers['x-request-id'] || 'req-1') and calls next().",
+      "hints": [
+        "Register app.use((req, res, next) => { ... }).",
+        "Set header with res.set('x-request-id', ...).",
+        "Always call next() so routes continue."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/middleware-app.js",
+      "explanation": "Middleware enriches every response consistently in one place.",
+      "cases": [
+        {
+          "name": "Sets x-request-id header on responses",
+          "assertCode": "const app = exported.createMiddlewareApp(); const r = await app.handle({ method: 'GET', url: '/public' }); return { ok: r.status === 200 && r.headers['x-request-id'] === 'req-1', message: JSON.stringify(r) };"
+        }
+      ]
+    },
+    {
+      "id": "auth-guard",
+      "title": "Protect /admin/* routes with 401 guard",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "In middleware, if req.path.startsWith('/admin') and req.headers['x-api-key'] !== 'secret-key', respond 401 { error: 'Unauthorized' } without calling next().",
+      "hints": [
+        "Leave /public open to unauthenticated callers.",
+        "Check req.path.startsWith('/admin') and req.headers['x-api-key'].",
+        "Return res.status(401).json({ error: 'Unauthorized' }) when invalid."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/middleware-app.js",
+      "explanation": "Auth middleware blocks protected prefixes before handlers ever run.",
+      "cases": [
+        {
+          "name": "Blocks unauthenticated /admin/stats and allows valid key",
+          "assertCode": "const app = exported.createMiddlewareApp(); const denied = await app.handle({ method: 'GET', url: '/admin/stats' }); const ok = await app.handle({ method: 'GET', url: '/admin/stats', headers: { 'x-api-key': 'secret-key' } }); return { ok: denied.status === 401 && ok.status === 200, message: JSON.stringify({ denied: denied.status, ok: ok.status }) };"
+        }
+      ]
+    },
+    {
+      "id": "route-params",
+      "title": "Read :topic param on GET /topics/:topic",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Add GET /topics/:topic returning 200 { topic: req.params.topic }.",
+      "hints": [
+        "Register app.get('/topics/:topic', (req, res) => ...).",
+        "Return res.status(200).json({ topic: req.params.topic }).",
+        "Ensure middleware before it calls next()."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/middleware-app.js",
+      "explanation": "Named path parameters map URL segments directly to req.params.",
+      "cases": [
+        {
+          "name": "Returns topic param from URL",
+          "assertCode": "const app = exported.createMiddlewareApp(); const r = await app.handle({ method: 'GET', url: '/topics/graphs' }); return { ok: r.status === 200 && r.body?.topic === 'graphs', message: JSON.stringify(r) };"
+        }
+      ]
+    }
+  ]
+}

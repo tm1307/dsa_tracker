@@ -1,0 +1,127 @@
+{
+  "id": "logs-text-processing",
+  "track": "linux",
+  "title": "Log Analysis Pipelines",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["files-permissions"],
+  "outcomes": [
+    "Filter error records with grep and count matches with wc -l",
+    "Extract fields with awk or cut and deduplicate with sort | uniq",
+    "Normalize log tags with sed and redirect output"
+  ],
+  "scenario": "An auth service log file /home/learner/auth.log contains noisy INFO and ERROR lines. Extract clean error counts, unique failing users, and a redacted summary.",
+  "sources": [
+    {
+      "title": "GNU Bash Reference Manual",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "licence": "GFDL",
+      "usage": "Pipelines and redirection reference"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why must sort run before uniq when counting distinct lines across a file?",
+      "options": [
+        "uniq only collapses adjacent duplicate lines",
+        "uniq refuses unsorted input with an error",
+        "sort removes empty lines automatically"
+      ],
+      "answerIndex": 0,
+      "explain": "uniq compares neighboring lines only, so sorting groups identical values together first."
+    }
+  ],
+  "files": [
+    {
+      "name": "analyze.sh",
+      "language": "bash",
+      "starterPath": "files/analyze.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "count-errors",
+      "title": "Count ERROR lines into error_count.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/auth.log": "INFO alice login\nERROR bob timeout\nINFO carol login\nERROR bob timeout\nERROR dave invalid\n"
+        }
+      },
+      "brief": "Filter lines containing ERROR in auth.log, count them with wc -l, and write the count to error_count.txt.",
+      "hints": [
+        "Use grep ERROR auth.log | wc -l.",
+        "Redirect stdout with > error_count.txt.",
+        "Avoid including INFO lines."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/analyze.sh",
+      "explanation": "Piping grep into wc -l counts matching records cleanly.",
+      "cases": [
+        {
+          "name": "error_count.txt equals 3",
+          "fileContains": { "path": "error_count.txt", "text": "3" }
+        }
+      ]
+    },
+    {
+      "id": "extract-users",
+      "title": "Extract sorted unique failing usernames",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Medium",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/auth.log": "INFO alice login\nERROR bob timeout\nINFO carol login\nERROR bob timeout\nERROR dave invalid\n"
+        }
+      },
+      "brief": "Extract column 2 from ERROR lines in auth.log, sort and deduplicate them, and write to failing_users.txt.",
+      "hints": [
+        "Filter with grep ERROR auth.log.",
+        "Extract field 2 using awk '{print $2}' or cut -d ' ' -f 2.",
+        "Pipe through sort | uniq > failing_users.txt."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/analyze.sh",
+      "explanation": "grep -> awk -> sort -> uniq produces an ordered unique list.",
+      "cases": [
+        {
+          "name": "failing_users.txt lists bob and dave once",
+          "fileContains": { "path": "failing_users.txt", "text": "bob\ndave" }
+        }
+      ]
+    },
+    {
+      "id": "rewrite-report",
+      "title": "Rewrite ERROR tag to ALERT in summary.log",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/auth.log": "INFO alice login\nERROR bob timeout\nINFO carol login\nERROR bob timeout\nERROR dave invalid\n"
+        }
+      },
+      "brief": "Use sed to replace ERROR with ALERT on matching ERROR lines and save to summary.log.",
+      "hints": [
+        "Pipe grep ERROR auth.log into sed 's/ERROR/ALERT/g'.",
+        "Redirect to > summary.log.",
+        "Print summary.log if you want to inspect it in stdout."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/analyze.sh",
+      "explanation": "sed s/pattern/replacement/g transforms filtered streams inline.",
+      "cases": [
+        {
+          "name": "summary.log contains ALERT bob timeout",
+          "fileContains": { "path": "summary.log", "text": "ALERT bob timeout" }
+        }
+      ]
+    }
+  ]
+}
