@@ -9,7 +9,7 @@ import {
   subscribeAppState,
   toggleActivity,
 } from '../../data/index.js';
-import { createButton, createIcon, h } from '../../ui/index.js';
+import { createButton, createPlatformLink, h } from '../../ui/index.js';
 
 let _unsub = null;
 
@@ -890,19 +890,8 @@ export async function mount(container) {
           { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
           h('span', { className: `diff-pill ${p.difficulty.toLowerCase()}` }, p.difficulty),
           h('span', { className: 'pq-score' }, `${p._estMin || 25}m`),
-          p.lc
-            ? h(
-                'a',
-                {
-                  href: p.lc,
-                  target: '_blank',
-                  rel: 'noopener noreferrer',
-                  className: 'ui-btn ui-btn-secondary ui-btn-sm',
-                },
-                'Solve',
-                createIcon('open-new-window', { size: 12 })
-              )
-            : null,
+          p.lc ? createPlatformLink('lc', p.lc, p.name) : null,
+          p.gfg ? createPlatformLink('gfg', p.gfg, p.name) : null,
           createButton({
             label: 'Skip',
             size: 'sm',
@@ -1091,19 +1080,8 @@ export async function mount(container) {
                     variant: isDone ? 'primary' : 'secondary',
                     onClick: () => toggleActivity('solve', 'unsolve', idStr, isDone),
                   }),
-                  p.lc
-                    ? h(
-                        'a',
-                        {
-                          href: p.lc,
-                          target: '_blank',
-                          rel: 'noopener noreferrer',
-                          className: 'ui-btn ui-btn-secondary ui-btn-sm',
-                        },
-                        createIcon('open-new-window', { size: 12 }),
-                        'LC'
-                      )
-                    : null
+                  p.lc ? createPlatformLink('lc', p.lc, p.name) : null,
+                  p.gfg ? createPlatformLink('gfg', p.gfg, p.name) : null
                 )
               );
             })

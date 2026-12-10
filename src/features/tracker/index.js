@@ -8,7 +8,7 @@ import {
   toggleActivity,
   toggleProblemTag,
 } from '../../data/index.js';
-import { createButton, createIcon, h, openDialog } from '../../ui/index.js';
+import { createButton, createIcon, createPlatformLink, h, openDialog } from '../../ui/index.js';
 
 const TAG_DEFS = [
   { key: 'revisit', icon: 'repeat', label: 'Revisit' },
@@ -356,36 +356,10 @@ export async function mount(container) {
               h('span', { className: `diff-pill ${p.difficulty.toLowerCase()}` }, p.difficulty)
             );
             if (p.lc) {
-              actions.appendChild(
-                h(
-                  'a',
-                  {
-                    href: p.lc,
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                    className: 'ui-btn ui-btn-icon ui-btn-sm',
-                    title: 'Open on LeetCode',
-                    'aria-label': `Open ${p.name} on LeetCode`,
-                  },
-                  createIcon('open-new-window', { size: 14 })
-                )
-              );
+              actions.appendChild(createPlatformLink('lc', p.lc, p.name));
             }
             if (p.gfg) {
-              actions.appendChild(
-                h(
-                  'a',
-                  {
-                    href: p.gfg,
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                    className: 'ui-btn ui-btn-icon ui-btn-sm',
-                    title: 'Open on GeeksforGeeks',
-                    'aria-label': `Open ${p.name} on GeeksforGeeks`,
-                  },
-                  createIcon('book', { size: 14 })
-                )
-              );
+              actions.appendChild(createPlatformLink('gfg', p.gfg, p.name));
             }
 
             for (const td of TAG_DEFS) {

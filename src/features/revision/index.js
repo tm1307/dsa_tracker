@@ -9,7 +9,7 @@ import {
   saveNotesDrawerData,
   subscribeAppState,
 } from '../../data/index.js';
-import { createButton, createIcon, h } from '../../ui/index.js';
+import { createButton, createIcon, createPlatformLink, h } from '../../ui/index.js';
 
 let _unsub = null;
 let _studioObserver = null;
@@ -182,19 +182,8 @@ export async function mount(container) {
                       { className: `diff-pill ${p.difficulty.toLowerCase()}` },
                       p.difficulty
                     ),
-                    p.lc
-                      ? h(
-                          'a',
-                          {
-                            href: p.lc,
-                            target: '_blank',
-                            rel: 'noopener noreferrer',
-                            className: 'ui-btn ui-btn-secondary ui-btn-sm',
-                          },
-                          'Solve',
-                          createIcon('open-new-window', { size: 12 })
-                        )
-                      : null
+                    p.lc ? createPlatformLink('lc', p.lc, p.name) : null,
+                    p.gfg ? createPlatformLink('gfg', p.gfg, p.name) : null
                   )
                 )
               )

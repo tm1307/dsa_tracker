@@ -1,5 +1,5 @@
 import { getDerivedSummary, loadCp, subscribeAppState, toggleActivity } from '../../data/index.js';
-import { createButton, createIcon, h } from '../../ui/index.js';
+import { createButton, createIcon, createPlatformLink, h } from '../../ui/index.js';
 
 let _unsub = null;
 
@@ -82,18 +82,17 @@ export async function mount(container) {
         ),
         h(
           'div',
-          { className: 'grid-2', style: { marginBottom: '20px' } },
+          { className: 'cpr-list' },
           ...CP_ROADMAPS.map((rm, idx) => {
             const expanded = openRoadmaps.has(idx);
             return h(
               'section',
-              { className: 'ui-panel' },
+              { className: 'cpr-row' },
               h(
                 'button',
                 {
                   type: 'button',
-                  className: 'section-toggle',
-                  style: { background: 'transparent', padding: 0, border: 'none' },
+                  className: 'cpr-row-head',
                   'aria-expanded': expanded ? 'true' : 'false',
                   onClick: () => {
                     if (expanded) openRoadmaps.delete(idx);
@@ -101,24 +100,32 @@ export async function mount(container) {
                     render();
                   },
                 },
-                h('span', null, rm.title),
+                h(
+                  'div',
+                  null,
+                  h('div', { className: 'cpr-title' }, rm.title),
+                  h('div', { className: 'cpr-desc' }, rm.desc)
+                ),
                 createIcon(expanded ? 'nav-arrow-down' : 'nav-arrow-right', { size: 16 })
               ),
-              h('p', { className: 'page-sub', style: { marginTop: '6px' } }, rm.desc),
               expanded
                 ? h(
                     'div',
-                    { style: { marginTop: '12px' } },
-                    ...rm.topics.map((t) =>
-                      h(
-                        'div',
-                        { style: { marginBottom: '10px' } },
+                    { className: 'cpr-body' },
+                    h(
+                      'div',
+                      { className: 'cpr-bands' },
+                      ...rm.topics.map((t) =>
                         h(
-                          'strong',
-                          { style: { fontSize: '12px', color: 'var(--accent)' } },
-                          t.band
-                        ),
-                        h('ul', null, ...t.items.map((item) => h('li', null, item)))
+                          'div',
+                          { className: 'cpr-band' },
+                          h('div', { className: 'cpr-band-label' }, t.band),
+                          h(
+                            'ul',
+                            { className: 'cpr-items' },
+                            ...t.items.map((item) => h('li', null, item))
+                          )
+                        )
                       )
                     )
                   )
@@ -161,21 +168,7 @@ export async function mount(container) {
               'div',
               { className: `prob-row ${isSolved ? 'solved' : ''}` },
               h('div', { className: 'prob-main' }, checkBtn, h('span', null, p.t)),
-              h(
-                'div',
-                { className: 'prob-actions' },
-                h(
-                  'a',
-                  {
-                    href: p.l,
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                    className: 'ui-btn ui-btn-icon ui-btn-sm',
-                    'aria-label': `Open ${p.t} on Codeforces`,
-                  },
-                  createIcon('open-new-window', { size: 14 })
-                )
-              )
+              h('div', { className: 'prob-actions' }, createPlatformLink('cf', p.l, p.t))
             );
           })
         )

@@ -282,3 +282,35 @@ export function openDrawer({ title, body, onClose }) {
   closeFn = trapFocusAndEscape(drawer, onClose);
   return { close: closeFn, drawer };
 }
+
+/**
+ * Render an icon-only external platform link (LeetCode, GeeksforGeeks, Codeforces).
+ * Uses CSS mask-image with the platform brand mark and zero visible text label.
+ * @param {'lc' | 'gfg' | 'cf'} platform
+ * @param {string} url
+ * @param {string} [name]
+ * @returns {HTMLAnchorElement}
+ */
+export function createPlatformLink(platform, url, name = '') {
+  const labels = {
+    lc: 'LeetCode',
+    gfg: 'GeeksforGeeks',
+    cf: 'Codeforces',
+  };
+  const label = labels[platform] || 'Problem Link';
+  const aria = name ? `Open ${name} on ${label}` : `Open on ${label}`;
+  return /** @type {HTMLAnchorElement} */ (
+    h(
+      'a',
+      {
+        href: url,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        className: `ui-btn ui-btn-icon ui-btn-sm link-btn link-${platform}`,
+        title: label,
+        'aria-label': aria,
+      },
+      h('span', { className: `platform-ico platform-ico-${platform}`, 'aria-hidden': 'true' })
+    )
+  );
+}

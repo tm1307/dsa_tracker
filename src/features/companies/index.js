@@ -4,7 +4,7 @@ import {
   subscribeAppState,
   toggleActivity,
 } from '../../data/index.js';
-import { createButton, createIcon, h } from '../../ui/index.js';
+import { createButton, createPlatformLink, h } from '../../ui/index.js';
 
 let _unsub = null;
 
@@ -102,17 +102,7 @@ export async function mount(container) {
                   { className: 'prob-actions' },
                   h('span', { className: `diff-pill ${p.d.toLowerCase()}` }, p.d),
                   p.l
-                    ? h(
-                        'a',
-                        {
-                          href: p.l,
-                          target: '_blank',
-                          rel: 'noopener noreferrer',
-                          className: 'ui-btn ui-btn-icon ui-btn-sm',
-                          'aria-label': `Open ${p.t}`,
-                        },
-                        createIcon('open-new-window', { size: 14 })
-                      )
+                    ? createPlatformLink(p.l.includes('geeksforgeeks') ? 'gfg' : 'lc', p.l, p.t)
                     : null
                 )
               );
