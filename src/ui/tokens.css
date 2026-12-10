@@ -9,13 +9,13 @@
   --text: #ffffff;
   --text-2: #d4d4d8;
   --muted: #8d8d8d;
-  --accent: #fe9332;
+  --accent: #f472b6;
   --on-accent: #060607;
   --success: #22c55e;
   --error: #f87171;
   --btn-primary-bg: #ffffff;
   --btn-primary-text: #060607;
-  --focus-ring: #fe9332;
+  --focus-ring: #f472b6;
 
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -56,11 +56,11 @@ body.light {
   --text: #09090b;
   --text-2: #27272a;
   --muted: #52525b;
-  --accent: #c2410c;
+  --accent: #be185d;
   --on-accent: #ffffff;
   --success: #15803d;
   --error: #b91c1c;
   --btn-primary-bg: #09090b;
   --btn-primary-text: #ffffff;
-  --focus-ring: #c2410c;
+  --focus-ring: #be185d;
 }

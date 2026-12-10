@@ -519,26 +519,26 @@ body {
 }
 
 .heat-cell[data-level='1'] {
-  background: #4b2d14;
+  background: #3b1228;
 }
 .heat-cell[data-level='2'] {
-  background: #7c4619;
+  background: #6b1d45;
 }
 .heat-cell[data-level='3'] {
-  background: #b9661f;
+  background: #9d2762;
 }
 .heat-cell[data-level='4'] {
   background: var(--accent);
 }
 
 [data-theme='light'] .heat-cell[data-level='1'] {
-  background: #fed7aa;
+  background: #fce7f3;
 }
 [data-theme='light'] .heat-cell[data-level='2'] {
-  background: #fdba74;
+  background: #fbcfe8;
 }
 [data-theme='light'] .heat-cell[data-level='3'] {
-  background: #fb923c;
+  background: #f472b6;
 }
 [data-theme='light'] .heat-cell[data-level='4'] {
   background: var(--accent);
