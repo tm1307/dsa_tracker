@@ -30,10 +30,11 @@ async function callProviderOnce({ provider, apiKey, model, system, user, maxToke
   try {
     if (provider === 'gemini') {
       const targetModel = model || 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Key goes in a header (not the URL) so it never lands in request logs.
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         signal: controller.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
