@@ -1,0 +1,136 @@
+{
+  "id": "healthchecks-ci-gates",
+  "track": "devops",
+  "title": "Health Probes, Readiness & Graceful Draining",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["http-fundamentals"],
+  "outcomes": [
+    "Separate liveness (/healthz) from dependency readiness (/readyz)",
+    "Return 503 Service Unavailable when dependencies are unhealthy or draining",
+    "Expose operational metrics on /metrics",
+    "Implement zero-downtime graceful shutdown draining"
+  ],
+  "scenario": "Zero-downtime Kubernetes/load-balancer rollouts rely on accurate probes. Implement buildProbesServer(deps) with /healthz, /readyz, /metrics, and /drain.",
+  "sources": [
+    {
+      "title": "Kubernetes: Configure Liveness, Readiness and Startup Probes",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "licence": "CC BY 4.0",
+      "usage": "Liveness vs readiness probe semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What should /readyz return when the database connection is temporarily down (while the process itself is alive)?",
+      "options": [
+        "503 Service Unavailable so the load balancer stops sending traffic without restarting the pod",
+        "200 OK so traffic continues",
+        "Exit the process immediately"
+      ],
+      "answerIndex": 0,
+      "explain": "Readiness removes the instance from load-balancer rotation without triggering a restart loop."
+    }
+  ],
+  "files": [
+    {
+      "name": "probes.js",
+      "language": "javascript",
+      "starterPath": "files/probes.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "liveness-probe",
+      "title": "GET /healthz returns 200 { status: 'alive' }",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export buildProbesServer(deps) returning a createApp() instance where GET /healthz always returns 200 { status: 'alive' }.",
+      "hints": [
+        "Create const app = createApp() inside buildProbesServer(deps = {}).",
+        "Register app.get('/healthz', (req, res) => res.status(200).json({ status: 'alive' })).",
+        "Liveness should not depend on external DBs."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/probes.js",
+      "explanation": "Liveness probes check only if the process event loop is responsive.",
+      "cases": [
+        {
+          "name": "GET /healthz returns 200 { status: 'alive' }",
+          "assertCode": "const app = exported.buildProbesServer({ dbOk: false }); const r = await app.handle({ method: 'GET', url: '/healthz' }); return { ok: r.status === 200 && r.body?.status === 'alive', message: JSON.stringify(r) };"
+        }
+      ]
+    },
+    {
+      "id": "readiness-probe",
+      "title": "GET /readyz checks deps.dbOk and draining state",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On GET /readyz, return 200 { ready: true } when deps.dbOk !== false and not draining; otherwise return 503 { ready: false }.",
+      "hints": [
+        "Track let draining = false inside buildProbesServer(deps = {}).",
+        "Check const ok = deps.dbOk !== false && !draining.",
+        "Return res.status(ok ? 200 : 503).json({ ready: ok })."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/probes.js",
+      "explanation": "Readiness gates traffic when dependencies are down or the pod is draining.",
+      "cases": [
+        {
+          "name": "GET /readyz returns 200 when healthy and 503 when dbOk is false",
+          "assertCode": "const okApp = exported.buildProbesServer({ dbOk: true }); const badApp = exported.buildProbesServer({ dbOk: false }); const r1 = await okApp.handle({ method: 'GET', url: '/readyz' }); const r2 = await badApp.handle({ method: 'GET', url: '/readyz' }); return { ok: r1.status === 200 && r1.body?.ready === true && r2.status === 503 && r2.body?.ready === false, message: JSON.stringify({ r1, r2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "metrics-endpoint",
+      "title": "GET /metrics exposes request counter",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Increment a requests counter on every request via middleware and return 200 { requests, draining } on GET /metrics.",
+      "hints": [
+        "Use app.use((req, res, next) => { requests += 1; next(); }).",
+        "Register app.get('/metrics', (req, res) => res.status(200).json({ requests, draining })).",
+        "Make sure middleware is registered before routes."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/probes.js",
+      "explanation": "Exposing request and drain metrics enables automated SLO alerts and autoscaling.",
+      "cases": [
+        {
+          "name": "GET /metrics counts requests accurately",
+          "assertCode": "const app = exported.buildProbesServer({ dbOk: true }); await app.handle({ method: 'GET', url: '/healthz' }); const m = await app.handle({ method: 'GET', url: '/metrics' }); return { ok: m.status === 200 && m.body?.requests === 2 && m.body?.draining === false, message: JSON.stringify(m) };"
+        }
+      ]
+    },
+    {
+      "id": "graceful-drain",
+      "title": "POST /drain marks server draining -> /readyz 503",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Add POST /drain that sets draining = true and returns 200 { draining: true }, causing subsequent /readyz calls to return 503.",
+      "hints": [
+        "Set draining = true inside app.post('/drain', ...).",
+        "Return res.status(200).json({ draining: true }).",
+        "/healthz should still return 200 while draining so in-flight work finishes."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/probes.js",
+      "explanation": "Draining flips readiness to 503 before SIGTERM so load balancers stop sending new requests.",
+      "cases": [
+        {
+          "name": "POST /drain flips /readyz to 503 while /healthz stays 200",
+          "assertCode": "const app = exported.buildProbesServer({ dbOk: true }); const d = await app.handle({ method: 'POST', url: '/drain' }); const r = await app.handle({ method: 'GET', url: '/readyz' }); const h = await app.handle({ method: 'GET', url: '/healthz' }); return { ok: d.status === 200 && d.body?.draining === true && r.status === 503 && h.status === 200, message: JSON.stringify({ d, r, h }) };"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "id": "env-secrets-config",
+  "track": "devops",
+  "title": "Environment Configs, Secrets & Release Staging",
+  "level": "Beginner",
+  "estMinutes": 25,
+  "prerequisites": [],
+  "outcomes": [
+    "Stage immutable release directories with version metadata",
+    "Sanitize secret values when generating .env.example templates",
+    "Lock down secret file permissions with chmod 600",
+    "Bundle release artifacts and verify config readiness"
+  ],
+  "scenario": "You are preparing a production release under /home/learner/release. Stage the app artifacts, strip live secrets from .env.example, restrict secrets.env to owner-only read/write (600), and stamp the release version.",
+  "sources": [
+    {
+      "title": "The Twelve-Factor App: Config",
+      "url": "https://12factor.net/config",
+      "licence": "MIT",
+      "usage": "Separating config and secrets from code"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which file permission mode allows only the file owner to read and write a secrets file?",
+      "options": ["600", "644", "755"],
+      "answerIndex": 0,
+      "explain": "Mode 600 grants rw- to the owner and --- to group and others."
+    },
+    {
+      "q": "Why should .env.example never contain real API keys?",
+      "options": [
+        "It is committed to Git and shared with all developers",
+        "Shell scripts cannot read .env.example",
+        "Docker ignores files ending in .example"
+      ],
+      "answerIndex": 0,
+      "explain": ".env.example is tracked in version control as documentation, while real secrets stay out of Git."
+    }
+  ],
+  "files": [
+    {
+      "name": "release.sh",
+      "language": "bash",
+      "starterPath": "files/release.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stage-release-tree",
+      "title": "Create release/config and release/bin and stamp VERSION",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/.env": "PORT=8080\nAI_API_KEY=secret-prod-123\nLOG_LEVEL=info\n",
+          "/home/learner/app.js": "console.log('ready');\n"
+        }
+      },
+      "brief": "Create release/config and release/bin directories, copy app.js into release/bin/app.js, and write 'v1.4.0' into release/VERSION.",
+      "hints": [
+        "Use mkdir -p release/config release/bin.",
+        "Copy app.js with cp app.js release/bin/app.js.",
+        "Write the version with echo v1.4.0 > release/VERSION."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release.sh",
+      "explanation": "Immutable release directories group binaries, config, and version metadata cleanly.",
+      "cases": [
+        {
+          "name": "release/VERSION contains v1.4.0",
+          "fileContains": { "path": "release/VERSION", "text": "v1.4.0" }
+        },
+        {
+          "name": "release/bin/app.js exists",
+          "fileContains": { "path": "release/bin/app.js", "text": "console.log('ready')" }
+        }
+      ]
+    },
+    {
+      "id": "sanitize-env-template",
+      "title": "Generate sanitized release/.env.example",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/.env": "PORT=8080\nAI_API_KEY=secret-prod-123\nLOG_LEVEL=info\n",
+          "/home/learner/app.js": "console.log('ready');\n"
+        }
+      },
+      "brief": "Create release/.env.example from .env with 'secret-prod-123' replaced by 'REDACTED' using sed.",
+      "hints": [
+        "Use sed 's/secret-prod-123/REDACTED/g' .env > release/.env.example.",
+        "Ensure release/ exists before redirecting.",
+        "Check that REDACTED appears in release/.env.example."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release.sh",
+      "explanation": "Sanitizing templates prevents accidental secret leaks in documentation or CI artifacts.",
+      "cases": [
+        {
+          "name": "release/.env.example redacts the secret",
+          "fileContains": { "path": "release/.env.example", "text": "AI_API_KEY=REDACTED" }
+        }
+      ]
+    },
+    {
+      "id": "lock-secrets-perms",
+      "title": "Copy .env to release/config/secrets.env with mode 600",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/.env": "PORT=8080\nAI_API_KEY=secret-prod-123\nLOG_LEVEL=info\n",
+          "/home/learner/app.js": "console.log('ready');\n"
+        }
+      },
+      "brief": "Copy .env to release/config/secrets.env and restrict permissions with chmod 600 release/config/secrets.env.",
+      "hints": [
+        "Run cp .env release/config/secrets.env.",
+        "Run chmod 600 release/config/secrets.env.",
+        "Mode 600 ensures only the service owner can read or edit the secrets file."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release.sh",
+      "explanation": "Least-privilege permissions (600) protect runtime credentials on shared hosts.",
+      "cases": [
+        {
+          "name": "release/config/secrets.env has mode 600",
+          "permEquals": { "path": "release/config/secrets.env", "mode": "600" }
+        }
+      ]
+    },
+    {
+      "id": "manifest-summary",
+      "title": "Write release/MANIFEST.txt listing staged files",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Medium",
+      "xp": 40,
+      "seed": {
+        "files": {
+          "/home/learner/.env": "PORT=8080\nAI_API_KEY=secret-prod-123\nLOG_LEVEL=info\n",
+          "/home/learner/app.js": "console.log('ready');\n"
+        }
+      },
+      "brief": "Write release/MANIFEST.txt containing 'status=staged' and the line 'version=v1.4.0'.",
+      "hints": [
+        "Use echo status=staged > release/MANIFEST.txt.",
+        "Append with echo version=v1.4.0 >> release/MANIFEST.txt.",
+        "Use >> (not >) on the second line so you don't overwrite the first."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release.sh",
+      "explanation": "A release manifest gives deploy scripts and rollback tools a single source of truth.",
+      "cases": [
+        {
+          "name": "release/MANIFEST.txt has status=staged",
+          "fileContains": { "path": "release/MANIFEST.txt", "text": "status=staged" }
+        },
+        {
+          "name": "release/MANIFEST.txt has version=v1.4.0",
+          "fileContains": { "path": "release/MANIFEST.txt", "text": "version=v1.4.0" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "rate-limit-caching",
+  "track": "http-sim",
+  "title": "Pagination, Cache Headers & Rate Limiting",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["routing-middleware"],
+  "outcomes": [
+    "Implement offset/limit pagination with total metadata",
+    "Set Cache-Control and ETag headers on read endpoints",
+    "Return 304 Not Modified when If-None-Match matches",
+    "Enforce per-client rate limits returning 429 Too Many Requests"
+  ],
+  "scenario": "Protect a high-traffic catalog API using pagination, HTTP caching (ETag + 304), and a fixed-window rate limiter.",
+  "sources": [
+    {
+      "title": "MDN: HTTP Caching",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Cache-Control, ETag, and 304 Not Modified semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which HTTP status code should an API return when a client's If-None-Match header matches the current ETag?",
+      "options": ["304 Not Modified", "204 No Content", "412 Precondition Failed"],
+      "answerIndex": 0,
+      "explain": "304 Not Modified tells the client its cached representation is still fresh without re-sending the body."
+    }
+  ],
+  "files": [
+    {
+      "name": "api.js",
+      "language": "javascript",
+      "starterPath": "files/api.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "paginate-items",
+      "title": "Paginate GET /items with page & limit",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export buildCatalogServer(items, opts) where GET /items?page=2&limit=2 slices items and returns { items: [...], page, limit, total }.",
+      "hints": [
+        "Parse page = Math.max(1, Number(req.query.page || 1)) and limit = Math.max(1, Number(req.query.limit || 10)).",
+        "Compute start = (page - 1) * limit and slice(start, start + limit).",
+        "Return { items: slice, page, limit, total: items.length }."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api.js",
+      "explanation": "Bounded pagination prevents unbounded memory and payload spikes on large collections.",
+      "cases": [
+        {
+          "name": "GET /items?page=2&limit=2 returns slice and metadata",
+          "assertCode": "const app = exported.buildCatalogServer(['a','b','c','d','e']); const r = await app.handle({ method: 'GET', url: '/items?page=2&limit=2' }); return { ok: r.status === 200 && JSON.stringify(r.body?.items) === JSON.stringify(['c','d']) && r.body?.total === 5, message: JSON.stringify(r) };"
+        }
+      ]
+    },
+    {
+      "id": "etag-304",
+      "title": "Set Cache-Control & ETag; return 304 on match",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "On GET /items, set Cache-Control: 'public, max-age=60' and ETag: '\"v1\"'. If req.headers['if-none-match'] === '\"v1\"', return status 304.",
+      "hints": [
+        "Set headers with res.set('Cache-Control', 'public, max-age=60') and res.set('ETag', '\"v1\"').",
+        "Check (req.headers && req.headers['if-none-match']) === '\"v1\"'.",
+        "Return res.status(304).json({}) or res.status(304).send('')."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api.js",
+      "explanation": "Conditional GETs with ETag + 304 save bandwidth and CPU on unchanged responses.",
+      "cases": [
+        {
+          "name": "ETag matches If-None-Match -> 304; otherwise 200 with Cache-Control",
+          "assertCode": "const app = exported.buildCatalogServer(['a']); const r1 = await app.handle({ method: 'GET', url: '/items' }); const r2 = await app.handle({ method: 'GET', url: '/items', headers: { 'if-none-match': '\"v1\"' } }); return { ok: r1.status === 200 && r1.headers['cache-control'] === 'public, max-age=60' && r1.headers.etag === '\"v1\"' && r2.status === 304, message: JSON.stringify({ r1, r2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "rate-limit-429",
+      "title": "Enforce maxRequests limit with 429 + Retry-After",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Add rate-limiting middleware using opts.maxRequests (default 100) keyed by req.headers['x-client-id'] || 'anon'. Once exceeded, return 429 with Retry-After: '60' and { error: 'Rate limit exceeded' }.",
+      "hints": [
+        "Maintain a Map of clientId -> count inside buildCatalogServer.",
+        "Increment count in app.use(...). If count > maxRequests, set Retry-After and return 429.",
+        "Otherwise call next()."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api.js",
+      "explanation": "Rate limiting with 429 and Retry-After protects backend capacity from abusive or runaway clients.",
+      "cases": [
+        {
+          "name": "3rd request with maxRequests=2 returns 429 and Retry-After",
+          "assertCode": "const app = exported.buildCatalogServer(['a'], { maxRequests: 2 }); const h = { 'x-client-id': 'u1' }; const r1 = await app.handle({ method: 'GET', url: '/items', headers: h }); const r2 = await app.handle({ method: 'GET', url: '/items', headers: h }); const r3 = await app.handle({ method: 'GET', url: '/items', headers: h }); return { ok: r1.status === 200 && r2.status === 200 && r3.status === 429 && r3.headers['retry-after'] === '60', message: JSON.stringify({ r1: r1.status, r2: r2.status, r3 }) };"
+        }
+      ]
+    }
+  ]
+}

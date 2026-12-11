@@ -1,0 +1,152 @@
+{
+  "id": "incident-triage-logs",
+  "track": "devops",
+  "title": "Production Incident Triage & Log Runbooks",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["logs-text-processing"],
+  "outcomes": [
+    "Isolate 5xx HTTP errors from structured ingress logs",
+    "Rank failing upstream services by error frequency",
+    "Count total 502/503/504 errors for incident severity",
+    "Archive raw logs and produce a concise triage report"
+  ],
+  "scenario": "Your on-call pager fired for elevated 5xx rates. Analyze /home/learner/ingress.log, isolate failing services, count errors, and write a triage report under /home/learner/incident/.",
+  "sources": [
+    {
+      "title": "Google SRE Book: Monitoring Distributed Systems",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "licence": "CC BY-NC-ND 4.0",
+      "usage": "Golden signals (latency, traffic, errors, saturation) during triage"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which of the Four Golden Signals directly measures failing HTTP 5xx responses?",
+      "options": ["Errors", "Latency", "Saturation"],
+      "answerIndex": 0,
+      "explain": "Errors measure the rate of failed requests (such as HTTP 5xx or failed health checks)."
+    }
+  ],
+  "files": [
+    {
+      "name": "triage.sh",
+      "language": "bash",
+      "starterPath": "files/triage.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "isolate-5xx",
+      "title": "Extract all 5xx lines into incident/errors_5xx.log",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/ingress.log": "2026-12-11T10:00:01Z auth-svc 200 12ms\n2026-12-11T10:00:02Z pay-svc 502 410ms\n2026-12-11T10:00:03Z search-svc 200 18ms\n2026-12-11T10:00:04Z pay-svc 503 520ms\n2026-12-11T10:00:05Z auth-svc 500 95ms\n2026-12-11T10:00:06Z pay-svc 502 430ms\n"
+        }
+      },
+      "brief": "Create incident/ and filter all 5xx lines (500, 502, 503) from ingress.log into incident/errors_5xx.log.",
+      "hints": [
+        "Run mkdir -p incident first.",
+        "Use grep ' 50' ingress.log > incident/errors_5xx.log.",
+        "Verify auth-svc 200 and search-svc 200 are excluded."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/triage.sh",
+      "explanation": "Filtering out healthy 2xx traffic lets responders focus immediately on failing requests.",
+      "cases": [
+        {
+          "name": "incident/errors_5xx.log contains pay-svc 502",
+          "fileContains": { "path": "incident/errors_5xx.log", "text": "pay-svc 502" }
+        }
+      ]
+    },
+    {
+      "id": "rank-failing-services",
+      "title": "Rank failing services into incident/by_service.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Medium",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/ingress.log": "2026-12-11T10:00:01Z auth-svc 200 12ms\n2026-12-11T10:00:02Z pay-svc 502 410ms\n2026-12-11T10:00:03Z search-svc 200 18ms\n2026-12-11T10:00:04Z pay-svc 503 520ms\n2026-12-11T10:00:05Z auth-svc 500 95ms\n2026-12-11T10:00:06Z pay-svc 502 430ms\n"
+        }
+      },
+      "brief": "Extract column 2 (service name) from incident/errors_5xx.log, sort, count with uniq -c, sort -rn, and save to incident/by_service.txt.",
+      "hints": [
+        "Use cut -d ' ' -f 2 incident/errors_5xx.log to get the service column.",
+        "Pipe through sort | uniq -c | sort -rn.",
+        "Redirect to incident/by_service.txt."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/triage.sh",
+      "explanation": "Grouping by service and sorting descending pinpoints the blast radius in seconds.",
+      "cases": [
+        {
+          "name": "incident/by_service.txt shows 3 pay-svc",
+          "fileContains": { "path": "incident/by_service.txt", "text": "3 pay-svc" }
+        }
+      ]
+    },
+    {
+      "id": "count-total-5xx",
+      "title": "Record total 5xx count in incident/total_errors.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/ingress.log": "2026-12-11T10:00:01Z auth-svc 200 12ms\n2026-12-11T10:00:02Z pay-svc 502 410ms\n2026-12-11T10:00:03Z search-svc 200 18ms\n2026-12-11T10:00:04Z pay-svc 503 520ms\n2026-12-11T10:00:05Z auth-svc 500 95ms\n2026-12-11T10:00:06Z pay-svc 502 430ms\n"
+        }
+      },
+      "brief": "Count the number of lines in incident/errors_5xx.log using wc -l and save to incident/total_errors.txt.",
+      "hints": [
+        "Use wc -l < incident/errors_5xx.log or cat incident/errors_5xx.log | wc -l.",
+        "Redirect output to incident/total_errors.txt.",
+        "There should be 4 error lines."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/triage.sh",
+      "explanation": "Quantifying total errors establishes incident severity (SEV1 vs SEV2) quickly.",
+      "cases": [
+        {
+          "name": "incident/total_errors.txt contains 4",
+          "fileContains": { "path": "incident/total_errors.txt", "text": "4" }
+        }
+      ]
+    },
+    {
+      "id": "archive-raw-log",
+      "title": "Archive raw ingress.log into incident/archive/",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/ingress.log": "2026-12-11T10:00:01Z auth-svc 200 12ms\n2026-12-11T10:00:02Z pay-svc 502 410ms\n2026-12-11T10:00:03Z search-svc 200 18ms\n2026-12-11T10:00:04Z pay-svc 503 520ms\n2026-12-11T10:00:05Z auth-svc 500 95ms\n2026-12-11T10:00:06Z pay-svc 502 430ms\n"
+        }
+      },
+      "brief": "Create incident/archive and copy ingress.log to incident/archive/ingress.bak.",
+      "hints": [
+        "Run mkdir -p incident/archive.",
+        "Run cp ingress.log incident/archive/ingress.bak.",
+        "Preserving raw logs ensures post-mortem evidence isn't lost on log rotation."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/triage.sh",
+      "explanation": "Preserving raw logs before rotation or remediation protects post-incident review.",
+      "cases": [
+        {
+          "name": "incident/archive/ingress.bak preserves raw log",
+          "fileContains": { "path": "incident/archive/ingress.bak", "text": "search-svc 200" }
+        }
+      ]
+    }
+  ]
+}

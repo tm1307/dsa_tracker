@@ -121,6 +121,45 @@
           "estMinutes": 30,
           "modeBadge": "HTTP Sim",
           "taskIds": ["validate-fields", "error-middleware", "malformed-payload"]
+        },
+        {
+          "id": "rate-limit-caching",
+          "title": "Pagination, Cache Headers & Rate Limiting",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["paginate-items", "etag-304", "rate-limit-429"]
+        }
+      ]
+    },
+    {
+      "id": "devops",
+      "title": "DevOps, SRE & Cloud Automation",
+      "description": "Release staging, secret hygiene, production incident log triage, health probes, and graceful draining.",
+      "labs": [
+        {
+          "id": "env-secrets-config",
+          "title": "Environment Configs, Secrets & Release Staging",
+          "level": "Beginner",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["stage-release-tree", "sanitize-env-template", "lock-secrets-perms", "manifest-summary"]
+        },
+        {
+          "id": "incident-triage-logs",
+          "title": "Production Incident Triage & Log Runbooks",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["isolate-5xx", "rank-failing-services", "count-total-5xx", "archive-raw-log"]
+        },
+        {
+          "id": "healthchecks-ci-gates",
+          "title": "Health Probes, Readiness & Graceful Draining",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["liveness-probe", "readiness-probe", "metrics-endpoint", "graceful-drain"]
         }
       ]
     }
