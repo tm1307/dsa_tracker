@@ -401,8 +401,12 @@ export async function mount(container) {
           const nextDays = Math.max(1, Math.min(365, Number(fd.get('days')) || 60));
           const nextHours = Math.max(0.5, Math.min(12, Number(fd.get('hoursPerDay')) || 2));
           const nextQPerDay = Math.max(1, Math.round(nextTotal / nextDays));
+          const prevDeadlineMs = startMs + cfg.days * 86400000;
+          const nextStartDate =
+            nextDays !== cfg.days || prevDeadlineMs < nowMs ? todayKey : cfg.startDate;
           await savePlannerEntry('config', {
             ...cfg,
+            startDate: nextStartDate,
             totalQ: nextTotal,
             days: nextDays,
             hoursPerDay: nextHours,
