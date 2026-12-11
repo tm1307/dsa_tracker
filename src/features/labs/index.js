@@ -757,9 +757,10 @@ async function renderLabWorkspace(container, trackId, labId) {
                       mode: 'explain',
                       labId: lab.id,
                       taskId: task.id,
+                      taskBrief: task.brief || '',
                       code: workingFiles[activeFile] || '',
                       testOutput: (res.cases || [])
-                        .map((c) => `${c.name}: ${c.message}`)
+                        .map((c) => `${c.name}: ${c.ok ? 'PASS' : 'FAIL'} ${c.message}`)
                         .join('\n'),
                     });
                     aiFeedbackEl.textContent = out.ok
@@ -1018,11 +1019,16 @@ async function renderLabWorkspace(container, trackId, labId) {
         ariaLabel: 'AI Hint Assistant',
         title: 'AI Hint Assistant',
         onClick: async () => {
-          const firstTask = (lab.tasks || [])[0];
+          const passedList = Array.isArray(savedProgress.passedTasks)
+            ? savedProgress.passedTasks
+            : [];
+          const targetTask =
+            (lab.tasks || []).find((t) => !passedList.includes(t.id)) || (lab.tasks || [])[0];
           const res = await requestAiAssist({
             mode: 'hint',
             labId: lab.id,
-            taskId: firstTask?.id,
+            taskId: targetTask?.id,
+            taskBrief: targetTask?.brief || '',
             code: workingFiles[activeFile] || '',
           });
           openDialog({
@@ -1031,8 +1037,8 @@ async function renderLabWorkspace(container, trackId, labId) {
               'p',
               null,
               res.ok
-                ? `AI feedback, may be wrong: ${res.data.hint}`
-                : `${res.message} — ${firstTask?.hints?.[0] || 'Check the task brief and run a test case.'}`
+                ? `AI feedback (may be wrong): ${res.data.hint}`
+                : `${res.message} — ${targetTask?.hints?.[0] || 'Check the task brief and run a test case.'}`
             ),
           });
         },
