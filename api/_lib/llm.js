@@ -29,7 +29,7 @@ async function callProviderOnce({ provider, apiKey, model, system, user, maxToke
 
   try {
     if (provider === 'gemini') {
-      const targetModel = model || 'gemini-2.5-flash';
+      const targetModel = model || 'gemini-3.5-flash-lite';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',

@@ -5,7 +5,7 @@
 3. Before the first deploy, add Environment Variables (Production + Preview):
    - `AI_PROVIDER` = `gemini`
    - `AI_API_KEY`  = your Gemini key
-   - `AI_MODEL`    = `gemini-2.5-flash`
+   - `AI_MODEL`    = `gemini-3.5-flash-lite`
 4. Deploy. From now on every push to `main` deploys to production and every other branch/PR gets a preview URL.
 
 Local: `npm ci && npm run dev` (AI endpoint locally: `npx vercel dev`, which reads `.env`).
