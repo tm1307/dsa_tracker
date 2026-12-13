@@ -1,0 +1,114 @@
+{
+  "id": "prompt-evals-trie-guardrails",
+  "track": "ai",
+  "title": "Token Budgeting, PII Redaction & Trie Guardrails",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [
+    "rag-from-scratch"
+  ],
+  "outcomes": [
+    "Scan text against blocked phrases quickly using a Trie",
+    "Redact emails and phone numbers before sending prompts to an LLM",
+    "Pack chat history into a strict token budget while keeping the system prompt"
+  ],
+  "scenario": "Production LLM gateways need deterministic pre-flight guardrails before spending tokens or leaking user data.",
+  "sources": [
+    {
+      "title": "OWASP LLM Top 10",
+      "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Sensitive data disclosure and prompt guardrail patterns"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why keep the system message pinned while trimming older chat turns to fit a token budget?",
+      "options": [
+        "Dropping the system message loses safety instructions and role formatting",
+        "System messages cost zero tokens in every provider",
+        "User messages cannot be tokenized"
+      ],
+      "answerIndex": 0,
+      "explain": "System instructions define behavior and guardrails, so trim oldest conversational turns first."
+    }
+  ],
+  "files": [
+    {
+      "name": "guardrails.js",
+      "language": "javascript",
+      "starterPath": "files/guardrails.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "trie-guardrail",
+      "title": "Build a Trie-based blocked word matcher",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createBlockedTrie(words) returning { hasBlocked(text) } that checks case-insensitively whether any word token in text matches a blocked word stored in a Trie.",
+      "hints": [
+        "Insert each lowercased word char-by-char into a nested object/Map node tree with node.end = true.",
+        "Tokenize text with text.toLowerCase().match(/[a-z0-9]+/g) || [].",
+        "Return true if any token walks to a node with end === true."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/guardrails.js",
+      "explanation": "A Trie checks membership in O(L) time per word independent of the dictionary size.",
+      "cases": [
+        {
+          "name": "Detects blocked tokens case-insensitively without substring false positives",
+          "assertCode": "const t = exported.createBlockedTrie(['secret', 'exploit']); return { ok: t.hasBlocked('Share the SECRET key!') === true && t.hasBlocked('No harm here') === false && t.hasBlocked('secretive') === false, message: 'Mismatch on Trie matching' };"
+        }
+      ]
+    },
+    {
+      "id": "pii-redaction",
+      "title": "Redact emails and phone numbers with redactPII(text)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export redactPII(text) replacing email addresses with '[EMAIL]' and 10-digit phone numbers (e.g. 555-123-4567 or 5551234567) with '[PHONE]'.",
+      "hints": [
+        "Use regex /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g for emails.",
+        "Use regex /\\b\\d{3}[-.\\s]?\\d{3}[-.\\s]?\\d{4}\\b/g for 10-digit phone numbers.",
+        "Chain both .replace() calls on String(text || \"\")."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/guardrails.js",
+      "explanation": "Deterministic regex redaction before inference prevents accidental PII logging.",
+      "cases": [
+        {
+          "name": "Replaces email and phone while keeping other text intact",
+          "assertCode": "const out = exported.redactPII('Contact jane.doe@example.com or 415-555-0199 today.'); return { ok: out === 'Contact [EMAIL] or [PHONE] today.', message: out };"
+        }
+      ]
+    },
+    {
+      "id": "token-budget-pack",
+      "title": "Pack messages inside maxTokens with trimToTokenBudget",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export trimToTokenBudget(messages, maxTokens) where token estimate is Math.ceil(msg.content.length / 4). Always keep the first message if role === 'system', then keep as many most-recent non-system messages as fit, preserving original order.",
+      "hints": [
+        "Separate leading system message (if any) and deduct its tokens first.",
+        "Iterate remaining messages from the end backwards, prepending while used + est <= maxTokens.",
+        "Return [systemMsg, ...kept] (or kept if no system message)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/guardrails.js",
+      "explanation": "Reverse-order sliding-window packing preserves recent context without losing system instructions.",
+      "cases": [
+        {
+          "name": "Keeps system prompt and newest turns that fit within budget",
+          "assertCode": "const msgs = [{ role: 'system', content: '12345678' }, { role: 'user', content: '123456789012' }, { role: 'assistant', content: '12345678' }, { role: 'user', content: '12345678' }]; const out = exported.trimToTokenBudget(msgs, 6); return { ok: out.length === 3 && out[0].role === 'system' && out[1].role === 'assistant' && out[2].role === 'user', message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

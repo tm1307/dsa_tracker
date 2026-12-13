@@ -1,0 +1,112 @@
+{
+  "id": "idempotency-circuit-breaker",
+  "track": "http-sim",
+  "title": "Idempotency Keys, Token Bucket & Circuit Breaker",
+  "level": "Hard",
+  "estMinutes": 35,
+  "prerequisites": ["rate-limit-caching"],
+  "outcomes": [
+    "Prevent duplicate charges using an Idempotency-Key Map cache",
+    "Throttle bursty clients with a token-bucket rate limiter",
+    "Protect flaky downstream calls with a stateful circuit breaker"
+  ],
+  "scenario": "Payment and checkout APIs must stay safe during client retries and upstream brownouts. Implement three resilience patterns inside buildResilientApi(opts).",
+  "sources": [
+    {
+      "title": "Stripe Engineering: Idempotent Requests",
+      "url": "https://stripe.com/docs/api/idempotent_requests",
+      "licence": "Reference",
+      "usage": "Idempotency-Key replay semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why should a retried POST /payments request with the same Idempotency-Key return the cached response instead of creating a second charge?",
+      "options": [
+        "Network timeouts can happen after the server succeeded, so replays must be safe",
+        "POST requests are never sent over unreliable networks",
+        "Returning 404 is always better than returning the original response"
+      ],
+      "answerIndex": 0,
+      "explain": "Replaying the stored result guarantees at-most-once side effects for retries."
+    }
+  ],
+  "files": [
+    {
+      "name": "resilient.js",
+      "language": "javascript",
+      "starterPath": "files/resilient.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "idempotent-payments",
+      "title": "POST /payments deduplicates by Idempotency-Key",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export buildResilientApi(opts = {}) returning a createApp() instance. On POST /payments, read req.headers['idempotency-key']. If seen before, return the stored 201 response with header x-idempotent-replay: 'true' without incrementing chargeCount. Otherwise create { id: 'pay_' + (++chargeCount), amount: req.body?.amount }, store it in a Map, and return 201.",
+      "hints": [
+        "Use const idemStore = new Map() keyed by idempotency-key.",
+        "If key && idemStore.has(key), set x-idempotent-replay to 'true' and return 201 with stored body.",
+        "Otherwise store the created record before responding."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/resilient.js",
+      "explanation": "Mapping idempotency keys to responses prevents double charges on network retries.",
+      "cases": [
+        {
+          "name": "Replays first payment response on duplicate Idempotency-Key",
+          "assertCode": "const app = exported.buildResilientApi(); const r1 = await app.handle({ method: 'POST', url: '/payments', headers: { 'Idempotency-Key': 'k1' }, body: { amount: 500 } }); const r2 = await app.handle({ method: 'POST', url: '/payments', headers: { 'Idempotency-Key': 'k1' }, body: { amount: 500 } }); const r3 = await app.handle({ method: 'POST', url: '/payments', headers: { 'Idempotency-Key': 'k2' }, body: { amount: 200 } }); return { ok: r1.status === 201 && r2.status === 201 && r1.body.id === r2.body.id && r2.headers['x-idempotent-replay'] === 'true' && r3.body.id !== r1.body.id, message: JSON.stringify({ r1, r2, r3 }) };"
+        }
+      ]
+    },
+    {
+      "id": "token-bucket-limit",
+      "title": "GET /limited enforces token bucket per client",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On GET /limited, track tokens per req.headers['x-client-id'] (default 'anon'). Start with bucketCapacity = opts.bucketCapacity ?? 2. Refill lazily using opts.nowFn() and opts.refillPerSec ?? 1. Return 200 { ok: true, tokens } if >= 1 token available (consuming 1), else 429 { error: 'rate_limited' }.",
+      "hints": [
+        "Store { tokens, lastTs } per client inside a Map.",
+        "Refill Math.min(cap, entry.tokens + ((now - entry.lastTs) / 1000) * refillPerSec).",
+        "If entry.tokens < 1 return 429; otherwise subtract 1 and return 200."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/resilient.js",
+      "explanation": "A token bucket allows short bursts while enforcing a steady long-term request rate.",
+      "cases": [
+        {
+          "name": "Allows burst up to capacity, rejects with 429, refills over time",
+          "assertCode": "let now = 0; const app = exported.buildResilientApi({ bucketCapacity: 2, refillPerSec: 1, nowFn: () => now }); const r1 = await app.handle({ method: 'GET', url: '/limited', headers: { 'x-client-id': 'u1' } }); const r2 = await app.handle({ method: 'GET', url: '/limited', headers: { 'x-client-id': 'u1' } }); const r3 = await app.handle({ method: 'GET', url: '/limited', headers: { 'x-client-id': 'u1' } }); now = 1500; const r4 = await app.handle({ method: 'GET', url: '/limited', headers: { 'x-client-id': 'u1' } }); return { ok: r1.status === 200 && r2.status === 200 && r3.status === 429 && r4.status === 200, message: JSON.stringify([r1.status, r2.status, r3.status, r4.status]) };"
+        }
+      ]
+    },
+    {
+      "id": "circuit-breaker-route",
+      "title": "GET /upstream trips a stateful circuit breaker",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Hard",
+      "xp": 45,
+      "brief": "On GET /upstream, call opts.upstreamFn(). Track consecutive failures; after failureThreshold = opts.failureThreshold ?? 2 failures, open the circuit for cooldownMs = opts.cooldownMs ?? 5000 (return 503 { state: 'open' } without calling upstreamFn). After cooldown, allow one probe request: success closes the circuit, failure re-opens it.",
+      "hints": [
+        "Store state ('closed' | 'open' | 'half-open'), failures, and openedAt.",
+        "When state === 'open' and now - openedAt >= cooldownMs, transition to 'half-open' and allow the probe.",
+        "On success reset failures = 0 and state = 'closed'; on throw increment failures and open if threshold reached."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/resilient.js",
+      "explanation": "Circuit breakers fail fast during outages so downstream services can recover without retry storms.",
+      "cases": [
+        {
+          "name": "Opens after threshold failures, short-circuits, and recovers after cooldown",
+          "assertCode": "let now = 0, calls = 0, shouldFail = true; const app = exported.buildResilientApi({ failureThreshold: 2, cooldownMs: 1000, nowFn: () => now, upstreamFn: async () => { calls++; if (shouldFail) throw new Error('down'); return { data: 'ok' }; } }); const r1 = await app.handle({ method: 'GET', url: '/upstream' }); const r2 = await app.handle({ method: 'GET', url: '/upstream' }); const r3 = await app.handle({ method: 'GET', url: '/upstream' }); const callsWhenOpen = calls; shouldFail = false; now = 1500; const r4 = await app.handle({ method: 'GET', url: '/upstream' }); return { ok: r1.status === 502 && r2.status === 502 && r3.status === 503 && r3.body.state === 'open' && callsWhenOpen === 2 && r4.status === 200 && r4.body.state === 'closed', message: JSON.stringify({ r1, r2, r3, callsWhenOpen, r4 }) };"
+        }
+      ]
+    }
+  ]
+}

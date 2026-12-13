@@ -1,0 +1,112 @@
+{
+  "id": "project-slo-alert-engine",
+  "track": "devops",
+  "title": "Project: SLO Burn-Rate & Alert Router",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": ["consistent-hashing-backoff"],
+  "outcomes": [
+    "Compute service error rates and remaining error budget accurately",
+    "Classify burn rates into ok, warning, and critical severities",
+    "Route alerts to the right on-call channels based on severity"
+  ],
+  "scenario": "Capstone SRE Project: Build an SLO alerting engine that calculates error budgets and routes incidents to Slack or PagerDuty.",
+  "sources": [
+    {
+      "title": "Google SRE Workbook: Alerting on SLOs",
+      "url": "https://sre.google/workbook/alerting-on-slos/",
+      "licence": "CC BY 4.0",
+      "usage": "Error budget and burn-rate alerting"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "For a 99.9% availability SLO over 10,000 requests, what is the allowed error budget?",
+      "options": [
+        "10 failed requests (0.1%)",
+        "100 failed requests (1%)",
+        "1 failed request (0.01%)"
+      ],
+      "answerIndex": 0,
+      "explain": "Error budget = 1 - SLO = 0.001, so 0.001 * 10,000 = 10 errors."
+    }
+  ],
+  "files": [
+    {
+      "name": "slo-engine.js",
+      "language": "javascript",
+      "starterPath": "files/slo-engine.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-slo-rate",
+      "title": "Implement computeErrorRate(total, errors)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export computeErrorRate(total, errors) returning errors / total (or 0 when total <= 0).",
+      "hints": [
+        "Guard against total <= 0 to avoid NaN.",
+        "Return errors / total.",
+        "Keep exact floating point precision."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/slo-engine.js",
+      "explanation": "Safe division prevents false alerts during zero-traffic maintenance windows.",
+      "cases": [
+        {
+          "name": "Computes error rate and returns 0 when total is 0",
+          "assertCode": "return { ok: exported.computeErrorRate(1000, 5) === 0.005 && exported.computeErrorRate(0, 0) === 0, message: 'Error rate mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "proj-slo-burn",
+      "title": "Implement evaluateBurnRate(total, errors, targetAvailability)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export evaluateBurnRate(total, errors, targetAvailability = 0.999) returning { burnRate, severity } where errorBudget = 1 - targetAvailability, burnRate = errorRate / errorBudget, and severity is 'critical' if burnRate >= 6, 'warning' if burnRate >= 2, else 'ok'.",
+      "hints": [
+        "Compute errorRate using computeErrorRate(total, errors).",
+        "Compute errorBudget = 1 - targetAvailability.",
+        "Compare burnRate against 6 and 2 thresholds."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/slo-engine.js",
+      "explanation": "Burn-rate alerts page engineers only when error budget is depleting dangerously fast.",
+      "cases": [
+        {
+          "name": "Classifies ok, warning, and critical burn rates correctly",
+          "assertCode": "const a = exported.evaluateBurnRate(1000, 0, 0.99); const b = exported.evaluateBurnRate(1000, 30, 0.99); const c = exported.evaluateBurnRate(1000, 80, 0.99); return { ok: a.severity === 'ok' && b.severity === 'warning' && c.severity === 'critical' && Math.abs(c.burnRate - 8) < 1e-6, message: JSON.stringify({ a, b, c }) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-slo-route",
+      "title": "Implement routeAlert(severity, routes)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export routeAlert(severity, routes) returning the channel array for that severity (or [] if severity is 'ok' or missing).",
+      "hints": [
+        "If severity === 'ok' or !routes, return [].",
+        "Return Array.isArray(routes[severity]) ? routes[severity] : [].",
+        "Keep the function pure without mutating routes."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/slo-engine.js",
+      "explanation": "Separating severity evaluation from routing makes on-call escalation policies easy to maintain.",
+      "cases": [
+        {
+          "name": "Routes critical and warning alerts while silencing ok",
+          "assertCode": "const routes = { warning: ['slack'], critical: ['pagerduty', 'slack'] }; return { ok: JSON.stringify(exported.routeAlert('ok', routes)) === '[]' && JSON.stringify(exported.routeAlert('warning', routes)) === '[\"slack\"]' && JSON.stringify(exported.routeAlert('critical', routes)) === '[\"pagerduty\",\"slack\"]', message: 'Routing mismatch' };"
+        }
+      ]
+    }
+  ]
+}

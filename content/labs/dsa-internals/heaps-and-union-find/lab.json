@@ -1,0 +1,112 @@
+{
+  "id": "heaps-and-union-find",
+  "track": "dsa-internals",
+  "title": "Min-Heap, Priority Queue & Union-Find",
+  "level": "Hard",
+  "estMinutes": 35,
+  "prerequisites": [],
+  "outcomes": [
+    "Implement a binary Min-Heap with O(log n) push and pop",
+    "Select the K smallest elements efficiently with a heap",
+    "Implement Disjoint Set Union (DSU) with path compression and union by rank"
+  ],
+  "scenario": "Task schedulers, Dijkstra's shortest path, and Kruskal's MST depend on fast heaps and disjoint-set connectivity structures.",
+  "sources": [
+    {
+      "title": "Binary Heap",
+      "url": "https://en.wikipedia.org/wiki/Binary_heap",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Array-backed heap sift-up and sift-down"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What is the amortized time complexity per operation of Union-Find with both path compression and union by rank?",
+      "options": [
+        "O(α(N)) — inverse Ackermann, effectively constant",
+        "O(N)",
+        "O(N log N)"
+      ],
+      "answerIndex": 0,
+      "explain": "Combining both optimizations keeps trees nearly flat for all practical input sizes."
+    }
+  ],
+  "files": [
+    {
+      "name": "heaps-dsu.js",
+      "language": "javascript",
+      "starterPath": "files/heaps-dsu.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "min-heap",
+      "title": "Implement createMinHeap() with push, pop, peek, size",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Export createMinHeap() returning { push(val), pop(), peek(), size() }. Array-backed binary heap returning undefined on empty pop/peek.",
+      "hints": [
+        "Parent index is (i - 1) >> 1; children are 2*i + 1 and 2*i + 2.",
+        "Sift up after push; swap root with last element and sift down on pop.",
+        "Return undefined from pop() and peek() when data.length === 0."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/heaps-dsu.js",
+      "explanation": "A binary heap provides O(1) peek and O(log n) push/pop with zero pointer overhead.",
+      "cases": [
+        {
+          "name": "Pops elements in ascending order regardless of insert order",
+          "assertCode": "const h = exported.createMinHeap(); [7, 2, 9, 1, 5, 3].forEach((x) => h.push(x)); const out = []; while (h.size() > 0) out.push(h.pop()); return { ok: JSON.stringify(out) === '[1,2,3,5,7,9]' && h.pop() === undefined, message: JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "k-smallest",
+      "title": "Implement kSmallest(nums, k) using the heap",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export kSmallest(nums, k) returning the k smallest numbers in ascending order.",
+      "hints": [
+        "Push all elements into createMinHeap().",
+        "Pop Math.min(k, nums.length) times into the result array.",
+        "Clamp the pop count with Math.min(k, heap.size())."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/heaps-dsu.js",
+      "explanation": "Heaps let you extract the top/bottom K items without sorting the full dataset when you stop early.",
+      "cases": [
+        {
+          "name": "Returns k smallest numbers sorted ascending",
+          "assertCode": "const out = exported.kSmallest([12, 3, 5, 7, 19, 1], 3); return { ok: JSON.stringify(out) === '[1,3,5]', message: JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "union-find-dsu",
+      "title": "Implement createUnionFind(n) with path compression",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Export createUnionFind(n) returning { find(x), union(a, b), connected(a, b), components() }. union returns true if two different sets were merged, false if already connected.",
+      "hints": [
+        "Initialize parent[i] = i, rank[i] = 0, and count = n.",
+        "Compress path during find(x): parent[x] = find(parent[x]).",
+        "Decrement count only when union merges two distinct roots."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/heaps-dsu.js",
+      "explanation": "DSU tracks dynamic graph connectivity in near-constant amortized time.",
+      "cases": [
+        {
+          "name": "Merges sets, tracks component count, and detects redundant unions",
+          "assertCode": "const dsu = exported.createUnionFind(5); const u1 = dsu.union(0, 1); const u2 = dsu.union(1, 2); const u3 = dsu.union(0, 2); dsu.union(3, 4); return { ok: u1 === true && u2 === true && u3 === false && dsu.connected(0, 2) && !dsu.connected(0, 4) && dsu.components() === 2, message: 'components=' + dsu.components() };"
+        }
+      ]
+    }
+  ]
+}

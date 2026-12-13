@@ -1,0 +1,112 @@
+{
+  "id": "project-notes-app-api",
+  "track": "fullstack",
+  "title": "Project: Authenticated Full-Stack Notes API",
+  "level": "Hard",
+  "estMinutes": 45,
+  "prerequisites": ["cookies-sessions-auth", "forms-events-components"],
+  "outcomes": [
+    "Issue HttpOnly session cookies during signup",
+    "Enforce per-user data isolation on GET /notes and DELETE /notes/:id",
+    "Validate payloads and support case-insensitive ?q= note search"
+  ],
+  "scenario": "Capstone Full-Stack Project: Build a complete multi-user Notes backend with cookie sessions, CRUD endpoints, ownership authorization (403), and search.",
+  "sources": [
+    {
+      "title": "OWASP: Broken Object Level Authorization",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Per-user resource ownership enforcement"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What status code should DELETE /notes/:id return when an authenticated user tries to delete someone else's note?",
+      "options": [
+        "403 Forbidden — authenticated, but not authorized to modify that resource",
+        "200 OK — silently delete it anyway",
+        "302 Found"
+      ],
+      "answerIndex": 0,
+      "explain": "Always verify note.owner === currentUser before mutating or deleting user-owned records."
+    }
+  ],
+  "files": [
+    {
+      "name": "notes-api.js",
+      "language": "javascript",
+      "starterPath": "files/notes-api.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-notes-signup",
+      "title": "POST /signup creates session cookie and isolates POST /notes",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export buildNotesApp() returning a createApp() instance. POST /signup { username } sets an HttpOnly cookie 'sid=...; HttpOnly; SameSite=Lax; Path=/' and returns 201 { username }. POST /notes { title, body } requires a valid session (401 otherwise) and non-empty title (400 otherwise), storing { id, owner, title, body } and returning 201.",
+      "hints": [
+        "Store sessions in a Map<sid, username> and notes in an array.",
+        "Parse the Cookie header to authenticate POST /notes.",
+        "Reject missing/blank title with 400."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/notes-api.js",
+      "explanation": "Requiring authentication and payload validation at creation prevents orphan records.",
+      "cases": [
+        {
+          "name": "Issues cookie on signup, rejects unauth POST /notes, creates authenticated note",
+          "assertCode": "const app = exported.buildNotesApp(); const unauth = await app.handle({ method: 'POST', url: '/notes', body: { title: 'x' } }); const su = await app.handle({ method: 'POST', url: '/signup', body: { username: 'alice' } }); const cookie = String(su.headers['set-cookie']).split(';')[0]; const created = await app.handle({ method: 'POST', url: '/notes', headers: { Cookie: cookie }, body: { title: 'Hello', body: 'World' } }); return { ok: unauth.status === 401 && su.status === 201 && created.status === 201 && created.body.owner === 'alice', message: JSON.stringify({ unauth, su, created }) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-notes-list-search",
+      "title": "GET /notes returns only caller's notes with ?q= search",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On GET /notes, require valid session (401 otherwise). Return only notes owned by the authenticated user, optionally filtered by case-insensitive ?q= substring in title or body.",
+      "hints": [
+        "Filter notes where n.owner === user.",
+        "If req.query.q is non-empty, match title or body case-insensitively.",
+        "Return 200 { items }."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/notes-api.js",
+      "explanation": "Always scope list queries to the authenticated user to prevent data leaks.",
+      "cases": [
+        {
+          "name": "Isolates notes between users and supports ?q= search",
+          "assertCode": "const app = exported.buildNotesApp(); const s1 = await app.handle({ method: 'POST', url: '/signup', body: { username: 'a' } }); const s2 = await app.handle({ method: 'POST', url: '/signup', body: { username: 'b' } }); const c1 = String(s1.headers['set-cookie']).split(';')[0]; const c2 = String(s2.headers['set-cookie']).split(';')[0]; await app.handle({ method: 'POST', url: '/notes', headers: { Cookie: c1 }, body: { title: 'React Hooks', body: 'slots' } }); await app.handle({ method: 'POST', url: '/notes', headers: { Cookie: c2 }, body: { title: 'React Private', body: 'secret' } }); const res = await app.handle({ method: 'GET', url: '/notes?q=react', headers: { Cookie: c1 } }); return { ok: res.status === 200 && res.body.items.length === 1 && res.body.items[0].title === 'React Hooks', message: JSON.stringify(res.body) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-notes-delete-owner",
+      "title": "DELETE /notes/:id enforces ownership (403) and handles 404",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On DELETE /notes/:id, require session (401). Return 404 if note not found, 403 if note.owner !== user, else delete and return 200 { deleted: true }.",
+      "hints": [
+        "Find index by matching String(n.id) === String(req.params.id).",
+        "Return 404 if idx === -1.",
+        "Return 403 if notes[idx].owner !== user before splicing."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/notes-api.js",
+      "explanation": "Checking ownership before deletion closes Broken Object Level Authorization (BOLA).",
+      "cases": [
+        {
+          "name": "Blocks cross-user delete with 403 and deletes own note with 200",
+          "assertCode": "const app = exported.buildNotesApp(); const s1 = await app.handle({ method: 'POST', url: '/signup', body: { username: 'a' } }); const s2 = await app.handle({ method: 'POST', url: '/signup', body: { username: 'b' } }); const c1 = String(s1.headers['set-cookie']).split(';')[0]; const c2 = String(s2.headers['set-cookie']).split(';')[0]; const n = await app.handle({ method: 'POST', url: '/notes', headers: { Cookie: c1 }, body: { title: 'Mine' } }); const forb = await app.handle({ method: 'DELETE', url: '/notes/' + n.body.id, headers: { Cookie: c2 } }); const okDel = await app.handle({ method: 'DELETE', url: '/notes/' + n.body.id, headers: { Cookie: c1 } }); const miss = await app.handle({ method: 'DELETE', url: '/notes/' + n.body.id, headers: { Cookie: c1 } }); return { ok: forb.status === 403 && okDel.status === 200 && miss.status === 404, message: JSON.stringify({ forb: forb.status, okDel: okDel.status, miss: miss.status }) };"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": "linux-ops-essentials",
+  "track": "linux",
+  "title": "Linux Ops: Awk, Sed, Chmod & Pipelines",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["logs-text-processing"],
+  "outcomes": [
+    "Rewrite config values cleanly using sed",
+    "Extract and summarize structured columns with awk, sort, and uniq",
+    "Apply least-privilege executable (755) and secret (600) file permissions"
+  ],
+  "scenario": "Prepare a production deployment folder in Linux by sanitizing config files, summarizing active users, and locking down script and key permissions.",
+  "sources": [
+    {
+      "title": "GNU Coreutils & Sed",
+      "url": "https://www.gnu.org/software/coreutils/manual/",
+      "licence": "GFDL",
+      "usage": "sed, awk, grep, sort, uniq, chmod"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What octal chmod mode makes a shell script executable by everyone while writable only by its owner?",
+      "options": [
+        "755 (rwxr-xr-x)",
+        "600 (rw-------)",
+        "777 (rwxrwxrwx)"
+      ],
+      "answerIndex": 0,
+      "explain": "755 gives owner read/write/execute and group/others read/execute without dangerous world-write access."
+    }
+  ],
+  "files": [
+    {
+      "name": "ops.sh",
+      "language": "bash",
+      "starterPath": "files/ops.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "linux-sed-env",
+      "title": "Replace DEBUG=true with DEBUG=false into app.prod.env",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/app.env": "PORT=8080\nDEBUG=true\nLOG=info\n"
+        }
+      },
+      "brief": "Use sed to replace DEBUG=true with DEBUG=false in app.env and write the result to app.prod.env.",
+      "hints": [
+        "Use sed 's/DEBUG=true/DEBUG=false/' app.env.",
+        "Redirect output to app.prod.env.",
+        "Leave PORT and LOG untouched."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/ops.sh",
+      "explanation": "Stream editing with sed makes config promotion safe and repeatable in CI scripts.",
+      "cases": [
+        {
+          "name": "app.prod.env contains DEBUG=false",
+          "fileContains": {
+            "path": "app.prod.env",
+            "text": "DEBUG=false"
+          }
+        }
+      ]
+    },
+    {
+      "id": "linux-script-perms",
+      "title": "Create deploy.sh with mode 755",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 25,
+      "seed": {
+        "files": {}
+      },
+      "brief": "Create deploy.sh containing '#!/bin/sh' and set its permissions to 755.",
+      "hints": [
+        "Use echo '#!/bin/sh' > deploy.sh.",
+        "Run chmod 755 deploy.sh.",
+        "755 grants rwxr-xr-x."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/ops.sh",
+      "explanation": "Scripts need execute permission (755) to be invoked directly.",
+      "cases": [
+        {
+          "name": "deploy.sh has mode 755",
+          "permEquals": {
+            "path": "deploy.sh",
+            "mode": "755"
+          }
+        }
+      ]
+    },
+    {
+      "id": "linux-secret-perms",
+      "title": "Lock down secrets.key to mode 600",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 25,
+      "seed": {
+        "files": {
+          "/home/learner/secrets.key": "PRIVATE-KEY-DATA\n"
+        }
+      },
+      "brief": "Restrict secrets.key permissions so only the owner can read or write it (chmod 600).",
+      "hints": [
+        "Run chmod 600 secrets.key.",
+        "Verify mode 600 equals rw-------.",
+        "SSH and TLS clients refuse keys with loose permissions."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/ops.sh",
+      "explanation": "Owner-only mode 600 protects private keys from other users on the machine.",
+      "cases": [
+        {
+          "name": "secrets.key has mode 600",
+          "permEquals": {
+            "path": "secrets.key",
+            "mode": "600"
+          }
+        }
+      ]
+    }
+  ]
+}

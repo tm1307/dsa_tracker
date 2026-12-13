@@ -3,7 +3,7 @@
     {
       "id": "web",
       "title": "Web Fundamentals & Browser JS",
-      "description": "HTML semantics, accessibility, responsive CSS layout, safe DOM manipulation, and resilient async fetching.",
+      "description": "HTML semantics, accessibility, responsive CSS layout, safe DOM manipulation, async control, state machines, and a Kanban board project.",
       "labs": [
         {
           "id": "semantic-accessibility",
@@ -36,59 +36,211 @@
           "estMinutes": 30,
           "modeBadge": "JS Worker",
           "taskIds": ["fetch-timeout", "retry-backoff", "batch-settled"]
-        }
-      ]
-    },
-    {
-      "id": "linux",
-      "title": "Linux & Shell Automation",
-      "description": "Filesystem navigation, permissions, redirection, and text-processing pipelines in the simulated shell.",
-      "labs": [
-        {
-          "id": "files-permissions",
-          "title": "Files, Directories & Permissions",
-          "level": "Beginner",
-          "estMinutes": 20,
-          "modeBadge": "Bash Sim",
-          "taskIds": ["create-tree", "move-config", "set-perms"]
         },
         {
-          "id": "logs-text-processing",
-          "title": "Log Analysis Pipelines",
+          "id": "reactive-store-lru",
+          "title": "Observable Store & Memoized Selectors",
           "level": "Intermediate",
           "estMinutes": 25,
-          "modeBadge": "Bash Sim",
-          "taskIds": ["count-errors", "extract-users", "rewrite-report"]
+          "modeBadge": "JS Worker",
+          "taskIds": ["pubsub-store", "memo-selector", "lru-response-cache"]
+        },
+        {
+          "id": "concurrency-state-machines",
+          "title": "State Machines, Debounce & Bounded Queues",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["debounce-fn", "fifo-task-queue", "state-machine"]
+        },
+        {
+          "id": "project-task-board",
+          "title": "Project: Kanban Task Board Engine",
+          "level": "Intermediate",
+          "estMinutes": 40,
+          "modeBadge": "Project",
+          "taskIds": ["proj-kanban-add-move", "proj-kanban-filter", "proj-kanban-stats"]
         }
       ]
     },
     {
-      "id": "ai",
-      "title": "AI Engineering",
-      "description": "Build RAG retrieval and bounded tool-calling agent loops with deterministic mocks and an optional live playground.",
+      "id": "dsa-internals",
+      "title": "Data Structures & Systems Internals",
+      "description": "Structured path from arrays, strings, stacks, linked lists, trees, and graphs to Tries, LRU/LFU caches, Heaps, Union-Find, and a search engine project.",
       "labs": [
         {
-          "id": "rag-from-scratch",
-          "title": "RAG Pipeline from Scratch",
-          "level": "Intermediate",
+          "id": "arrays-strings-sliding-window",
+          "title": "Arrays, Strings & Sliding Window",
+          "level": "Beginner",
           "estMinutes": 30,
-          "modeBadge": "AI Mock + Playground",
-          "taskIds": ["chunk-text", "cosine-rank", "grounded-answer"]
+          "modeBadge": "JS Worker",
+          "taskIds": ["longest-unique-substring", "two-sum-sorted", "product-except-self"]
         },
         {
-          "id": "agent-loop",
-          "title": "Bounded Tool-Calling Agent Loop",
+          "id": "stacks-queues-linked-lists",
+          "title": "Stacks, Monotonic Stack & Linked Lists",
           "level": "Intermediate",
           "estMinutes": 30,
-          "modeBadge": "AI Mock + Playground",
-          "taskIds": ["parse-action", "bounded-loop", "tool-error-recovery"]
+          "modeBadge": "JS Worker",
+          "taskIds": ["valid-brackets", "daily-temperatures", "reverse-linked-list"]
+        },
+        {
+          "id": "trees-and-graphs-traversal",
+          "title": "Hash Maps, Trees & Graph Traversal",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["group-anagrams", "tree-level-order", "count-islands"]
+        },
+        {
+          "id": "tries-and-autocomplete",
+          "title": "Tries, Prefix Search & Autocomplete",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["trie-core", "trie-autocomplete", "trie-lcp"]
+        },
+        {
+          "id": "lru-and-ttl-cache",
+          "title": "LRU, LFU & TTL Expiration Caches",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["ds-lru-cache", "ds-ttl-cache", "ds-lfu-cache"]
+        },
+        {
+          "id": "heaps-and-union-find",
+          "title": "Min-Heap, Priority Queue & Union-Find",
+          "level": "Hard",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["min-heap", "k-smallest", "union-find-dsu"]
+        },
+        {
+          "id": "project-search-index-engine",
+          "title": "Project: In-Memory Search & Ranking Engine",
+          "level": "Hard",
+          "estMinutes": 40,
+          "modeBadge": "Project",
+          "taskIds": ["proj-search-index", "proj-search-rank", "proj-search-suggest"]
+        }
+      ]
+    },
+    {
+      "id": "fullstack",
+      "title": "Full-Stack: JS, React, Node, Express, SQL & MongoDB",
+      "description": "Guided path from JS functions, forms, and components through React internals, Node/Express, MVC controllers, AJAX/CORS, cookies/auth, SQL, MongoDB, and a full Notes API project.",
+      "labs": [
+        {
+          "id": "js-functions-foundations",
+          "title": "JS Foundations: Functions, Scope & Array Methods",
+          "level": "Beginner",
+          "estMinutes": 25,
+          "modeBadge": "JS Worker",
+          "taskIds": ["js-fn-compose-sum", "js-fn-hof-partition", "js-fn-safe-json"]
+        },
+        {
+          "id": "forms-events-components",
+          "title": "Components, Events & Controlled Forms",
+          "level": "Beginner",
+          "estMinutes": 25,
+          "modeBadge": "JS Worker",
+          "taskIds": ["controlled-form", "tabs-component-state", "event-delegator"]
+        },
+        {
+          "id": "js-core-deep-dive",
+          "title": "JS Internals: Closures, Currying & Deep Clone",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["js-curry", "js-deep-clone", "js-flatten-depth"]
+        },
+        {
+          "id": "js-async-event-loop",
+          "title": "JS Async: Promise.all, Emitter & Pipe",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["custom-promise-all", "node-event-emitter", "pipe-async"]
+        },
+        {
+          "id": "react-hooks-patterns",
+          "title": "React Internals: Hooks, Reducer & Prop Diff",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["mini-usestate", "mini-reducer", "mini-diff-props"]
+        },
+        {
+          "id": "node-express-patterns",
+          "title": "Node & Express: Middleware, Params & Filtering",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["express-mw-header", "express-nested-params", "express-query-filter"]
+        },
+        {
+          "id": "mvc-controllers-guardrails",
+          "title": "MVC Controllers, Schema Validation & Role Guards",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "JS Worker",
+          "taskIds": ["schema-guardrail", "mvc-controller", "role-guard-mw"]
+        },
+        {
+          "id": "ajax-fetch-cors-headers",
+          "title": "AJAX, Fetch Client, URLs & CORS Headers",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "JS Worker",
+          "taskIds": ["build-query-url", "ajax-json-client", "cors-headers"]
+        },
+        {
+          "id": "api-auth-jwt-webhooks",
+          "title": "API Auth: Bearer Tokens, Webhooks & SSE",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["bearer-auth-me", "webhook-verify", "sse-endpoint"]
+        },
+        {
+          "id": "cookies-sessions-auth",
+          "title": "Cookies, Sessions & Security Flags",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["cookie-login", "cookie-session-check", "cookie-logout"]
+        },
+        {
+          "id": "sql-query-engine",
+          "title": "SQL Mastery: Joins, GROUP BY & Window Rank",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["sql-inner-join", "sql-group-by", "sql-window-rank"]
+        },
+        {
+          "id": "mongo-aggregation-crud",
+          "title": "MongoDB: Query Operators & Aggregation Pipeline",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["mongo-match", "mongo-project", "mongo-pipeline"]
+        },
+        {
+          "id": "project-notes-app-api",
+          "title": "Project: Authenticated Full-Stack Notes API",
+          "level": "Hard",
+          "estMinutes": 45,
+          "modeBadge": "Project",
+          "taskIds": ["proj-notes-signup", "proj-notes-list-search", "proj-notes-delete-owner"]
         }
       ]
     },
     {
       "id": "http-sim",
       "title": "Backend Practice (http-sim)",
-      "description": "HTTP routing, in-memory CRUD APIs, middleware chains, and error handling inside an isolated Worker simulator.",
+      "description": "HTTP routing, CRUD APIs, middleware chains, validation, rate limiting, circuit breakers, and a URL shortener project.",
       "labs": [
         {
           "id": "http-fundamentals",
@@ -129,13 +281,76 @@
           "estMinutes": 30,
           "modeBadge": "HTTP Sim",
           "taskIds": ["paginate-items", "etag-304", "rate-limit-429"]
+        },
+        {
+          "id": "idempotency-circuit-breaker",
+          "title": "Idempotency Keys, Token Bucket & Circuit Breaker",
+          "level": "Hard",
+          "estMinutes": 35,
+          "modeBadge": "HTTP Sim",
+          "taskIds": ["idempotent-payments", "token-bucket-limit", "circuit-breaker-route"]
+        },
+        {
+          "id": "project-url-shortener-api",
+          "title": "Project: Production URL Shortener API",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "Project",
+          "taskIds": ["proj-short-create", "proj-short-redirect", "proj-short-stats"]
+        }
+      ]
+    },
+    {
+      "id": "linux",
+      "title": "Linux & Shell Automation",
+      "description": "Filesystem navigation, permissions, sed/awk, piping, redirection, log analysis, and a release audit script project.",
+      "labs": [
+        {
+          "id": "files-permissions",
+          "title": "Files, Directories & Permissions",
+          "level": "Beginner",
+          "estMinutes": 20,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["create-tree", "move-config", "set-perms"]
+        },
+        {
+          "id": "logs-text-processing",
+          "title": "Log Analysis Pipelines",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["count-errors", "extract-users", "rewrite-report"]
+        },
+        {
+          "id": "linux-ops-essentials",
+          "title": "Linux Ops: Awk, Sed, Chmod & Pipelines",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["linux-sed-env", "linux-script-perms", "linux-secret-perms"]
+        },
+        {
+          "id": "archiving-audit-pipelines",
+          "title": "Audit Pipelines, Status Histograms & Permissions",
+          "level": "Intermediate",
+          "estMinutes": 25,
+          "modeBadge": "Bash Sim",
+          "taskIds": ["unique-statuses", "recent-5xx", "archive-access-log"]
+        },
+        {
+          "id": "project-release-audit-cli",
+          "title": "Project: Automated Release Audit Script",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "Project",
+          "taskIds": ["proj-linux-errors", "proj-linux-count", "proj-linux-backup"]
         }
       ]
     },
     {
       "id": "devops",
-      "title": "DevOps, SRE & Cloud Automation",
-      "description": "Release staging, secret hygiene, production incident log triage, health probes, and graceful draining.",
+      "title": "DevOps, Git, Docker & SRE",
+      "description": "Secrets hygiene, Git merge/rebase/revert rescue, Docker & Compose debugging, incident triage, health probes, consistent hashing, and an SLO alert router project.",
       "labs": [
         {
           "id": "env-secrets-config",
@@ -143,7 +358,28 @@
           "level": "Beginner",
           "estMinutes": 25,
           "modeBadge": "Bash Sim",
-          "taskIds": ["stage-release-tree", "sanitize-env-template", "lock-secrets-perms", "manifest-summary"]
+          "taskIds": [
+            "stage-release-tree",
+            "sanitize-env-template",
+            "lock-secrets-perms",
+            "manifest-summary"
+          ]
+        },
+        {
+          "id": "git-workflows-rescue",
+          "title": "Git Mastery: Merge, Rebase, Revert & Rescue",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["git-pick-command", "git-resolve-conflicts", "git-non-destructive-revert"]
+        },
+        {
+          "id": "docker-compose-debugging",
+          "title": "Docker & Compose: Caching, Commands & Audits",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["docker-pick-cmd", "docker-lint-dockerfile", "docker-validate-compose"]
         },
         {
           "id": "incident-triage-logs",
@@ -160,6 +396,61 @@
           "estMinutes": 25,
           "modeBadge": "HTTP Sim",
           "taskIds": ["liveness-probe", "readiness-probe", "metrics-endpoint", "graceful-drain"]
+        },
+        {
+          "id": "consistent-hashing-backoff",
+          "title": "Consistent Hashing, Bloom Filter & Backoff",
+          "level": "Hard",
+          "estMinutes": 35,
+          "modeBadge": "JS Worker",
+          "taskIds": ["consistent-hash-ring", "bloom-filter", "capped-backoff"]
+        },
+        {
+          "id": "project-slo-alert-engine",
+          "title": "Project: SLO Burn-Rate & Alert Router",
+          "level": "Intermediate",
+          "estMinutes": 35,
+          "modeBadge": "Project",
+          "taskIds": ["proj-slo-rate", "proj-slo-burn", "proj-slo-route"]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI Engineering",
+      "description": "RAG retrieval, tool-calling agent loops, Trie/PII/token guardrails, and an end-to-end mini RAG assistant project.",
+      "labs": [
+        {
+          "id": "rag-from-scratch",
+          "title": "RAG Pipeline from Scratch",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "AI Mock + Playground",
+          "taskIds": ["chunk-text", "cosine-rank", "grounded-answer"]
+        },
+        {
+          "id": "agent-loop",
+          "title": "Bounded Tool-Calling Agent Loop",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "AI Mock + Playground",
+          "taskIds": ["parse-action", "bounded-loop", "tool-error-recovery"]
+        },
+        {
+          "id": "prompt-evals-trie-guardrails",
+          "title": "Token Budgeting, PII Redaction & Trie Guardrails",
+          "level": "Intermediate",
+          "estMinutes": 30,
+          "modeBadge": "JS Worker",
+          "taskIds": ["trie-guardrail", "pii-redaction", "token-budget-pack"]
+        },
+        {
+          "id": "project-mini-rag-assistant",
+          "title": "Project: End-to-End Mini RAG Assistant",
+          "level": "Hard",
+          "estMinutes": 40,
+          "modeBadge": "Project",
+          "taskIds": ["proj-rag-tokenize", "proj-rag-retrieve", "proj-rag-answer"]
         }
       ]
     }

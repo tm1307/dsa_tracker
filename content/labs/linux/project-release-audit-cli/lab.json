@@ -1,0 +1,136 @@
+{
+  "id": "project-release-audit-cli",
+  "track": "linux",
+  "title": "Project: Automated Release Audit Script",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["archiving-audit-pipelines"],
+  "outcomes": [
+    "Assemble a full multi-step shell script producing structured audit artifacts",
+    "Extract and count ERROR records reliably using grep and wc",
+    "Archive raw logs under restricted owner-only permissions"
+  ],
+  "scenario": "Capstone Linux Project: Write a complete audit script that inspects app.log and generates release/audit/errors.txt, release/audit/error_count.txt, and a chmod-600 backup.",
+  "sources": [
+    {
+      "title": "GNU Bash Reference Manual",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "licence": "GFDL",
+      "usage": "Automated shell audit pipeline"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why pass -p to mkdir when creating release/audit inside an automation script?",
+      "options": [
+        "It creates missing parent directories and succeeds idempotently if the directory already exists",
+        "It sets chmod 777 automatically",
+        "It compresses all files inside the directory"
+      ],
+      "answerIndex": 0,
+      "explain": "mkdir -p makes scripts safe to re-run without failing on existing folders."
+    }
+  ],
+  "files": [
+    {
+      "name": "release-audit.sh",
+      "language": "bash",
+      "starterPath": "files/release-audit.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-linux-errors",
+      "title": "Extract ERROR lines into release/audit/errors.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/app.log": "INFO boot ok\nERROR db timeout\nWARN slow query\nERROR auth 500\nINFO health ok\n"
+        }
+      },
+      "brief": "Create release/audit with mkdir -p and write all ERROR lines from app.log to release/audit/errors.txt.",
+      "hints": [
+        "Run mkdir -p release/audit first.",
+        "Run grep ERROR app.log > release/audit/errors.txt.",
+        "Keep only ERROR records."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release-audit.sh",
+      "explanation": "Creating the output directory before redirecting ensures clean script execution.",
+      "cases": [
+        {
+          "name": "release/audit/errors.txt includes db timeout",
+          "fileContains": {
+            "path": "release/audit/errors.txt",
+            "text": "ERROR db timeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "proj-linux-count",
+      "title": "Write total ERROR count to release/audit/error_count.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Medium",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/app.log": "INFO boot ok\nERROR db timeout\nWARN slow query\nERROR auth 500\nINFO health ok\n"
+        }
+      },
+      "brief": "Count the lines in release/audit/errors.txt using wc -l and write the result to release/audit/error_count.txt.",
+      "hints": [
+        "Pipe grep ERROR app.log into wc -l.",
+        "Redirect to release/audit/error_count.txt.",
+        "Expect count 2 for the seeded log."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release-audit.sh",
+      "explanation": "Saving summary counts lets CI gates inspect error counts without re-scanning full logs.",
+      "cases": [
+        {
+          "name": "release/audit/error_count.txt contains 2",
+          "fileContains": {
+            "path": "release/audit/error_count.txt",
+            "text": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "proj-linux-backup",
+      "title": "Archive app.log to release/audit/app.log.bak with mode 600",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/app.log": "INFO boot ok\nERROR db timeout\n"
+        }
+      },
+      "brief": "Copy app.log to release/audit/app.log.bak and restrict permissions with chmod 600.",
+      "hints": [
+        "Run cp app.log release/audit/app.log.bak.",
+        "Run chmod 600 release/audit/app.log.bak.",
+        "Verify mode 600 keeps backups owner-only."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/release-audit.sh",
+      "explanation": "Archiving raw logs with owner-only permissions protects sensitive trace data.",
+      "cases": [
+        {
+          "name": "release/audit/app.log.bak has mode 600",
+          "permEquals": {
+            "path": "release/audit/app.log.bak",
+            "mode": "600"
+          }
+        }
+      ]
+    }
+  ]
+}

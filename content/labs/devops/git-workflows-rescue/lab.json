@@ -1,0 +1,112 @@
+{
+  "id": "git-workflows-rescue",
+  "track": "devops",
+  "title": "Git Mastery: Merge, Rebase, Revert & Rescue",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": [],
+  "outcomes": [
+    "Choose safe Git commands for revert vs reset, stash, reflog, cherry-pick, and aborting conflicts",
+    "Resolve merge conflict markers cleanly using ours, theirs, or both strategies",
+    "Model non-destructive git revert and branch merge commits"
+  ],
+  "scenario": "Every developer eventually gets stuck in a messy rebase, accidental commit on main, or merge conflict. Practice the exact commands and conflict-resolution mechanics safely.",
+  "sources": [
+    {
+      "title": "Pro Git Book",
+      "url": "https://git-scm.com/book/en/v2",
+      "licence": "CC BY-NC-SA 3.0",
+      "usage": "Branching, rebasing, revert, reset, stash, and reflog workflows"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which command undoes a commit that has already been pushed to a shared main branch without rewriting history?",
+      "options": [
+        "git revert <commit> — creates a new inverse commit safely",
+        "git reset --hard HEAD~1 && git push --force",
+        "Delete the .git folder"
+      ],
+      "answerIndex": 0,
+      "explain": "git revert preserves shared history and safely adds a new commit that reverses the earlier change."
+    }
+  ],
+  "files": [
+    {
+      "name": "git-rescue.js",
+      "language": "javascript",
+      "starterPath": "files/git-rescue.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "git-pick-command",
+      "title": "Implement pickGitCommand(scenario) for common rescue cases",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export pickGitCommand(scenario) returning the exact command string for: 'revert-public' -> 'git revert HEAD', 'undo-keep-staged' -> 'git reset --soft HEAD~1', 'abort-merge' -> 'git merge --abort', 'abort-rebase' -> 'git rebase --abort', 'find-lost-commit' -> 'git reflog', 'save-wip' -> 'git stash push', 'apply-single-commit' -> 'git cherry-pick', 'squash-interactive' -> 'git rebase -i'. Return null otherwise.",
+      "hints": [
+        "Use a plain lookup object mapping scenario names to Git commands.",
+        "Return map[scenario] || null.",
+        "Note the difference: reset --soft keeps changes staged; revert creates a new undo commit."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/git-rescue.js",
+      "explanation": "Memorizing safe recovery commands (reflog, revert, --abort, stash) eliminates panic during broken git states.",
+      "cases": [
+        {
+          "name": "Maps every real-world rescue scenario to its safe Git command",
+          "assertCode": "return { ok: exported.pickGitCommand('revert-public') === 'git revert HEAD' && exported.pickGitCommand('undo-keep-staged') === 'git reset --soft HEAD~1' && exported.pickGitCommand('abort-rebase') === 'git rebase --abort' && exported.pickGitCommand('find-lost-commit') === 'git reflog' && exported.pickGitCommand('save-wip') === 'git stash push' && exported.pickGitCommand('apply-single-commit') === 'git cherry-pick' && exported.pickGitCommand('squash-interactive') === 'git rebase -i' && exported.pickGitCommand('unknown') === null, message: 'Git command map mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "git-resolve-conflicts",
+      "title": "Implement resolveConflictMarkers(text, strategy)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Export resolveConflictMarkers(text, strategy) replacing blocks shaped as:\n<<<<<<< HEAD\n<ours>\n=======\n<theirs>\n>>>>>>> branch\nwith ours ('ours'), theirs ('theirs'), or ours + '\\n' + theirs ('both').",
+      "hints": [
+        "Use regex /<<<<<<< [^\\n]*\\n([\\s\\S]*?)\\n=======\\n([\\s\\S]*?)\\n>>>>>>> [^\\n]*/g.",
+        "Return p1 for 'ours', p2 for 'theirs', and p1 + '\\n' + p2 for 'both'.",
+        "Leave non-conflict text outside markers untouched."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/git-rescue.js",
+      "explanation": "Understanding conflict marker structure lets you resolve tricky merges and rebases calmly.",
+      "cases": [
+        {
+          "name": "Resolves conflict blocks for ours, theirs, and both",
+          "assertCode": "const sample = 'top\\n<<<<<<< HEAD\\nconst a = 1;\\n=======\\nconst a = 2;\\n>>>>>>> feat\\nbottom'; return { ok: exported.resolveConflictMarkers(sample, 'ours') === 'top\\nconst a = 1;\\nbottom' && exported.resolveConflictMarkers(sample, 'theirs') === 'top\\nconst a = 2;\\nbottom' && exported.resolveConflictMarkers(sample, 'both') === 'top\\nconst a = 1;\\nconst a = 2;\\nbottom', message: 'Conflict resolution mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "git-non-destructive-revert",
+      "title": "Implement revertCommitHistory(commits, targetId)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export revertCommitHistory(commits, targetId) simulating non-destructive `git revert`: keep EVERY existing commit in the returned array and append a new commit { id: 'rev_' + targetId, reverts: targetId, message: 'Revert \"' + target.message + '\"' } (or return a copy unchanged if targetId is not found).",
+      "hints": [
+        "Never delete or mutate existing commit objects.",
+        "Find target by c.id === targetId.",
+        "Return [...commits, revertCommit] when found."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/git-rescue.js",
+      "explanation": "Non-destructive revert appends a compensating commit so teammates never suffer rewritten history.",
+      "cases": [
+        {
+          "name": "Preserves all prior commits and appends a new revert commit",
+          "assertCode": "const log = [{ id: 'c1', message: 'init' }, { id: 'c2', message: 'bad change' }]; const next = exported.revertCommitHistory(log, 'c2'); return { ok: log.length === 2 && next.length === 3 && next[2].reverts === 'c2' && next[2].message === 'Revert \"bad change\"', message: JSON.stringify(next) };"
+        }
+      ]
+    }
+  ]
+}

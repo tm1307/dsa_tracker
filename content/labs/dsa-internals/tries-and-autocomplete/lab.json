@@ -1,0 +1,112 @@
+{
+  "id": "tries-and-autocomplete",
+  "track": "dsa-internals",
+  "title": "Tries, Prefix Search & Autocomplete",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Build a prefix Trie with insert, search, and startsWith",
+    "Generate lexicographically sorted autocomplete suggestions",
+    "Compute the longest common prefix across a word list"
+  ],
+  "scenario": "Search bars, IDE completions, and IP routing tables all rely on prefix trees (Tries) for fast prefix queries.",
+  "sources": [
+    {
+      "title": "Trie Data Structure",
+      "url": "https://en.wikipedia.org/wiki/Trie",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Prefix tree traversal and completion"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What is the time complexity of checking startsWith(prefix) for a prefix of length L in a Trie with N words?",
+      "options": [
+        "O(L), independent of the total number of stored words N",
+        "O(N log N)",
+        "O(N * L)"
+      ],
+      "answerIndex": 0,
+      "explain": "You only follow L character edges from the root regardless of how many words exist."
+    }
+  ],
+  "files": [
+    {
+      "name": "trie.js",
+      "language": "javascript",
+      "starterPath": "files/trie.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "trie-core",
+      "title": "Implement createTrie() with insert, search, startsWith",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createTrie() returning { insert(word), search(word), startsWith(prefix), suggest(prefix, limit) }. Implement insert, search (exact match), and startsWith (prefix match).",
+      "hints": [
+        "Use nodes shaped as { children: new Map(), end: false }.",
+        "search checks node.end === true; startsWith checks the path exists.",
+        "Extract a shared walk(str) helper reused by search, startsWith, and suggest."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trie.js",
+      "explanation": "A shared root node lets thousands of words share common prefixes compactly.",
+      "cases": [
+        {
+          "name": "Distinguishes exact words from prefixes",
+          "assertCode": "const tr = exported.createTrie(); tr.insert('apple'); tr.insert('app'); return { ok: tr.search('app') && tr.search('apple') && !tr.search('ap') && tr.startsWith('ap') && !tr.startsWith('bat'), message: 'Trie core mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "trie-autocomplete",
+      "title": "Return sorted top-K completions via suggest(prefix, limit)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Implement suggest(prefix, limit = 5) on the Trie returning up to `limit` stored words starting with `prefix` in lexicographical order.",
+      "hints": [
+        "Walk to the prefix node first; return [] if missing.",
+        "Sort child keys with Array.from(node.children.keys()).sort() before DFS.",
+        "Stop early once results.length >= limit."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trie.js",
+      "explanation": "Sorting branch keys during DFS produces exact lexicographical order with early stopping.",
+      "cases": [
+        {
+          "name": "Returns sorted prefix matches capped at limit",
+          "assertCode": "const tr = exported.createTrie(); ['delta', 'de', 'debug', 'deploy', 'dev', 'cat'].forEach((w) => tr.insert(w)); const res = tr.suggest('de', 3); return { ok: JSON.stringify(res) === '[\"de\",\"debug\",\"delta\"]', message: JSON.stringify(res) };"
+        }
+      ]
+    },
+    {
+      "id": "trie-lcp",
+      "title": "Implement longestCommonPrefix(words)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export longestCommonPrefix(words) returning the longest prefix shared by every string in `words` (or '' if empty or no shared prefix).",
+      "hints": [
+        "Insert all words into a Trie, or scan column-by-column against words[0].",
+        "In a Trie, walk down while node.children.size === 1 && !node.end.",
+        "Return \"\" immediately when the common prefix shrinks to empty."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trie.js",
+      "explanation": "Walking the single-child chain of a Trie naturally yields the longest common prefix.",
+      "cases": [
+        {
+          "name": "Finds longest common prefix across word arrays",
+          "assertCode": "return { ok: exported.longestCommonPrefix(['flower', 'flow', 'flight']) === 'fl' && exported.longestCommonPrefix(['dog', 'racecar']) === '' && exported.longestCommonPrefix([]) === '', message: 'LCP mismatch' };"
+        }
+      ]
+    }
+  ]
+}

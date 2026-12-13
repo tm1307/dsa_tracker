@@ -1,0 +1,114 @@
+{
+  "id": "trees-and-graphs-traversal",
+  "track": "dsa-internals",
+  "title": "Hash Maps, Trees & Graph Traversal",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": [
+    "stacks-queues-linked-lists"
+  ],
+  "outcomes": [
+    "Group related strings cleanly using a canonical Hash Map key",
+    "Traverse a binary tree level-by-level with a BFS queue",
+    "Count connected components on a 2D grid using DFS/BFS"
+  ],
+  "scenario": "Hash maps, BFS queues, and DFS flood-fill cover a huge slice of real-world tree, graph, and grouping tasks.",
+  "sources": [
+    {
+      "title": "Breadth-First Search",
+      "url": "https://en.wikipedia.org/wiki/Breadth-first_search",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Level-order tree traversal and grid component search"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which auxiliary data structure powers level-order (BFS) traversal of a binary tree?",
+      "options": [
+        "A FIFO queue",
+        "A LIFO stack",
+        "A min-heap sorted by node value"
+      ],
+      "answerIndex": 0,
+      "explain": "A FIFO queue visits every node at depth d before moving to depth d + 1."
+    }
+  ],
+  "files": [
+    {
+      "name": "trees-graphs.js",
+      "language": "javascript",
+      "starterPath": "files/trees-graphs.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "group-anagrams",
+      "title": "Implement groupAnagrams(words)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export groupAnagrams(words) returning an array of groups where anagrams share the same bucket.",
+      "hints": [
+        "Build a canonical key per word via word.split('').sort().join('').",
+        "Store arrays in a Map keyed by canonical key and return Array.from(map.values()).",
+        "Push each original word into the bucket array for its sorted key."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trees-graphs.js",
+      "explanation": "Mapping each word to its canonical sorted signature groups anagrams cleanly.",
+      "cases": [
+        {
+          "name": "Groups anagram strings into distinct buckets",
+          "assertCode": "const g = exported.groupAnagrams(['eat', 'tea', 'tan', 'ate', 'nat', 'bat']); const norm = g.map((x) => x.slice().sort().join(',')).sort(); return { ok: JSON.stringify(norm) === '[\"ate,eat,tea\",\"bat\",\"nat,tan\"]', message: JSON.stringify(norm) };"
+        }
+      ]
+    },
+    {
+      "id": "tree-level-order",
+      "title": "Implement levelOrder(root) for binary trees",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export levelOrder(root) where nodes are { val, left, right }. Return an array of value arrays grouped by depth (or [] if root is null).",
+      "hints": [
+        "Seed queue = [root] and process levelSize = queue.length items per loop iteration.",
+        "Push non-null left and right children for the next level.",
+        "Return [] early when root is null."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trees-graphs.js",
+      "explanation": "Capturing queue.length at the start of each level cleanly separates depths.",
+      "cases": [
+        {
+          "name": "Traverses binary tree level by level",
+          "assertCode": "const tree = { val: 3, left: { val: 9, left: null, right: null }, right: { val: 20, left: { val: 15, left: null, right: null }, right: { val: 7, left: null, right: null } } }; return { ok: JSON.stringify(exported.levelOrder(tree)) === '[[3],[9,20],[15,7]]' && JSON.stringify(exported.levelOrder(null)) === '[]', message: JSON.stringify(exported.levelOrder(tree)) };"
+        }
+      ]
+    },
+    {
+      "id": "count-islands",
+      "title": "Implement countIslands(grid)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export countIslands(grid) where grid is a 2D array of '1' (land) and '0' (water). Count 4-directionally connected islands without mutating the caller's grid.",
+      "hints": [
+        "Track visited cells with a 2D boolean array or Set of 'r,c' keys.",
+        "On each unvisited '1', increment count and flood-fill neighbors via DFS/BFS.",
+        "Return 0 early when grid is empty or not an array."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/trees-graphs.js",
+      "explanation": "Each cell is visited at most once, giving O(rows * cols) connected-component counting.",
+      "cases": [
+        {
+          "name": "Counts disconnected islands without mutating input grid",
+          "assertCode": "const g = [['1','1','0','0'],['1','0','0','1'],['0','0','1','1'],['0','0','0','0']]; const c = exported.countIslands(g); return { ok: c === 2 && g[0][0] === '1', message: 'count=' + c };"
+        }
+      ]
+    }
+  ]
+}

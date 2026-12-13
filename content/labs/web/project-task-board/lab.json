@@ -1,0 +1,112 @@
+{
+  "id": "project-task-board",
+  "track": "web",
+  "title": "Project: Kanban Task Board Engine",
+  "level": "Intermediate",
+  "estMinutes": 40,
+  "prerequisites": ["reactive-store-lru"],
+  "outcomes": [
+    "Design a complete CRUD state engine for multi-column boards",
+    "Validate column transitions and preserve task identity",
+    "Compute live search filters and completion statistics"
+  ],
+  "scenario": "Capstone Web Project: Build the complete state and query engine powering a Kanban task board with todo, doing, and done columns.",
+  "sources": [
+    {
+      "title": "Kanban Workflow Basics",
+      "url": "https://en.wikipedia.org/wiki/Kanban_board",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Multi-column task state transitions"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why should board stats (counts per column and completion %) be derived from the task list instead of stored separately?",
+      "options": [
+        "Deriving stats guarantees counts can never drift out of sync with the actual tasks",
+        "JavaScript cannot store numbers in state objects",
+        "Derived stats bypass browser memory limits"
+      ],
+      "answerIndex": 0,
+      "explain": "Single source of truth avoids stale counters whenever tasks move or get deleted."
+    }
+  ],
+  "files": [
+    {
+      "name": "kanban.js",
+      "language": "javascript",
+      "starterPath": "files/kanban.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-kanban-add-move",
+      "title": "Implement addTask(title, column) and moveTask(id, targetCol)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 35,
+      "brief": "Export createKanbanBoard() returning { addTask, moveTask, filterTasks, getStats }. Only allow columns 'todo', 'doing', 'done'. addTask creates { id, title, column } (default 'todo'); moveTask updates column and returns true/false.",
+      "hints": [
+        "Store tasks in an internal array with an auto-incrementing id counter.",
+        "Validate targetCol against a Set(['todo', 'doing', 'done']).",
+        "Return the created task from addTask and boolean from moveTask."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/kanban.js",
+      "explanation": "Explicit column validation keeps board state predictable.",
+      "cases": [
+        {
+          "name": "Adds tasks and moves them between valid columns only",
+          "assertCode": "const b = exported.createKanbanBoard(); const t = b.addTask('Build UI', 'todo'); const ok = b.moveTask(t.id, 'doing'); const bad = b.moveTask(t.id, 'invalid'); return { ok: Boolean(t.id) && ok === true && bad === false && b.filterTasks({ column: 'doing' }).length === 1, message: 'add/move mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "proj-kanban-filter",
+      "title": "Implement filterTasks({ column, query })",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Filter board tasks by optional column match and optional case-insensitive substring query against task.title.",
+      "hints": [
+        "Start with tasks.slice().",
+        "Filter by column when opts.column is provided.",
+        "Filter by title.toLowerCase().includes(q) when opts.query is non-empty."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/kanban.js",
+      "explanation": "Composable filter predicates let UI search bars and column tabs share one selector.",
+      "cases": [
+        {
+          "name": "Filters by column and case-insensitive title substring",
+          "assertCode": "const b = exported.createKanbanBoard(); b.addTask('Fix Auth Bug', 'todo'); b.addTask('Auth Tests', 'done'); b.addTask('CSS Grid', 'todo'); const res = b.filterTasks({ column: 'todo', query: 'auth' }); return { ok: res.length === 1 && res[0].title === 'Fix Auth Bug', message: JSON.stringify(res) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-kanban-stats",
+      "title": "Implement getStats() returning column counts and completionPct",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Return { todo, doing, done, total, completionPct } where completionPct is Math.round((done / total) * 100) (or 0 when empty).",
+      "hints": [
+        "Count each column in a single loop over tasks.",
+        "Guard against division by zero when total === 0.",
+        "Round completionPct with Math.round."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/kanban.js",
+      "explanation": "Derived progress metrics stay accurate after every mutation automatically.",
+      "cases": [
+        {
+          "name": "Computes accurate column counts and rounded completionPct",
+          "assertCode": "const b = exported.createKanbanBoard(); const t1 = b.addTask('A', 'todo'); b.addTask('B', 'doing'); b.addTask('C', 'done'); b.moveTask(t1.id, 'done'); const s = b.getStats(); return { ok: s.todo === 0 && s.doing === 1 && s.done === 2 && s.total === 3 && s.completionPct === 67, message: JSON.stringify(s) };"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import {
   toggleActivity,
 } from '../../data/index.js';
 import { createButton, createPlatformLink, h } from '../../ui/index.js';
+import { createCompanyLogo } from './logos.js';
 
 let _unsub = null;
 
@@ -45,9 +46,28 @@ export async function mount(container) {
             { className: 'page-header' },
             h(
               'div',
-              null,
-              h('h1', { className: 'page-title' }, activeCompany),
-              h('p', { className: 'page-sub' }, `${done}/${list.length} solved in current filter`)
+              { className: 'company-detail-head' },
+              createCompanyLogo(activeCompany, { size: 'lg' }),
+              h(
+                'div',
+                { style: { minWidth: 0 } },
+                h('h1', { className: 'page-title', style: { marginBottom: '4px' } }, activeCompany),
+                h(
+                  'p',
+                  { className: 'page-sub' },
+                  `${done}/${list.length} solved in current filter`
+                ),
+                h(
+                  'div',
+                  { className: 'progress-track company-detail-progress' },
+                  h('div', {
+                    className: 'progress-fill',
+                    style: {
+                      width: `${list.length > 0 ? Math.round((done / list.length) * 100) : 0}%`,
+                    },
+                  })
+                )
+              )
             ),
             createButton({
               label: 'All Companies',
@@ -179,19 +199,46 @@ export async function mount(container) {
             const done = probs.filter((p) =>
               companySolvedSet.has(`${c}:${p.t.toLowerCase()}`)
             ).length;
+            const pct = probs.length > 0 ? Math.round((done / probs.length) * 100) : 0;
+            const groupName = Object.keys(COMPANY_GROUPS).find((g) =>
+              (COMPANY_GROUPS[g] || []).includes(c)
+            );
             return h(
               'button',
               {
                 type: 'button',
-                className: 'ui-panel',
-                style: { textAlign: 'left', cursor: 'pointer', color: 'var(--text)' },
+                className: 'ui-panel company-card',
                 onClick: () => {
                   activeCompany = c;
                   render();
                 },
               },
-              h('div', { style: { fontWeight: '600', fontSize: '16px', marginBottom: '6px' } }, c),
-              h('div', { className: 'page-sub' }, `${done}/${probs.length} solved`)
+              h(
+                'div',
+                { className: 'company-card-top' },
+                createCompanyLogo(c, { size: 'md' }),
+                h(
+                  'div',
+                  { className: 'company-card-meta' },
+                  h('div', { className: 'company-card-name' }, c),
+                  groupName ? h('span', { className: 'company-card-tier' }, groupName) : null
+                )
+              ),
+              h(
+                'div',
+                { className: 'company-card-foot' },
+                h(
+                  'div',
+                  { className: 'company-card-stats' },
+                  h('span', { className: 'page-sub' }, `${done}/${probs.length} solved`),
+                  h('span', { className: 'company-card-pct' }, `${pct}%`)
+                ),
+                h(
+                  'div',
+                  { className: 'progress-track' },
+                  h('div', { className: 'progress-fill', style: { width: `${pct}%` } })
+                )
+              )
             );
           })
         )

@@ -1,0 +1,112 @@
+{
+  "id": "project-mini-rag-assistant",
+  "track": "ai",
+  "title": "Project: End-to-End Mini RAG Assistant",
+  "level": "Hard",
+  "estMinutes": 40,
+  "prerequisites": ["prompt-evals-trie-guardrails"],
+  "outcomes": [
+    "Tokenize and normalize text documents into searchable bags of words",
+    "Rank relevant chunks by query-term overlap",
+    "Generate grounded answers with explicit source citations or safe abstention"
+  ],
+  "scenario": "Capstone AI Project: Assemble a self-contained RAG Q&A assistant that retrieves supporting documents and refuses to hallucinate when nothing matches.",
+  "sources": [
+    {
+      "title": "Retrieval-Augmented Generation",
+      "url": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Grounded retrieval and citation pattern"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What should a grounded RAG assistant return when no document meets the minimum relevance threshold?",
+      "options": [
+        "Abstain explicitly (e.g. 'Insufficient context') with an empty citations list",
+        "Invent a confident answer from unrelated text",
+        "Crash with an unhandled exception"
+      ],
+      "answerIndex": 0,
+      "explain": "Explicit abstention prevents hallucinated responses when retrieval finds no evidence."
+    }
+  ],
+  "files": [
+    {
+      "name": "rag-assistant.js",
+      "language": "javascript",
+      "starterPath": "files/rag-assistant.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-rag-tokenize",
+      "title": "Implement tokenize(text) filtering short stop-noise",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export tokenize(text) returning lowercase alphanumeric words of length >= 2.",
+      "hints": [
+        "Match /[a-z0-9]+/g on String(text || '').toLowerCase().",
+        "Filter tokens where token.length >= 2.",
+        "Return [] if nothing matches."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/rag-assistant.js",
+      "explanation": "Normalizing case and dropping single-char noise improves lexical recall.",
+      "cases": [
+        {
+          "name": "Lowercases and removes punctuation and 1-char tokens",
+          "assertCode": "const t = exported.tokenize('Build a RAG API, v2!'); return { ok: JSON.stringify(t) === '[\"build\",\"rag\",\"api\",\"v2\"]', message: JSON.stringify(t) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-rag-retrieve",
+      "title": "Implement retrieve(query, topK) in createRagAssistant(docs)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Export createRagAssistant(docs) where each doc is { id, text }. retrieve(query, topK = 2) scores each doc by the number of unique query tokens it contains, discards score === 0 docs, and returns topK sorted descending by score.",
+      "hints": [
+        "Pre-compute a token Set for each doc inside createRagAssistant.",
+        "Count how many unique query tokens exist in doc.tokenSet.",
+        "Filter score > 0, sort by b.score - a.score, and slice(0, topK)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/rag-assistant.js",
+      "explanation": "Pre-tokenizing docs at index time keeps every query fast.",
+      "cases": [
+        {
+          "name": "Ranks matching docs descending and drops zero-overlap docs",
+          "assertCode": "const bot = exported.createRagAssistant([{ id: 'd1', text: 'Redis LRU cache eviction' }, { id: 'd2', text: 'PostgreSQL join index' }, { id: 'd3', text: 'LRU cache with TTL expiry' }]); const hits = bot.retrieve('LRU cache TTL', 2); return { ok: hits.length === 2 && hits[0].id === 'd3' && hits[1].id === 'd1', message: JSON.stringify(hits) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-rag-answer",
+      "title": "Implement grounded answer(query, topK) with citations",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Implement answer(query, topK = 2) returning { grounded: true, answer: topDoc.text, citations: hits.map(h => h.id) } when hits exist, or { grounded: false, answer: 'Insufficient context', citations: [] } otherwise.",
+      "hints": [
+        "Call retrieve(query, topK).",
+        "If hits.length === 0 return the abstention object.",
+        "Otherwise cite all returned hit IDs."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/rag-assistant.js",
+      "explanation": "Returning structured citations and grounded flags lets UIs render verifiable answers.",
+      "cases": [
+        {
+          "name": "Answers with citations on match and abstains on miss",
+          "assertCode": "const bot = exported.createRagAssistant([{ id: 'doc-a', text: 'Use HttpOnly cookies for sessions.' }]); const a1 = bot.answer('HttpOnly cookies', 2); const a2 = bot.answer('quantum rockets', 2); return { ok: a1.grounded === true && a1.citations[0] === 'doc-a' && a2.grounded === false && a2.citations.length === 0, message: JSON.stringify({ a1, a2 }) };"
+        }
+      ]
+    }
+  ]
+}

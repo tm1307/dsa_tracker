@@ -1,0 +1,112 @@
+{
+  "id": "node-express-patterns",
+  "track": "fullstack",
+  "title": "Node & Express: Middleware, Params & Filtering",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Compose middleware chains that attach context and enforce auth headers",
+    "Extract multiple dynamic route parameters (:userId, :postId)",
+    "Filter and paginate JSON collections using query parameters"
+  ],
+  "scenario": "Build a realistic Express-style blog API inside buildBlogApi(seedPosts) with auth middleware, nested route params, and query filtering.",
+  "sources": [
+    {
+      "title": "Express.js Guide: Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware.html",
+      "licence": "CC BY-SA 3.0",
+      "usage": "Middleware execution order and route params"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "In Express-style middleware, what happens if a middleware neither calls next() nor sends a response?",
+      "options": [
+        "The request hangs until the client times out",
+        "The framework automatically returns 200 OK",
+        "The next middleware runs after 10ms"
+      ],
+      "answerIndex": 0,
+      "explain": "Every middleware must either call next() to continue the chain or terminate the response."
+    }
+  ],
+  "files": [
+    {
+      "name": "blog-api.js",
+      "language": "javascript",
+      "starterPath": "files/blog-api.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "express-mw-header",
+      "title": "Attach x-powered-by: algonova and guard POST routes with x-api-key",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export buildBlogApi(seedPosts = []) returning a createApp() instance. Add middleware setting response header x-powered-by to 'algonova', and rejecting POST requests missing header x-api-key === 'dev-key' with 401 { error: 'unauthorized' }.",
+      "hints": [
+        "Call res.set('x-powered-by', 'algonova') inside app.use.",
+        "Check req.method === 'POST' && req.headers['x-api-key'] !== 'dev-key'.",
+        "Call next() when authorized."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/blog-api.js",
+      "explanation": "Centralized middleware keeps cross-cutting concerns like headers and auth out of individual handlers.",
+      "cases": [
+        {
+          "name": "Sets header on GET and rejects unauthorized POST with 401",
+          "assertCode": "const app = exported.buildBlogApi([]); const g = await app.handle({ method: 'GET', url: '/posts' }); const p = await app.handle({ method: 'POST', url: '/posts', body: { title: 'hi' } }); return { ok: g.headers['x-powered-by'] === 'algonova' && p.status === 401, message: JSON.stringify({ g, p }) };"
+        }
+      ]
+    },
+    {
+      "id": "express-nested-params",
+      "title": "GET /users/:userId/posts/:postId returns matching post or 404",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Register GET /users/:userId/posts/:postId. Find the post where String(p.authorId) === req.params.userId && String(p.id) === req.params.postId; return 200 with the post or 404 { error: 'not_found' }.",
+      "hints": [
+        "Read req.params.userId and req.params.postId.",
+        "Compare stringified IDs with Array.prototype.find.",
+        "Return 404 when no matching post exists."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/blog-api.js",
+      "explanation": "Route params are always strings, so normalize types when matching records.",
+      "cases": [
+        {
+          "name": "Resolves nested route params and returns 404 on mismatch",
+          "assertCode": "const app = exported.buildBlogApi([{ id: 7, authorId: 'u1', title: 'Node Streams' }]); const okRes = await app.handle({ method: 'GET', url: '/users/u1/posts/7' }); const miss = await app.handle({ method: 'GET', url: '/users/u2/posts/7' }); return { ok: okRes.status === 200 && okRes.body.title === 'Node Streams' && miss.status === 404, message: JSON.stringify({ okRes, miss }) };"
+        }
+      ]
+    },
+    {
+      "id": "express-query-filter",
+      "title": "GET /posts filters by ?author= and paginates with ?limit=",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Register GET /posts returning { items, total }. Filter by req.query.author if present (matching p.authorId), then slice to Number(req.query.limit) if provided.",
+      "hints": [
+        "Start with let list = posts.slice().",
+        "Filter when req.query.author is truthy.",
+        "Record total = list.length before slicing to limit."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/blog-api.js",
+      "explanation": "Return total count alongside sliced items so clients can render pagination accurately.",
+      "cases": [
+        {
+          "name": "Filters by author and slices to limit while preserving total",
+          "assertCode": "const app = exported.buildBlogApi([{ id: 1, authorId: 'a', title: 't1' }, { id: 2, authorId: 'a', title: 't2' }, { id: 3, authorId: 'b', title: 't3' }]); const r = await app.handle({ method: 'GET', url: '/posts?author=a&limit=1' }); return { ok: r.status === 200 && r.body.total === 2 && r.body.items.length === 1 && r.body.items[0].id === 1, message: JSON.stringify(r.body) };"
+        }
+      ]
+    }
+  ]
+}

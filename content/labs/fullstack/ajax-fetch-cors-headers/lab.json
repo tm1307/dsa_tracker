@@ -1,0 +1,112 @@
+{
+  "id": "ajax-fetch-cors-headers",
+  "track": "fullstack",
+  "title": "AJAX, Fetch Client, URLs & CORS Headers",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["js-async-event-loop"],
+  "outcomes": [
+    "Build query-encoded URLs safely while skipping null/undefined params",
+    "Wrap fetch/AJAX calls with default headers, JSON parsing, and HTTP error throwing",
+    "Compute safe CORS response headers for credentialed origins"
+  ],
+  "scenario": "Browser apps talk to APIs via AJAX/fetch every second. Build a clean request client and CORS origin evaluator with safe defaults.",
+  "sources": [
+    {
+      "title": "MDN: Using the Fetch API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "licence": "CC BY-SA 4.0",
+      "usage": "AJAX request headers, status checks, and CORS"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why does fetch() NOT reject automatically on an HTTP 404 or 500 response?",
+      "options": [
+        "fetch only rejects on network failures or aborts; HTTP error statuses set res.ok to false",
+        "404 and 500 are considered successful JSON payloads",
+        "Browsers strip status codes from AJAX responses"
+      ],
+      "answerIndex": 0,
+      "explain": "Always check res.ok inside your AJAX client and throw a structured error for non-2xx responses."
+    }
+  ],
+  "files": [
+    {
+      "name": "ajax-cors.js",
+      "language": "javascript",
+      "starterPath": "files/ajax-cors.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "build-query-url",
+      "title": "Implement buildApiUrl(base, params)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export buildApiUrl(base, params) appending URL-encoded query parameters while omitting keys whose value is undefined, null, or ''.",
+      "hints": [
+        "Iterate Object.entries(params || {}).",
+        "Skip values === undefined, null, or ''.",
+        "Join with encodeURIComponent(k) + '=' + encodeURIComponent(String(v))."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ajax-cors.js",
+      "explanation": "Skipping empty parameters prevents polluting API URLs with '?q=undefined'.",
+      "cases": [
+        {
+          "name": "Encodes values and omits null/undefined/empty params",
+          "assertCode": "const u = exported.buildApiUrl('/api/items', { q: 'two sum', page: 2, empty: '', skip: null, undef: undefined }); return { ok: u === '/api/items?q=two%20sum&page=2' && exported.buildApiUrl('/api/items', {}) === '/api/items', message: u };"
+        }
+      ]
+    },
+    {
+      "id": "ajax-json-client",
+      "title": "Implement createAjaxClient(fetcher, defaultHeaders)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createAjaxClient(fetcher, defaultHeaders = {}) returning { get(url, headers), post(url, body, headers) }. Merge defaultHeaders + request headers, JSON.stringify POST body with content-type application/json, throw an Error with err.status = res.status when !res.ok, and return await res.json().",
+      "hints": [
+        "Write a shared request(method, url, body, headers) helper.",
+        "Merge headers as { ...defaultHeaders, ...(body ? { 'content-type': 'application/json' } : {}), ...headers }.",
+        "If !res.ok, create an Error with err.status = res.status and throw it."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ajax-cors.js",
+      "explanation": "A small fetch wrapper eliminates repeated header merging and !res.ok checks across your app.",
+      "cases": [
+        {
+          "name": "Merges headers, sends JSON body on POST, and throws on HTTP 500",
+          "assertCode": "let lastCall = null; const fake = async (u, opts) => { lastCall = { u, opts }; if (u === '/fail') return { ok: false, status: 500, json: async () => ({ err: 'boom' }) }; return { ok: true, status: 200, json: async () => ({ ok: true }) }; }; const api = exported.createAjaxClient(fake, { authorization: 'Bearer t' }); const res = await api.post('/items', { name: 'x' }, { 'x-req': '1' }); const postCall = lastCall; let caughtStatus = 0; try { await api.get('/fail'); } catch (e) { caughtStatus = e.status; } return { ok: res.ok && postCall.opts.headers['x-req'] === '1' && postCall.opts.headers.authorization === 'Bearer t' && postCall.opts.body === '{\"name\":\"x\"}' && caughtStatus === 500, message: JSON.stringify({ postCall, caughtStatus }) };"
+        }
+      ]
+    },
+    {
+      "id": "cors-headers",
+      "title": "Implement getCorsHeaders(origin, allowedOrigins)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 30,
+      "brief": "Export getCorsHeaders(origin, allowedOrigins). If origin is in allowedOrigins, return { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', vary: 'Origin' }. Otherwise return {}.",
+      "hints": [
+        "Check Array.isArray(allowedOrigins) && allowedOrigins.includes(origin).",
+        "Echo back the exact matching origin rather than '*'.",
+        "Include vary: 'Origin' so caches do not serve one origin's headers to another."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ajax-cors.js",
+      "explanation": "Browsers forbid wildcard '*' with credentials; echoing an allowlisted origin with Vary: Origin is safe and cache-correct.",
+      "cases": [
+        {
+          "name": "Echoes allowlisted origins and returns empty object for untrusted origins",
+          "assertCode": "const a = exported.getCorsHeaders('https://app.example', ['https://app.example']); const b = exported.getCorsHeaders('https://evil.example', ['https://app.example']); return { ok: a['access-control-allow-origin'] === 'https://app.example' && a['access-control-allow-credentials'] === 'true' && a.vary === 'Origin' && Object.keys(b).length === 0, message: JSON.stringify({ a, b }) };"
+        }
+      ]
+    }
+  ]
+}

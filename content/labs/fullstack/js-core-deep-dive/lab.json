@@ -1,0 +1,112 @@
+{
+  "id": "js-core-deep-dive",
+  "track": "fullstack",
+  "title": "JS Internals: Closures, Currying & Deep Clone",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Encapsulate private state with closures",
+    "Transform multi-arg functions with arity-aware currying",
+    "Deep-clone nested objects and arrays safely with circular-ref handling"
+  ],
+  "scenario": "Master the core JavaScript language mechanics behind libraries like Lodash, Ramda, and state managers.",
+  "sources": [
+    {
+      "title": "MDN: Closures",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Lexical scope and private state"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why use a WeakMap (or Map) inside a recursive deepClone function?",
+      "options": [
+        "To track already-cloned object references and avoid infinite recursion on circular graphs",
+        "To automatically sort object keys alphabetically",
+        "To convert functions into strings"
+      ],
+      "answerIndex": 0,
+      "explain": "Recording source -> clone before recursing lets circular references point back to the clone safely."
+    }
+  ],
+  "files": [
+    {
+      "name": "js-core.js",
+      "language": "javascript",
+      "starterPath": "files/js-core.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "js-curry",
+      "title": "Implement curry(fn) with partial application",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export curry(fn) that returns a function accumulating arguments until args.length >= fn.length, then invokes fn(...args).",
+      "hints": [
+        "Compare args.length against fn.length.",
+        "If not enough args yet, return (...next) => curried(...args, ...next).",
+        "Otherwise return fn(...args)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/js-core.js",
+      "explanation": "Currying lets you specialize functions incrementally while preserving their declared arity.",
+      "cases": [
+        {
+          "name": "Supports one-at-a-time and grouped argument calls",
+          "assertCode": "const add3 = (a, b, c) => a + b + c; const cur = exported.curry(add3); return { ok: cur(1)(2)(3) === 6 && cur(1, 2)(3) === 6 && cur(1, 2, 3) === 6, message: 'Curry mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "js-deep-clone",
+      "title": "Implement deepClone(val) with circular ref support",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Hard",
+      "xp": 45,
+      "brief": "Export deepClone(val) that recursively clones arrays and plain objects without sharing nested references, handling circular references using a Map/WeakMap.",
+      "hints": [
+        "Return primitives and null directly.",
+        "Check seen.has(val) before allocating a clone.",
+        "Store seen.set(val, clone) before recursing into keys/elements."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/js-core.js",
+      "explanation": "Storing the placeholder clone in seen before recursing breaks cycles cleanly.",
+      "cases": [
+        {
+          "name": "Clones nested structures independently and preserves circular links",
+          "assertCode": "const orig = { a: 1, b: { c: [2, 3] } }; orig.self = orig; const copy = exported.deepClone(orig); copy.b.c.push(4); return { ok: copy !== orig && copy.b !== orig.b && orig.b.c.length === 2 && copy.b.c.length === 3 && copy.self === copy, message: 'Deep clone mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "js-flatten-depth",
+      "title": "Implement flattenArray(arr, depth)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export flattenArray(arr, depth = 1) that flattens nested arrays up to `depth` levels without using Array.prototype.flat.",
+      "hints": [
+        "If depth <= 0, return arr.slice().",
+        "Recurse on Array.isArray(item) with depth - 1.",
+        "Accumulate values into a result array."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/js-core.js",
+      "explanation": "Bounded recursion mirrors how Array.prototype.flat handles arbitrary nesting depth.",
+      "cases": [
+        {
+          "name": "Flattens to the exact requested depth",
+          "assertCode": "const a = exported.flattenArray([1, [2, [3, [4]]]], 1); const b = exported.flattenArray([1, [2, [3, [4]]]], 2); return { ok: JSON.stringify(a) === '[1,2,[3,[4]]]' && JSON.stringify(b) === '[1,2,3,[4]]', message: JSON.stringify({ a, b }) };"
+        }
+      ]
+    }
+  ]
+}

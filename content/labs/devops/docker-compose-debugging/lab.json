@@ -1,0 +1,112 @@
+{
+  "id": "docker-compose-debugging",
+  "track": "devops",
+  "title": "Docker & Compose: Caching, Commands & Audits",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": [],
+  "outcomes": [
+    "Pick exact Docker CLI commands for debugging, logs, exec, rebuilds, and pruning",
+    "Audit Dockerfiles for layer-cache busts and root-user security risks",
+    "Detect port collisions and hardcoded secrets in docker-compose service maps"
+  ],
+  "scenario": "Containers break when caches bust, ports collide, or secrets leak into Compose files. Build a practical Docker auditor and command helper.",
+  "sources": [
+    {
+      "title": "Docker Docs: Dockerfile Best Practices",
+      "url": "https://docs.docker.com/build/building/best-practices/",
+      "licence": "Apache 2.0",
+      "usage": "Layer caching order and non-root container users"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why copy package.json and run npm ci BEFORE COPY . . inside a Dockerfile?",
+      "options": [
+        "So editing source files does not invalidate the expensive dependency-install layer cache",
+        "Because Docker refuses to copy source files before npm ci",
+        "To delete node_modules automatically"
+      ],
+      "answerIndex": 0,
+      "explain": "Docker caches layers top-down; keeping frequently changing source code later speeds up rebuilds dramatically."
+    }
+  ],
+  "files": [
+    {
+      "name": "docker-audit.js",
+      "language": "javascript",
+      "starterPath": "files/docker-audit.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "docker-pick-cmd",
+      "title": "Implement pickDockerCommand(scenario)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export pickDockerCommand(scenario) returning: 'shell-into-container' -> 'docker exec -it <id> sh', 'follow-logs' -> 'docker logs -f <id>', 'rebuild-clean' -> 'docker build --no-cache .', 'compose-up' -> 'docker compose up -d --build', 'compose-down' -> 'docker compose down', 'prune-unused' -> 'docker system prune', else null.",
+      "hints": [
+        "Use a plain lookup map keyed by scenario.",
+        "Return map[scenario] || null.",
+        "Use docker compose (v2) syntax."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/docker-audit.js",
+      "explanation": "Knowing exec, logs -f, --no-cache, and compose lifecycle commands covers 90% of container debugging.",
+      "cases": [
+        {
+          "name": "Returns exact Docker CLI command for each debugging scenario",
+          "assertCode": "return { ok: exported.pickDockerCommand('shell-into-container') === 'docker exec -it <id> sh' && exported.pickDockerCommand('follow-logs') === 'docker logs -f <id>' && exported.pickDockerCommand('rebuild-clean') === 'docker build --no-cache .' && exported.pickDockerCommand('compose-up') === 'docker compose up -d --build' && exported.pickDockerCommand('prune-unused') === 'docker system prune' && exported.pickDockerCommand('x') === null, message: 'Docker command mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "docker-lint-dockerfile",
+      "title": "Implement auditDockerfile(text) flagging cache busts and root",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export auditDockerfile(text) returning an array of warning codes: add 'missing-user' if no line starts with 'USER ' (case-insensitive), and add 'cache-bust' if a 'COPY . ' line appears BEFORE a 'RUN npm' line.",
+      "hints": [
+        "Split text into trimmed non-empty uppercase lines.",
+        "Track indices of first 'COPY . ' and first 'RUN NPM'.",
+        "Check if any line starts with 'USER '."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/docker-audit.js",
+      "explanation": "Catching root containers and bad layer ordering in CI prevents slow builds and security issues.",
+      "cases": [
+        {
+          "name": "Flags missing USER and COPY . . before RUN npm",
+          "assertCode": "const bad = 'FROM node:20\\nWORKDIR /app\\nCOPY . .\\nRUN npm ci\\nCMD [\"node\",\"index.js\"]'; const good = 'FROM node:20\\nWORKDIR /app\\nCOPY package*.json ./\\nRUN npm ci\\nCOPY . .\\nUSER node'; const w1 = exported.auditDockerfile(bad); const w2 = exported.auditDockerfile(good); return { ok: w1.includes('missing-user') && w1.includes('cache-bust') && w2.length === 0, message: JSON.stringify({ w1, w2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "docker-validate-compose",
+      "title": "Implement findPortConflicts(services)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export findPortConflicts(services) where services maps name -> { ports: ['8080:80', ...] }. Return a sorted array of host ports (the part before ':') bound by more than one service.",
+      "hints": [
+        "Map each host port to the count of services binding it.",
+        "Split each port entry on ':' and take index 0.",
+        "Return host ports whose count > 1, sorted ascending."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/docker-audit.js",
+      "explanation": "Duplicate host port bindings are one of the most frequent docker compose startup failures.",
+      "cases": [
+        {
+          "name": "Detects host port collisions across compose services",
+          "assertCode": "const out = exported.findPortConflicts({ api: { ports: ['3000:3000', '9090:9090'] }, web: { ports: ['3000:80', '8080:80'] } }); return { ok: JSON.stringify(out) === '[\"3000\"]', message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

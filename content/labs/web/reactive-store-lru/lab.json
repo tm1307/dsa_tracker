@@ -1,0 +1,114 @@
+{
+  "id": "reactive-store-lru",
+  "track": "web",
+  "title": "Observable Store & Memoized Selectors",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": [
+    "js-dom"
+  ],
+  "outcomes": [
+    "Build a pub/sub state store with clean unsubscribe handles",
+    "Memoize derived selectors to avoid redundant recomputation",
+    "Apply an O(1) LRU cache for client-side API responses"
+  ],
+  "scenario": "Modern frontend frameworks rely on small, predictable primitives: pub/sub stores for state propagation, memoized selectors for derived data, and bounded LRU caches.",
+  "sources": [
+    {
+      "title": "MDN: Map",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Insertion-ordered hash map for O(1) LRU eviction"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why does JavaScript's built-in Map allow O(1) LRU cache operations without a manual doubly-linked list?",
+      "options": [
+        "Map preserves insertion order and supports O(1) delete/set and keys().next()",
+        "Map automatically sorts keys alphabetically",
+        "Map stores entries in a binary heap"
+      ],
+      "answerIndex": 0,
+      "explain": "Deleting and re-inserting moves a key to the most-recent end in O(1), while map.keys().next().value gives the least-recent key."
+    }
+  ],
+  "files": [
+    {
+      "name": "store.js",
+      "language": "javascript",
+      "starterPath": "files/store.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "pubsub-store",
+      "title": "Implement createStore(initialState)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createStore(initialState) returning { getState(), setState(nextOrUpdater), subscribe(listener) }. Notify all subscribers with the new state on setState, and have subscribe return an unsubscribe function.",
+      "hints": [
+        "Store listeners in a Set so unsubscribe is O(1).",
+        "If typeof nextOrUpdater === 'function', call it with current state.",
+        "Return () => listeners.delete(listener) from subscribe."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/store.js",
+      "explanation": "A Set prevents duplicate listener registration and gives O(1) cleanup on unmount.",
+      "cases": [
+        {
+          "name": "Notifies subscribers on setState and stops after unsubscribe",
+          "assertCode": "const s = exported.createStore({ count: 0 }); const seen = []; const unsub = s.subscribe((st) => seen.push(st.count)); s.setState((st) => ({ count: st.count + 1 })); s.setState({ count: 5 }); unsub(); s.setState({ count: 9 }); return { ok: s.getState().count === 9 && JSON.stringify(seen) === '[1,5]', message: 'seen=' + JSON.stringify(seen) };"
+        }
+      ]
+    },
+    {
+      "id": "memo-selector",
+      "title": "Implement createMemoSelector(computeFn)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createMemoSelector(computeFn) returning a function that caches the last result and recomputes only when the argument count or any argument changes (strict ===).",
+      "hints": [
+        "Keep hasValue, lastArgs, and lastResult in closure state.",
+        "Compare length and args.every((a, i) => a === lastArgs[i]).",
+        "Recompute and update lastArgs/lastResult only on a miss."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/store.js",
+      "explanation": "Shallow reference memoization avoids expensive re-derivations across unrelated state updates.",
+      "cases": [
+        {
+          "name": "Reuses cached result for identical refs and recomputes on change",
+          "assertCode": "let runs = 0; const sel = exported.createMemoSelector((arr, mult) => { runs++; return arr.reduce((a, b) => a + b, 0) * mult; }); const list = [1, 2, 3]; const r1 = sel(list, 2); const r2 = sel(list, 2); const r3 = sel(list, 3); return { ok: r1 === 12 && r2 === 12 && r3 === 18 && runs === 2, message: 'runs=' + runs };"
+        }
+      ]
+    },
+    {
+      "id": "lru-response-cache",
+      "title": "Implement bounded createResponseLRU(capacity)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createResponseLRU(capacity) returning { get(key), set(key, value) } using a Map. Return undefined on miss, refresh recency on get/set, and evict the oldest key when exceeding capacity.",
+      "hints": [
+        "On get(key), delete and re-set the key to move it to the newest end.",
+        "On set(key, value), delete if present, set, and if map.size > capacity delete map.keys().next().value.",
+        "Return undefined if the key is missing without altering order."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/store.js",
+      "explanation": "Bounding client caches by capacity prevents unbounded memory growth in long-lived SPAs.",
+      "cases": [
+        {
+          "name": "Evicts least-recently-used key after get refreshes recency",
+          "assertCode": "const c = exported.createResponseLRU(2); c.set('a', 1); c.set('b', 2); c.get('a'); c.set('c', 3); return { ok: c.get('a') === 1 && c.get('b') === undefined && c.get('c') === 3, message: JSON.stringify({ a: c.get('a'), b: c.get('b'), c: c.get('c') }) };"
+        }
+      ]
+    }
+  ]
+}

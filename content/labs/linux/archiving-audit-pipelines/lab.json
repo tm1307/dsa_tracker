@@ -1,0 +1,145 @@
+{
+  "id": "archiving-audit-pipelines",
+  "track": "linux",
+  "title": "Audit Pipelines, Status Histograms & Permissions",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": [
+    "logs-text-processing"
+  ],
+  "outcomes": [
+    "Build a unique sorted HTTP status summary from access logs",
+    "Extract only the most recent alert entries using tail",
+    "Archive raw logs and lock down backup permissions with chmod"
+  ],
+  "scenario": "A reverse-proxy access log `/home/learner/access.log` needs a quick audit summary, recent alerts capture, and a locked-down archive copy.",
+  "sources": [
+    {
+      "title": "GNU Coreutils Manual",
+      "url": "https://www.gnu.org/software/coreutils/manual/",
+      "licence": "GFDL",
+      "usage": "cut, sort, uniq, tail, cp, and chmod usage"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What does chmod 600 do on a backup file?",
+      "options": [
+        "Grants read and write access only to the owner",
+        "Makes the file executable by everyone",
+        "Deletes the file after reading"
+      ],
+      "answerIndex": 0,
+      "explain": "Octal 600 means rw-------: owner can read/write, group and others have no permissions."
+    }
+  ],
+  "files": [
+    {
+      "name": "audit.sh",
+      "language": "bash",
+      "starterPath": "files/audit.sh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "unique-statuses",
+      "title": "Extract sorted unique status codes to statuses.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Medium",
+      "xp": 35,
+      "seed": {
+        "files": {
+          "/home/learner/access.log": "GET /home 200\nPOST /login 401\nGET /api 500\nGET /home 200\nGET /items 503\nPOST /login 401\n"
+        }
+      },
+      "brief": "Extract column 3 (HTTP status codes) from access.log, sort and deduplicate them, and write to statuses.txt.",
+      "hints": [
+        "Use cut -d ' ' -f 3 access.log.",
+        "Pipe through sort | uniq > statuses.txt.",
+        "Always run sort before uniq because uniq only collapses adjacent duplicates."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/audit.sh",
+      "explanation": "cut -> sort -> uniq gives a clean sorted set of distinct status codes.",
+      "cases": [
+        {
+          "name": "statuses.txt contains 401 and 503",
+          "fileContains": {
+            "path": "statuses.txt",
+            "text": "401"
+          }
+        },
+        {
+          "name": "statuses.txt contains 503",
+          "fileContains": {
+            "path": "statuses.txt",
+            "text": "503"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recent-5xx",
+      "title": "Isolate 5xx errors into server_errors.txt",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/access.log": "GET /home 200\nPOST /login 401\nGET /api 500\nGET /home 200\nGET /items 503\n"
+        }
+      },
+      "brief": "Filter lines matching ' 50' from access.log into server_errors.txt.",
+      "hints": [
+        "Use grep ' 50' access.log > server_errors.txt.",
+        "Match the leading space before 50 so URLs containing 50 do not match falsely.",
+        "Redirect stdout directly with > server_errors.txt."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/audit.sh",
+      "explanation": "Filtering server-side 5xx errors speeds up root-cause triage during incidents.",
+      "cases": [
+        {
+          "name": "server_errors.txt includes /api 500",
+          "fileContains": {
+            "path": "server_errors.txt",
+            "text": "/api 500"
+          }
+        }
+      ]
+    },
+    {
+      "id": "archive-access-log",
+      "title": "Archive access.log to archive/access.bak with mode 600",
+      "type": "bash",
+      "language": "bash",
+      "difficulty": "Easy",
+      "xp": 30,
+      "seed": {
+        "files": {
+          "/home/learner/access.log": "GET /home 200\nGET /api 500\n"
+        }
+      },
+      "brief": "Create directory archive, copy access.log to archive/access.bak, and restrict its permissions with chmod 600.",
+      "hints": [
+        "Run mkdir -p archive.",
+        "Run cp access.log archive/access.bak.",
+        "Run chmod 600 archive/access.bak."
+      ],
+      "checker": "bash-sim",
+      "solutionPath": "solutions/audit.sh",
+      "explanation": "Raw access logs often contain sensitive metadata and should be owner-readable only.",
+      "cases": [
+        {
+          "name": "archive/access.bak exists with mode 600",
+          "permEquals": {
+            "path": "archive/access.bak",
+            "mode": "600"
+          }
+        }
+      ]
+    }
+  ]
+}

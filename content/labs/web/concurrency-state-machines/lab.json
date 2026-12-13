@@ -1,0 +1,112 @@
+{
+  "id": "concurrency-state-machines",
+  "track": "web",
+  "title": "State Machines, Debounce & Bounded Queues",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["async-fetch"],
+  "outcomes": [
+    "Coalesce bursty UI events with a reusable debounce wrapper",
+    "Limit parallel async jobs using a FIFO bounded task queue",
+    "Model deterministic UI flows with a finite state machine"
+  ],
+  "scenario": "Rapid search typing, unbounded image uploads, and impossible boolean flags (`isLoading && isError`) break real frontends. Build three clean primitives to tame them.",
+  "sources": [
+    {
+      "title": "MDN: JavaScript Timers",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/setTimeout",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Debounce timer scheduling and cancellation"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why do finite state machines prevent bugs like showing both a spinner and an error banner at the same time?",
+      "options": [
+        "Only one explicit state is active at a time, and invalid transitions are ignored",
+        "They automatically retry failed network requests",
+        "They remove the need for event listeners"
+      ],
+      "answerIndex": 0,
+      "explain": "Explicit state + transition tables eliminate contradictory boolean combinations."
+    }
+  ],
+  "files": [
+    {
+      "name": "patterns.js",
+      "language": "javascript",
+      "starterPath": "files/patterns.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "debounce-fn",
+      "title": "Implement createDebounce(fn, waitMs)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createDebounce(fn, waitMs) returning a function that delays invoking fn until waitMs have passed since the last call, forwarding the latest arguments.",
+      "hints": [
+        "Store let timer = null inside the closure.",
+        "On each call, clearTimeout(timer) if timer is set.",
+        "Schedule timer = setTimeout(() => fn(...args), waitMs)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/patterns.js",
+      "explanation": "Debouncing resets the timer on every burst event so only the final intent fires.",
+      "cases": [
+        {
+          "name": "Invokes fn once with the latest arguments after waitMs",
+          "assertCode": "const calls = []; const d = exported.createDebounce((x) => calls.push(x), 30); d('a'); d('b'); d('c'); await new Promise((r) => setTimeout(r, 60)); return { ok: calls.length === 1 && calls[0] === 'c', message: 'calls=' + JSON.stringify(calls) };"
+        }
+      ]
+    },
+    {
+      "id": "fifo-task-queue",
+      "title": "Implement bounded FIFO createTaskQueue(concurrency)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Hard",
+      "xp": 45,
+      "brief": "Export createTaskQueue(concurrency) returning { add(taskFn) } where taskFn is () => Promise. Run at most `concurrency` tasks simultaneously in FIFO order and resolve/reject each add() promise with its task result.",
+      "hints": [
+        "Maintain a FIFO queue array and an active counter.",
+        "When draining, shift() the next entry while active < concurrency && queue.length > 0.",
+        "Decrement active and drain again inside finally()."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/patterns.js",
+      "explanation": "A bounded FIFO queue acts as an async semaphore, preventing resource exhaustion during bursts.",
+      "cases": [
+        {
+          "name": "Caps parallel execution at concurrency=2 and resolves all tasks",
+          "assertCode": "let running = 0, peak = 0; const q = exported.createTaskQueue(2); const make = (v, ms) => () => new Promise((res) => { running++; if (running > peak) peak = running; setTimeout(() => { running--; res(v); }, ms); }); const out = await Promise.all([q.add(make(1, 25)), q.add(make(2, 15)), q.add(make(3, 15)), q.add(make(4, 10))]); return { ok: peak === 2 && JSON.stringify(out) === '[1,2,3,4]', message: 'peak=' + peak + ', out=' + JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "state-machine",
+      "title": "Implement createStateMachine(config)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createStateMachine({ initial, states }) returning { state(), send(event) }. Look up states[current].on?.[event]; if present, move to that next state and return true, otherwise stay put and return false.",
+      "hints": [
+        "Track let current = config.initial.",
+        "In send(event), read const next = config.states?.[current]?.on?.[event].",
+        "If next is defined, update current = next and return true."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/patterns.js",
+      "explanation": "Finite state machines make every valid transition explicit and auditable.",
+      "cases": [
+        {
+          "name": "Transitions only on declared events and ignores invalid ones",
+          "assertCode": "const fsm = exported.createStateMachine({ initial: 'idle', states: { idle: { on: { FETCH: 'loading' } }, loading: { on: { RESOLVE: 'done', REJECT: 'error' } }, done: { on: { RESET: 'idle' } }, error: { on: { RETRY: 'loading' } } } }); const a = fsm.send('RESOLVE'); const b = fsm.send('FETCH'); const c = fsm.state(); const d = fsm.send('RESOLVE'); const e = fsm.state(); return { ok: a === false && b === true && c === 'loading' && d === true && e === 'done', message: JSON.stringify({ a, b, c, d, e }) };"
+        }
+      ]
+    }
+  ]
+}

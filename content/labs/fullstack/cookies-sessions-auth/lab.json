@@ -1,0 +1,112 @@
+{
+  "id": "cookies-sessions-auth",
+  "track": "fullstack",
+  "title": "Cookies, Sessions & Security Flags",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["api-auth-jwt-webhooks"],
+  "outcomes": [
+    "Set session cookies with HttpOnly, SameSite=Lax, and Path=/ attributes",
+    "Parse Cookie request headers safely to authenticate GET /session",
+    "Invalidate sessions cleanly on logout with Max-Age=0"
+  ],
+  "scenario": "Cookie-based sessions remain the gold standard for web app auth. Implement login, session lookup, and logout inside buildSessionApp().",
+  "sources": [
+    {
+      "title": "MDN: Using HTTP Cookies",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Set-Cookie flags and session lifecycle"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What does the HttpOnly attribute on a session cookie protect against?",
+      "options": [
+        "Client-side JavaScript reading the session ID via document.cookie (mitigating XSS token theft)",
+        "The server reading the Cookie header",
+        "The browser sending the cookie over HTTPS"
+      ],
+      "answerIndex": 0,
+      "explain": "HttpOnly blocks JS access to the cookie while allowing the browser to send it automatically on requests."
+    }
+  ],
+  "files": [
+    {
+      "name": "sessions.js",
+      "language": "javascript",
+      "starterPath": "files/sessions.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "cookie-login",
+      "title": "POST /login issues HttpOnly SameSite=Lax session cookie",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export buildSessionApp() returning a createApp() instance. On POST /login with { username }, create a session ID in a Map, set header set-cookie to 'sid=<id>; HttpOnly; SameSite=Lax; Path=/', and return 200 { username }.",
+      "hints": [
+        "Generate a deterministic/unique sid like 'sess_' + (++seq).",
+        "Store sessions.set(sid, { username }).",
+        "Set res.set('set-cookie', `sid=${sid}; HttpOnly; SameSite=Lax; Path=/`)."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/sessions.js",
+      "explanation": "HttpOnly and SameSite=Lax provide baseline protection against XSS token theft and CSRF.",
+      "cases": [
+        {
+          "name": "Sets sid cookie with HttpOnly, SameSite=Lax, and Path=/",
+          "assertCode": "const app = exported.buildSessionApp(); const r = await app.handle({ method: 'POST', url: '/login', body: { username: 'ada' } }); const c = String(r.headers['set-cookie'] || ''); return { ok: r.status === 200 && r.body.username === 'ada' && c.includes('sid=') && c.includes('HttpOnly') && c.includes('SameSite=Lax') && c.includes('Path=/'), message: c };"
+        }
+      ]
+    },
+    {
+      "id": "cookie-session-check",
+      "title": "GET /session parses Cookie header and resolves user",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On GET /session, parse req.headers.cookie (e.g. 'theme=dark; sid=sess_1'). Return 200 { username } if the session exists, else 401 { error: 'no_session' }.",
+      "hints": [
+        "Split cookie header on ';' and trim each pair.",
+        "Split each pair on '=' and store in a small object.",
+        "Look up cookies.sid inside the sessions Map."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/sessions.js",
+      "explanation": "A single request can carry multiple cookies separated by '; '.",
+      "cases": [
+        {
+          "name": "Authenticates valid sid cookie and rejects missing/unknown sid",
+          "assertCode": "const app = exported.buildSessionApp(); const login = await app.handle({ method: 'POST', url: '/login', body: { username: 'grace' } }); const sid = String(login.headers['set-cookie']).split(';')[0]; const okR = await app.handle({ method: 'GET', url: '/session', headers: { Cookie: 'theme=dark; ' + sid } }); const badR = await app.handle({ method: 'GET', url: '/session', headers: { Cookie: 'theme=dark' } }); return { ok: okR.status === 200 && okR.body.username === 'grace' && badR.status === 401, message: JSON.stringify({ okR, badR }) };"
+        }
+      ]
+    },
+    {
+      "id": "cookie-logout",
+      "title": "POST /logout deletes session and expires cookie (Max-Age=0)",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "On POST /logout, delete cookies.sid from the sessions Map, set header set-cookie to 'sid=; Max-Age=0; HttpOnly; SameSite=Lax; Path=/', and return 200 { ok: true }.",
+      "hints": [
+        "Reuse your cookie parser helper to read cookies.sid.",
+        "Call sessions.delete(cookies.sid) if present.",
+        "Send Max-Age=0 so the browser removes the cookie immediately."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/sessions.js",
+      "explanation": "Logout should both revoke the server session record and instruct the browser to expire the cookie.",
+      "cases": [
+        {
+          "name": "Clears session so subsequent GET /session returns 401",
+          "assertCode": "const app = exported.buildSessionApp(); const login = await app.handle({ method: 'POST', url: '/login', body: { username: 'linus' } }); const sid = String(login.headers['set-cookie']).split(';')[0]; const out = await app.handle({ method: 'POST', url: '/logout', headers: { Cookie: sid } }); const after = await app.handle({ method: 'GET', url: '/session', headers: { Cookie: sid } }); return { ok: out.status === 200 && String(out.headers['set-cookie']).includes('Max-Age=0') && after.status === 401, message: JSON.stringify({ out, after }) };"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "project-url-shortener-api",
+  "track": "http-sim",
+  "title": "Project: Production URL Shortener API",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": ["idempotency-circuit-breaker"],
+  "outcomes": [
+    "Validate target URLs and generate unique short codes",
+    "Serve 302 redirects with Location headers and atomic click counting",
+    "Expose per-code analytics via GET /stats/:code"
+  ],
+  "scenario": "Capstone Backend Project: Build a complete URL shortener REST API with validation, redirects, and analytics.",
+  "sources": [
+    {
+      "title": "MDN: HTTP 302 Found",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Temporary redirect semantics with Location header"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why do URL shorteners often prefer 302 Found over 301 Moved Permanently when tracking click analytics?",
+      "options": [
+        "Browsers cache 301 redirects aggressively and bypass the server on repeat clicks, breaking analytics",
+        "301 redirects strip the Location header",
+        "302 redirects run faster than DNS lookups"
+      ],
+      "answerIndex": 0,
+      "explain": "302 redirects let the shortener observe and count subsequent visits."
+    }
+  ],
+  "files": [
+    {
+      "name": "shortener.js",
+      "language": "javascript",
+      "starterPath": "files/shortener.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-short-create",
+      "title": "POST /shorten validates URL and returns 201 { code, shortUrl }",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 35,
+      "brief": "Export buildShortenerApp() returning a createApp() instance. On POST /shorten with { url }, accept only URLs starting with 'http://' or 'https://' (else 400). Store { url, clicks: 0 } under a generated code and return 201 { code, shortUrl: '/' + code }.",
+      "hints": [
+        "Check typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://')).",
+        "Generate a base-36 code like 'c' + (++seq).toString(36).",
+        "Store in a Map keyed by code."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/shortener.js",
+      "explanation": "Validating URL schemes prevents javascript: XSS redirects.",
+      "cases": [
+        {
+          "name": "Rejects invalid URL schemes with 400 and creates short codes with 201",
+          "assertCode": "const app = exported.buildShortenerApp(); const bad = await app.handle({ method: 'POST', url: '/shorten', body: { url: 'javascript:alert(1)' } }); const good = await app.handle({ method: 'POST', url: '/shorten', body: { url: 'https://example.com' } }); return { ok: bad.status === 400 && good.status === 201 && Boolean(good.body.code), message: JSON.stringify({ bad, good }) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-short-redirect",
+      "title": "GET /:code redirects (302) with Location and increments clicks",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On GET /:code, return 404 if unknown. Otherwise increment entry.clicks, set Location header to entry.url, and respond with status 302.",
+      "hints": [
+        "Look up store.get(req.params.code).",
+        "Call res.set('location', entry.url).",
+        "Return res.status(302).send('')."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/shortener.js",
+      "explanation": "Incrementing clicks inside the redirect handler records every visit cleanly.",
+      "cases": [
+        {
+          "name": "Returns 302 Location for valid code and 404 for unknown code",
+          "assertCode": "const app = exported.buildShortenerApp(); const c = await app.handle({ method: 'POST', url: '/shorten', body: { url: 'https://algonova.dev' } }); const r = await app.handle({ method: 'GET', url: '/' + c.body.code }); const miss = await app.handle({ method: 'GET', url: '/nope' }); return { ok: r.status === 302 && r.headers.location === 'https://algonova.dev' && miss.status === 404, message: JSON.stringify({ r, miss }) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-short-stats",
+      "title": "GET /stats/:code returns { url, clicks }",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Register GET /stats/:code (before or safely matching) returning 200 { url, clicks } for known codes or 404 if missing.",
+      "hints": [
+        "Register GET /stats/:code cleanly so it does not collide with /:code.",
+        "Return { url: entry.url, clicks: entry.clicks } with status 200.",
+        "Return 404 when not found."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/shortener.js",
+      "explanation": "Registering specific routes before catch-all param routes prevents accidental shadowing.",
+      "cases": [
+        {
+          "name": "Tracks click count accurately across multiple redirects",
+          "assertCode": "const app = exported.buildShortenerApp(); const c = await app.handle({ method: 'POST', url: '/shorten', body: { url: 'https://example.org' } }); await app.handle({ method: 'GET', url: '/' + c.body.code }); await app.handle({ method: 'GET', url: '/' + c.body.code }); const st = await app.handle({ method: 'GET', url: '/stats/' + c.body.code }); return { ok: st.status === 200 && st.body.url === 'https://example.org' && st.body.clicks === 2, message: JSON.stringify(st) };"
+        }
+      ]
+    }
+  ]
+}

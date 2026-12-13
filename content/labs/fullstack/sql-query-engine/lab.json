@@ -1,0 +1,112 @@
+{
+  "id": "sql-query-engine",
+  "track": "fullstack",
+  "title": "SQL Mastery: Joins, GROUP BY & Window Rank",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Implement hash-indexed INNER JOIN in O(n + m) time",
+    "Aggregate grouped rows into count, sum, and avg summaries",
+    "Partition and rank rows like SQL ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)"
+  ],
+  "scenario": "Learn how relational databases actually execute INNER JOIN, GROUP BY, and window functions under the hood by implementing them in JS.",
+  "sources": [
+    {
+      "title": "PostgreSQL Docs: Window Functions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "licence": "PostgreSQL",
+      "usage": "Join, aggregation, and window ranking semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why does indexing the smaller table in a Map turn INNER JOIN from O(n * m) into O(n + m)?",
+      "options": [
+        "Each row from the other table looks up matching join keys in O(1) instead of scanning every row",
+        "It deletes unmatched rows before reading them",
+        "Map automatically runs queries on the GPU"
+      ],
+      "answerIndex": 0,
+      "explain": "Hash joins avoid nested loops by bucketing rows by join key."
+    }
+  ],
+  "files": [
+    {
+      "name": "sql-engine.js",
+      "language": "javascript",
+      "starterPath": "files/sql-engine.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sql-inner-join",
+      "title": "Implement hash innerJoin(left, right, leftKey, rightKey)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export innerJoin(left, right, leftKey, rightKey) returning merged objects { ...l, ...r } for every matching pair where l[leftKey] === r[rightKey], using a hash index (Map) over `right`.",
+      "hints": [
+        "Build a Map of rightKey -> array of right rows.",
+        "Iterate left rows and emit { ...l, ...r } for each match in the bucket.",
+        "Skip rows with no matches."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/sql-engine.js",
+      "explanation": "Hash join mirrors how PostgreSQL and MySQL join large unsorted tables efficiently.",
+      "cases": [
+        {
+          "name": "Joins matching rows and excludes unmatched ones",
+          "assertCode": "const users = [{ id: 1, name: 'Ana' }, { id: 2, name: 'Bo' }]; const orders = [{ orderId: 10, userId: 1, total: 50 }, { orderId: 11, userId: 3, total: 20 }]; const res = exported.innerJoin(users, orders, 'id', 'userId'); return { ok: res.length === 1 && res[0].name === 'Ana' && res[0].total === 50, message: JSON.stringify(res) };"
+        }
+      ]
+    },
+    {
+      "id": "sql-group-by",
+      "title": "Implement groupAndAggregate(rows, groupKey, valueKey)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export groupAndAggregate(rows, groupKey, valueKey) returning an object mapping each group value to { count, sum, avg }.",
+      "hints": [
+        "Accumulate count and sum per group key.",
+        "Compute avg = sum / count after aggregating.",
+        "Return a plain object keyed by group value."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/sql-engine.js",
+      "explanation": "GROUP BY collapses rows sharing the same key into summary metrics.",
+      "cases": [
+        {
+          "name": "Computes count, sum, and avg per group",
+          "assertCode": "const rows = [{ dept: 'eng', sal: 100 }, { dept: 'eng', sal: 200 }, { dept: 'ops', sal: 80 }]; const out = exported.groupAndAggregate(rows, 'dept', 'sal'); return { ok: out.eng.count === 2 && out.eng.sum === 300 && out.eng.avg === 150 && out.ops.avg === 80, message: JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "sql-window-rank",
+      "title": "Implement windowRowNumber(rows, partitionKey, orderKey)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export windowRowNumber(rows, partitionKey, orderKey) returning new row objects with `rowNum` starting at 1 per partition, ordered descending by `orderKey`.",
+      "hints": [
+        "Group rows by row[partitionKey] using a Map.",
+        "Sort each partition descending by orderKey.",
+        "Emit { ...row, rowNum: i + 1 } without mutating inputs."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/sql-engine.js",
+      "explanation": "Window functions compute rankings per partition while keeping every original row intact.",
+      "cases": [
+        {
+          "name": "Assigns descending rowNum independently per partition",
+          "assertCode": "const rows = [{ dept: 'eng', score: 80 }, { dept: 'eng', score: 95 }, { dept: 'ops', score: 70 }]; const out = exported.windowRowNumber(rows, 'dept', 'score'); const topEng = out.find((r) => r.dept === 'eng' && r.rowNum === 1); const topOps = out.find((r) => r.dept === 'ops' && r.rowNum === 1); return { ok: topEng && topEng.score === 95 && topOps && topOps.score === 70, message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

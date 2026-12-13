@@ -1,0 +1,112 @@
+{
+  "id": "js-async-event-loop",
+  "track": "fullstack",
+  "title": "JS Async: Promise.all, Emitter & Pipe",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["js-core-deep-dive"],
+  "outcomes": [
+    "Implement Promise.all preserving result ordering and fail-fast rejection",
+    "Build a Node-style EventEmitter with on, off, once, and emit",
+    "Compose asynchronous middleware transforms with pipeAsync"
+  ],
+  "scenario": "Async coordination and event buses underpin Node.js streams, browser APIs, and modern JS runtimes.",
+  "sources": [
+    {
+      "title": "MDN: Promise.all()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Order-preserving parallel resolution semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "In Promise.all([p1, p2]), if p2 resolves before p1, what order are the values returned in?",
+      "options": [
+        "[valueOfP1, valueOfP2] — matching the input array order",
+        "[valueOfP2, valueOfP1] — matching completion order",
+        "Only the fastest resolved value"
+      ],
+      "answerIndex": 0,
+      "explain": "Results are written by input index i, not by completion time."
+    }
+  ],
+  "files": [
+    {
+      "name": "async-emitter.js",
+      "language": "javascript",
+      "starterPath": "files/async-emitter.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "custom-promise-all",
+      "title": "Implement promiseAll(items)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export promiseAll(items) returning a Promise that resolves to an array of results in input order (including non-promise values and empty arrays), and rejects immediately on the first rejection.",
+      "hints": [
+        "If items.length === 0 resolve immediately with [].",
+        "Wrap each item with Promise.resolve(item) and store results[i] = val.",
+        "Track remaining count and resolve when remaining === 0."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-emitter.js",
+      "explanation": "Index-based writes preserve order even when promises finish out of sequence.",
+      "cases": [
+        {
+          "name": "Preserves input order across async timers and rejects on failure",
+          "assertCode": "const slow = new Promise((r) => setTimeout(() => r('a'), 25)); const fast = new Promise((r) => setTimeout(() => r('b'), 5)); const out = await exported.promiseAll([slow, fast, 'c']); const bad = Promise.reject(new Error('boom')); bad.catch(() => {}); let rejected = false; try { await exported.promiseAll([Promise.resolve(1), bad]); } catch (e) { rejected = e.message === 'boom'; } return { ok: JSON.stringify(out) === '[\"a\",\"b\",\"c\"]' && rejected, message: JSON.stringify({ out, rejected }) };"
+        }
+      ]
+    },
+    {
+      "id": "node-event-emitter",
+      "title": "Implement createEventEmitter() with on, off, once, emit",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createEventEmitter() returning { on(event, fn), off(event, fn), once(event, fn), emit(event, ...args) }.",
+      "hints": [
+        "Store event -> Set of listeners in a Map.",
+        "In once(event, fn), register a wrapper that removes itself then calls fn(...args).",
+        "Iterate over Array.from(set) inside emit so once removals do not skip listeners."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-emitter.js",
+      "explanation": "Snapshotting listeners on emit prevents mutation bugs when once() unsubscribes mid-dispatch.",
+      "cases": [
+        {
+          "name": "Handles on, once, off, and multi-arg emit cleanly",
+          "assertCode": "const ee = exported.createEventEmitter(); const log = []; const h = (x) => log.push('on:' + x); ee.on('msg', h); ee.once('msg', (x) => log.push('once:' + x)); ee.emit('msg', 1); ee.emit('msg', 2); ee.off('msg', h); ee.emit('msg', 3); return { ok: JSON.stringify(log) === '[\"on:1\",\"once:1\",\"on:2\"]', message: JSON.stringify(log) };"
+        }
+      ]
+    },
+    {
+      "id": "pipe-async",
+      "title": "Implement pipeAsync(...fns)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export pipeAsync(...fns) returning an async function (input) that passes the awaited output of each function into the next.",
+      "hints": [
+        "Start with let val = input.",
+        "Loop for (const fn of fns) val = await fn(val).",
+        "Return val."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/async-emitter.js",
+      "explanation": "Sequential async composition makes ETL and middleware chains easy to read and test.",
+      "cases": [
+        {
+          "name": "Chains sync and async functions left-to-right",
+          "assertCode": "const run = exported.pipeAsync((x) => x + 1, async (x) => x * 3, (x) => x - 2); const res = await run(4); return { ok: res === 13, message: 'res=' + res };"
+        }
+      ]
+    }
+  ]
+}

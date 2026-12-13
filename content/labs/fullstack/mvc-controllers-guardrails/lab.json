@@ -1,0 +1,112 @@
+{
+  "id": "mvc-controllers-guardrails",
+  "track": "fullstack",
+  "title": "MVC Controllers, Schema Validation & Role Guards",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["node-express-patterns"],
+  "outcomes": [
+    "Enforce runtime input guardrails with a reusable schema validator",
+    "Separate HTTP controller logic from business services",
+    "Protect routes with role-based authorization guard middleware"
+  ],
+  "scenario": "Clean backend architecture splits requests into guards (auth/role), schema validation, thin controllers, and testable services.",
+  "sources": [
+    {
+      "title": "OWASP: Access Control Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Fail-closed role guards and input validation"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why keep controllers thin and delegate business rules to a service layer?",
+      "options": [
+        "Services become easy to unit-test without mocking HTTP req/res objects",
+        "Controllers cannot use async/await in JavaScript",
+        "Services automatically bypass authentication guards"
+      ],
+      "answerIndex": 0,
+      "explain": "Decoupling HTTP transport from domain logic improves testability and reuse across CLI/jobs/APIs."
+    }
+  ],
+  "files": [
+    {
+      "name": "controllers.js",
+      "language": "javascript",
+      "starterPath": "files/controllers.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "schema-guardrail",
+      "title": "Implement validatePayload(payload, schema)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export validatePayload(payload, schema) where schema maps field -> { required, type, minLength }. Return { ok: true, errors: [] } when valid, or { ok: false, errors: [...] } listing invalid field names.",
+      "hints": [
+        "Check rule.required when value is undefined, null, or ''.",
+        "Check typeof value !== rule.type when rule.type is set and value is present.",
+        "Check value.length < rule.minLength for strings."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/controllers.js",
+      "explanation": "Validating input at the boundary prevents malformed data from reaching services or databases.",
+      "cases": [
+        {
+          "name": "Flags missing required fields, wrong types, and short strings",
+          "assertCode": "const schema = { title: { required: true, type: 'string', minLength: 3 }, age: { type: 'number' } }; const bad = exported.validatePayload({ title: 'hi', age: 'nope' }, schema); const good = exported.validatePayload({ title: 'hello', age: 20 }, schema); return { ok: bad.ok === false && bad.errors.includes('title') && bad.errors.includes('age') && good.ok === true && good.errors.length === 0, message: JSON.stringify({ bad, good }) };"
+        }
+      ]
+    },
+    {
+      "id": "mvc-controller",
+      "title": "Implement createUserController(service)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createUserController(service) returning async { getById(req) } returning { status: 200, body: user } on success, { status: 400, body: { error: 'bad_id' } } if !req.params?.id, and { status: 404, body: { error: 'not_found' } } when service.findById(id) returns null.",
+      "hints": [
+        "Check !req || !req.params || !req.params.id first for 400.",
+        "Await service.findById(req.params.id).",
+        "Return 404 if result is null/undefined, else 200."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/controllers.js",
+      "explanation": "A thin controller translates HTTP inputs/outputs while keeping data access inside the service.",
+      "cases": [
+        {
+          "name": "Maps missing param to 400, missing user to 404, and match to 200",
+          "assertCode": "const ctrl = exported.createUserController({ findById: async (id) => (id === '1' ? { id: '1', name: 'Ada' } : null) }); const r400 = await ctrl.getById({ params: {} }); const r404 = await ctrl.getById({ params: { id: '9' } }); const r200 = await ctrl.getById({ params: { id: '1' } }); return { ok: r400.status === 400 && r404.status === 404 && r200.status === 200 && r200.body.name === 'Ada', message: JSON.stringify({ r400, r404, r200 }) };"
+        }
+      ]
+    },
+    {
+      "id": "role-guard-mw",
+      "title": "Implement createRoleGuard(allowedRoles)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export createRoleGuard(allowedRoles) returning (req, res, next) middleware. Return 401 { error: 'unauthenticated' } if !req.user, 403 { error: 'forbidden' } if !allowedRoles.includes(req.user.role), else call next().",
+      "hints": [
+        "Fail closed when req.user or req.user.role is missing.",
+        "Use res.status(401).json(...) and res.status(403).json(...).",
+        "Call next() only when the role is explicitly allowlisted."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/controllers.js",
+      "explanation": "Fail-closed RBAC guards separate authentication (401) from authorization (403).",
+      "cases": [
+        {
+          "name": "Enforces 401, 403, and calls next() for allowed roles",
+          "assertCode": "const guard = exported.createRoleGuard(['admin']); const mkRes = () => { const out = { status: 0, body: null }; return { out, status(c) { out.status = c; return this; }, json(b) { out.body = b; return this; } }; }; const r1 = mkRes(); let n1 = false; guard({}, r1, () => { n1 = true; }); const r2 = mkRes(); let n2 = false; guard({ user: { role: 'viewer' } }, r2, () => { n2 = true; }); const r3 = mkRes(); let n3 = false; guard({ user: { role: 'admin' } }, r3, () => { n3 = true; }); return { ok: r1.out.status === 401 && !n1 && r2.out.status === 403 && !n2 && n3 === true, message: JSON.stringify({ r1: r1.out, r2: r2.out, n3 }) };"
+        }
+      ]
+    }
+  ]
+}

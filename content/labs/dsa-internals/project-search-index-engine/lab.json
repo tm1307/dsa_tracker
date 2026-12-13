@@ -1,0 +1,112 @@
+{
+  "id": "project-search-index-engine",
+  "track": "dsa-internals",
+  "title": "Project: In-Memory Search & Ranking Engine",
+  "level": "Hard",
+  "estMinutes": 40,
+  "prerequisites": ["tries-and-autocomplete", "heaps-and-union-find"],
+  "outcomes": [
+    "Build an inverted index mapping words to document term frequencies",
+    "Rank multi-word queries by combined term frequency score",
+    "Combine the inverted index with prefix autocomplete"
+  ],
+  "scenario": "Capstone DS Project: Build a tiny Elasticsearch-style search engine combining a Hash Map inverted index with prefix suggestions.",
+  "sources": [
+    {
+      "title": "Inverted Index",
+      "url": "https://en.wikipedia.org/wiki/Inverted_index",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Term-to-document frequency postings lists"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why do search engines use an inverted index (term -> docs) instead of scanning every document on each query?",
+      "options": [
+        "Looking up a term in the postings map skips all documents that do not contain the term",
+        "Inverted indexes compress images automatically",
+        "Scanning every document cannot handle spaces"
+      ],
+      "answerIndex": 0,
+      "explain": "Postings lists reduce query work from all N documents down to only matching candidates."
+    }
+  ],
+  "files": [
+    {
+      "name": "search-engine.js",
+      "language": "javascript",
+      "starterPath": "files/search-engine.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "proj-search-index",
+      "title": "Implement addDocument(id, text) populating inverted index",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createSearchEngine() returning { addDocument(id, text), search(query, limit), suggest(prefix, limit) }. Tokenize lowercase alphanumeric words and record term frequencies inside an inverted index Map<term, Map<docId, freq>>.",
+      "hints": [
+        "Tokenize with String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [].",
+        "Store term -> Map(docId -> count) in invertedIndex.",
+        "Also store unique terms in a Set for prefix suggestions."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/search-engine.js",
+      "explanation": "An inverted index turns full-text keyword lookup into fast hash lookups.",
+      "cases": [
+        {
+          "name": "Indexes documents and returns matching doc IDs via search",
+          "assertCode": "const se = exported.createSearchEngine(); se.addDocument('d1', 'binary tree traversal'); se.addDocument('d2', 'hash map lookup'); const res = se.search('tree', 5); return { ok: res.length === 1 && res[0] === 'd1', message: JSON.stringify(res) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-search-rank",
+      "title": "Implement ranked multi-term search(query, limit)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 40,
+      "brief": "Accumulate term-frequency scores across all query terms for each candidate doc, sort descending by score (breaking ties lexicographically by docId), and return up to `limit` doc IDs.",
+      "hints": [
+        "Use a scores Map<docId, totalScore>.",
+        "For each query token, add freq from invertedIndex.get(token).",
+        "Sort entries by b[1] - a[1] || a[0].localeCompare(b[0])."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/search-engine.js",
+      "explanation": "Summing term frequencies ranks documents matching more query terms and higher repetitions first.",
+      "cases": [
+        {
+          "name": "Ranks higher-frequency and multi-term matches first",
+          "assertCode": "const se = exported.createSearchEngine(); se.addDocument('d1', 'graph dfs'); se.addDocument('d2', 'graph bfs graph shortest path'); se.addDocument('d3', 'array sort'); const res = se.search('graph bfs', 2); return { ok: JSON.stringify(res) === '[\"d2\",\"d1\"]', message: JSON.stringify(res) };"
+        }
+      ]
+    },
+    {
+      "id": "proj-search-suggest",
+      "title": "Implement sorted prefix suggest(prefix, limit)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Return up to `limit` indexed vocabulary terms starting with lowercase `prefix`, sorted alphabetically.",
+      "hints": [
+        "Lowercase the prefix first.",
+        "Filter vocabulary terms with term.startsWith(p).",
+        "Sort and slice(0, limit)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/search-engine.js",
+      "explanation": "Prefix suggestions let users discover indexed terms before running full search queries.",
+      "cases": [
+        {
+          "name": "Returns alphabetically sorted prefix suggestions",
+          "assertCode": "const se = exported.createSearchEngine(); se.addDocument('d1', 'stack string sort search tree'); const s = se.suggest('st', 3); return { ok: JSON.stringify(s) === '[\"stack\",\"string\"]', message: JSON.stringify(s) };"
+        }
+      ]
+    }
+  ]
+}

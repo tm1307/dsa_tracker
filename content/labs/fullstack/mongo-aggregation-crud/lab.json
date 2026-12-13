@@ -1,0 +1,112 @@
+{
+  "id": "mongo-aggregation-crud",
+  "track": "fullstack",
+  "title": "MongoDB: Query Operators & Aggregation Pipeline",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Evaluate Mongo-style filter operators ($gt, $gte, $lt, $in, $eq)",
+    "Apply include/exclude field projections cleanly",
+    "Chain $match, $group, $sort, and $limit aggregation stages"
+  ],
+  "scenario": "Practice MongoDB document querying and aggregation pipeline semantics directly in the browser with zero external database setup.",
+  "sources": [
+    {
+      "title": "MongoDB Docs: Aggregation Pipeline",
+      "url": "https://www.mongodb.com/docs/manual/core/aggregation-pipeline/",
+      "licence": "Reference",
+      "usage": "$match, $group, $sort, and $limit stage semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why should $match generally appear as early as possible in a MongoDB aggregation pipeline?",
+      "options": [
+        "Filtering early shrinks the documents passed to expensive stages like $group and $sort",
+        "$match can only run before $limit by syntax rule",
+        "$sort automatically deletes unmatched documents"
+      ],
+      "answerIndex": 0,
+      "explain": "Early $match reduces memory/CPU usage and lets MongoDB leverage indexes."
+    }
+  ],
+  "files": [
+    {
+      "name": "mongo-sim.js",
+      "language": "javascript",
+      "starterPath": "files/mongo-sim.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "mongo-match",
+      "title": "Implement matchDoc(doc, query) supporting $eq/$gt/$gte/$lt/$in",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export matchDoc(doc, query) returning true iff doc satisfies every field condition in query. Support direct equality values as well as operator objects { $eq, $gt, $gte, $lt, $in }.",
+      "hints": [
+        "Loop Object.entries(query || {}).",
+        "If condition is a plain object (non-null, non-array), evaluate each operator ($eq, $gt, $gte, $lt, $in).",
+        "Otherwise compare doc[field] === cond."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/mongo-sim.js",
+      "explanation": "MongoDB filter predicates compose field-level conditions with implicit logical AND.",
+      "cases": [
+        {
+          "name": "Evaluates equality, range, and $in operators correctly",
+          "assertCode": "const doc = { role: 'eng', age: 27, city: 'BLR' }; return { ok: exported.matchDoc(doc, { role: 'eng', age: { $gte: 25, $lt: 30 }, city: { $in: ['BLR', 'DEL'] } }) && !exported.matchDoc(doc, { age: { $gt: 30 } }), message: 'matchDoc mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "mongo-project",
+      "title": "Implement projectDoc(doc, projection)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export projectDoc(doc, projection). If any key has value 1, return only those keys (include mode). Otherwise copy all keys except those marked 0 (exclude mode).",
+      "hints": [
+        "Check const includeMode = Object.values(projection).some((v) => v === 1).",
+        "In include mode, copy only keys where projection[k] === 1 and k exists on doc.",
+        "In exclude mode, omit keys where projection[k] === 0."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/mongo-sim.js",
+      "explanation": "Projections cut payload size by stripping unnecessary fields before network transfer.",
+      "cases": [
+        {
+          "name": "Supports both include (1) and exclude (0) projections",
+          "assertCode": "const d = { _id: 1, name: 'Ada', secret: 'xyz' }; const inc = exported.projectDoc(d, { name: 1 }); const exc = exported.projectDoc(d, { secret: 0 }); return { ok: JSON.stringify(inc) === '{\"name\":\"Ada\"}' && JSON.stringify(exc) === '{\"_id\":1,\"name\":\"Ada\"}', message: JSON.stringify({ inc, exc }) };"
+        }
+      ]
+    },
+    {
+      "id": "mongo-pipeline",
+      "title": "Implement runPipeline(docs, stages) for $match/$sort/$limit",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export runPipeline(docs, stages) executing an array of stage objects sequentially: { $match }, { $sort: { field: 1 | -1 } }, and { $limit: n }.",
+      "hints": [
+        "Start with let current = docs.slice().",
+        "Handle stage.$match using matchDoc(d, stage.$match).",
+        "For stage.$sort, sort by first key and direction (1 asc, -1 desc); for stage.$limit, slice(0, n)."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/mongo-sim.js",
+      "explanation": "Aggregation pipelines process documents as a composable stream of stage transformations.",
+      "cases": [
+        {
+          "name": "Chains $match, $sort, and $limit stages in order",
+          "assertCode": "const docs = [{ name: 'a', score: 40, active: true }, { name: 'b', score: 90, active: true }, { name: 'c', score: 75, active: false }, { name: 'd', score: 60, active: true }]; const out = exported.runPipeline(docs, [{ $match: { active: true } }, { $sort: { score: -1 } }, { $limit: 2 }]); return { ok: out.length === 2 && out[0].name === 'b' && out[1].name === 'd', message: JSON.stringify(out) };"
+        }
+      ]
+    }
+  ]
+}

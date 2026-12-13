@@ -1,0 +1,112 @@
+{
+  "id": "forms-events-components",
+  "track": "fullstack",
+  "title": "Components, Events & Controlled Forms",
+  "level": "Beginner",
+  "estMinutes": 25,
+  "prerequisites": [],
+  "outcomes": [
+    "Manage controlled form values, touched fields, and validation errors",
+    "Model accessible keyboard-navigable Tabs component state",
+    "Dispatch UI actions cleanly via event delegation"
+  ],
+  "scenario": "Every interactive UI boils down to controlled component state, form validation, and predictable event dispatch.",
+  "sources": [
+    {
+      "title": "MDN: Client-side Form Validation",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Controlled form state and inline validation"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What makes a form input 'controlled' in modern component frameworks?",
+      "options": [
+        "Component state is the single source of truth for the input's value, updated via an onChange handler",
+        "The browser ignores user typing completely",
+        "The input can only accept numeric characters"
+      ],
+      "answerIndex": 0,
+      "explain": "Keeping form values in state makes live validation, resets, and derived UI trivial."
+    }
+  ],
+  "files": [
+    {
+      "name": "ui-state.js",
+      "language": "javascript",
+      "starterPath": "files/ui-state.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "controlled-form",
+      "title": "Implement createFormState(initialValues, validate)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createFormState(initialValues, validate) returning { getState(), handleChange(field, value), handleSubmit(onValid) }. Track values, errors, and touched. handleSubmit validates all fields, marks them touched, calls onValid(values) only when errors is empty, and returns boolean validity.",
+      "hints": [
+        "Copy initialValues so caller state is not mutated.",
+        "On handleChange, update values[field] and touched[field] = true, and recompute errors.",
+        "On handleSubmit, validate all fields and return Object.keys(errors).length === 0."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ui-state.js",
+      "explanation": "Separating values, touched, and errors gives clean UX without showing errors before the user interacts.",
+      "cases": [
+        {
+          "name": "Blocks submit when invalid and calls onValid with values when valid",
+          "assertCode": "let submitted = null; const validate = (v) => { const e = {}; if (!v.email || !v.email.includes('@')) e.email = 'Invalid'; return e; }; const f = exported.createFormState({ email: '' }, validate); const bad = f.handleSubmit((v) => { submitted = v; }); const err = f.getState().errors.email; f.handleChange('email', 'a@b.co'); const ok = f.handleSubmit((v) => { submitted = v; }); return { ok: bad === false && err === 'Invalid' && ok === true && submitted.email === 'a@b.co', message: JSON.stringify({ bad, err, ok, submitted }) };"
+        }
+      ]
+    },
+    {
+      "id": "tabs-component-state",
+      "title": "Implement createTabsState(tabIds, initialId)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export createTabsState(tabIds, initialId) returning { activeId(), select(id), onKeyDown(key) }. Support ArrowRight (next wrapping), ArrowLeft (prev wrapping), Home (first), and End (last).",
+      "hints": [
+        "Find idx = tabIds.indexOf(current).",
+        "Use (idx + 1) % tabIds.length for ArrowRight and (idx - 1 + tabIds.length) % tabIds.length for ArrowLeft.",
+        "Ignore select(id) if id is not in tabIds."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ui-state.js",
+      "explanation": "Keyboard arrow navigation matches the WAI-ARIA Tabs authoring pattern.",
+      "cases": [
+        {
+          "name": "Wraps cleanly on ArrowRight/ArrowLeft and jumps on Home/End",
+          "assertCode": "const t = exported.createTabsState(['overview', 'tasks', 'hints'], 'overview'); t.onKeyDown('ArrowLeft'); const a = t.activeId(); t.onKeyDown('ArrowRight'); const b = t.activeId(); t.onKeyDown('End'); const c = t.activeId(); t.onKeyDown('Home'); const d = t.activeId(); return { ok: a === 'hints' && b === 'overview' && c === 'hints' && d === 'overview', message: JSON.stringify({ a, b, c, d }) };"
+        }
+      ]
+    },
+    {
+      "id": "event-delegator",
+      "title": "Implement createActionDelegator(handlers)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export createActionDelegator(handlers) returning dispatch(event) that reads event.action, invokes handlers[event.action](event.payload) if registered and returns true, otherwise returns false.",
+      "hints": [
+        "Check event && event.action and Object.prototype.hasOwnProperty.call(handlers, event.action).",
+        "Invoke handlers[event.action](event.payload).",
+        "Return true when handled, false otherwise."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/ui-state.js",
+      "explanation": "Delegating actions through a single dispatch map avoids binding separate listeners to every child element.",
+      "cases": [
+        {
+          "name": "Routes known actions with payload and ignores unknown actions",
+          "assertCode": "const seen = []; const d = exported.createActionDelegator({ save: (p) => seen.push(p.id) }); const r1 = d({ action: 'save', payload: { id: 7 } }); const r2 = d({ action: 'unknown', payload: {} }); return { ok: r1 === true && r2 === false && JSON.stringify(seen) === '[7]', message: JSON.stringify({ r1, r2, seen }) };"
+        }
+      ]
+    }
+  ]
+}

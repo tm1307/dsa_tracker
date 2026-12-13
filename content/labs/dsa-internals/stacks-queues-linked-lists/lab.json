@@ -1,0 +1,112 @@
+{
+  "id": "stacks-queues-linked-lists",
+  "track": "dsa-internals",
+  "title": "Stacks, Monotonic Stack & Linked Lists",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Validate nested delimiters using a LIFO stack",
+    "Find next-warmer days in O(n) with a monotonic decreasing stack",
+    "Reverse a singly linked list iteratively in O(1) extra space"
+  ],
+  "scenario": "Stacks and linked lists turn tricky parsing, lookahead, and pointer-rewiring problems into clean single-pass algorithms.",
+  "sources": [
+    {
+      "title": "Stack (Abstract Data Type)",
+      "url": "https://en.wikipedia.org/wiki/Stack_(abstract_data_type)",
+      "licence": "CC BY-SA 4.0",
+      "usage": "LIFO bracket matching and monotonic stack"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What invariant does a monotonic decreasing stack store for Daily Temperatures?",
+      "options": [
+        "Indices whose temperatures are in non-increasing order, waiting for a warmer day",
+        "All previously seen temperatures sorted ascending",
+        "Only even-indexed days"
+      ],
+      "answerIndex": 0,
+      "explain": "Whenever a warmer day arrives, all cooler indices on top of the stack get resolved and popped immediately."
+    }
+  ],
+  "files": [
+    {
+      "name": "stacks-lists.js",
+      "language": "javascript",
+      "starterPath": "files/stacks-lists.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "valid-brackets",
+      "title": "Implement isValidBrackets(s)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export isValidBrackets(s) returning true iff (), [], and {} brackets are properly nested and closed.",
+      "hints": [
+        "Push opening brackets onto a stack array.",
+        "On closing brackets, verify stack.pop() equals the matching opener.",
+        "Return stack.length === 0 at the end to reject unclosed openers."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/stacks-lists.js",
+      "explanation": "A LIFO stack ensures the most recently opened bracket is always closed first.",
+      "cases": [
+        {
+          "name": "Accepts balanced strings and rejects mismatched or unclosed ones",
+          "assertCode": "return { ok: exported.isValidBrackets('()[]{}') && exported.isValidBrackets('{[()]}') && !exported.isValidBrackets('(]') && !exported.isValidBrackets('((('), message: 'Bracket check failed' };"
+        }
+      ]
+    },
+    {
+      "id": "daily-temperatures",
+      "title": "Implement dailyTemperatures(temps)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export dailyTemperatures(temps) returning an array where out[i] is how many days until a warmer temperature (or 0 if none).",
+      "hints": [
+        "Keep a stack of unresolved indices.",
+        "While stack is non-empty and temps[i] > temps[top], pop idx and set out[idx] = i - idx.",
+        "Initialize out with new Array(temps.length).fill(0) for unresolved days."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/stacks-lists.js",
+      "explanation": "Each index is pushed and popped at most once, solving next-greater-element in O(n).",
+      "cases": [
+        {
+          "name": "Computes exact wait days for warmer temperatures",
+          "assertCode": "const out = exported.dailyTemperatures([73, 74, 75, 71, 69, 72, 76, 73]); return { ok: JSON.stringify(out) === '[1,1,4,2,1,1,0,0]', message: JSON.stringify(out) };"
+        }
+      ]
+    },
+    {
+      "id": "reverse-linked-list",
+      "title": "Implement reverseLinkedList(head)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export reverseLinkedList(head) where nodes are { val, next }. Reverse pointers in-place iteratively and return the new head (or null).",
+      "hints": [
+        "Maintain prev = null and curr = head.",
+        "Save next = curr.next, point curr.next = prev, advance prev = curr and curr = next.",
+        "Return prev as the new head when curr reaches null."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/stacks-lists.js",
+      "explanation": "Three-pointer iterative reversal runs in O(n) time and O(1) space.",
+      "cases": [
+        {
+          "name": "Reverses 1 -> 2 -> 3 to 3 -> 2 -> 1 and handles null",
+          "assertCode": "const n3 = { val: 3, next: null }; const n2 = { val: 2, next: n3 }; const n1 = { val: 1, next: n2 }; const rev = exported.reverseLinkedList(n1); return { ok: rev && rev.val === 3 && rev.next.val === 2 && rev.next.next.val === 1 && rev.next.next.next === null && exported.reverseLinkedList(null) === null, message: 'List reversal mismatch' };"
+        }
+      ]
+    }
+  ]
+}

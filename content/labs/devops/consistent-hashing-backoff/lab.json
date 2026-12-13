@@ -1,0 +1,114 @@
+{
+  "id": "consistent-hashing-backoff",
+  "track": "devops",
+  "title": "Consistent Hashing, Bloom Filter & Backoff",
+  "level": "Hard",
+  "estMinutes": 35,
+  "prerequisites": [
+    "healthchecks-ci-gates"
+  ],
+  "outcomes": [
+    "Route keys across shards with virtual nodes on a consistent hash ring",
+    "Implement a space-efficient Bloom filter for probabilistic membership tests",
+    "Compute capped exponential backoff delays"
+  ],
+  "scenario": "Distributed caches, CDNs, and SRE retry policies rely on compact data structures like consistent hash rings and Bloom filters.",
+  "sources": [
+    {
+      "title": "Consistent Hashing and Random Trees",
+      "url": "https://en.wikipedia.org/wiki/Consistent_hashing",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Virtual node hash ring routing"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "What is guaranteed when a Bloom filter returns false for an item?",
+      "options": [
+        "The item is definitely not in the set (zero false negatives)",
+        "The item is probably in the set",
+        "The filter has overflowed"
+      ],
+      "answerIndex": 0,
+      "explain": "Bloom filters can have false positives due to bit collisions, never false negatives."
+    }
+  ],
+  "files": [
+    {
+      "name": "distributed.js",
+      "language": "javascript",
+      "starterPath": "files/distributed.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "consistent-hash-ring",
+      "title": "Implement createHashRing(nodes, replicas)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Hard",
+      "xp": 45,
+      "brief": "Export createHashRing(nodes, replicas = 3) returning { getNode(key), addNode(node) }. Hash virtual nodes `node#i` onto a sorted ring and use binary search to pick the first ring entry >= hash(key), wrapping around to index 0.",
+      "hints": [
+        "Write a simple deterministic 32-bit FNV-1a hash function.",
+        "Keep ring sorted ascending by hash.",
+        "Binary search for the first slot.hash >= target; wrap to ring[0] if past the end."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/distributed.js",
+      "explanation": "Adding a node only remaps ~1/N of keys instead of reshuffling the entire keyspace.",
+      "cases": [
+        {
+          "name": "Routes deterministically and minimizes remapping when adding a node",
+          "assertCode": "const r1 = exported.createHashRing(['n1', 'n2', 'n3'], 8); const r2 = exported.createHashRing(['n1', 'n2', 'n3'], 8); r2.addNode('n4'); let same = 0; for (let i = 0; i < 100; i++) { const k = 'key-' + i; if (r1.getNode(k) === r2.getNode(k)) same++; } return { ok: r1.getNode('abc') === r1.getNode('abc') && ['n1', 'n2', 'n3'].includes(r1.getNode('abc')) && same >= 50 && same < 100, message: 'same=' + same + '/100' };"
+        }
+      ]
+    },
+    {
+      "id": "bloom-filter",
+      "title": "Implement createBloomFilter(bitSize)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createBloomFilter(bitSize = 128) returning { add(item), mightContain(item) }. Use a Uint8Array/boolean array and 3 independent hash positions modulo bitSize.",
+      "hints": [
+        "Combine two hash functions with h(i) = (h1 + i * h2) % bitSize.",
+        "add(item) sets all 3 bit positions to 1.",
+        "mightContain(item) returns true only if all 3 positions are 1."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/distributed.js",
+      "explanation": "Bloom filters check membership in O(k) time using tiny fixed memory with zero false negatives.",
+      "cases": [
+        {
+          "name": "Returns true for inserted items and false for unseen items",
+          "assertCode": "const bf = exported.createBloomFilter(256); bf.add('alpha'); bf.add('beta'); bf.add('gamma'); return { ok: bf.mightContain('alpha') && bf.mightContain('beta') && bf.mightContain('gamma') && !bf.mightContain('delta-unseen-999'), message: 'Bloom check failed' };"
+        }
+      ]
+    },
+    {
+      "id": "capped-backoff",
+      "title": "Implement computeBackoffMs(attempt, baseMs, maxMs)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export computeBackoffMs(attempt, baseMs = 100, maxMs = 2000) returning Math.min(maxMs, baseMs * 2 ** Math.max(0, attempt)).",
+      "hints": [
+        "Clamp attempt with Math.max(0, attempt).",
+        "Cap result at maxMs using Math.min.",
+        "Compute baseMs * 2 ** Math.max(0, attempt) before clamping with Math.min."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/distributed.js",
+      "explanation": "Capped exponential backoff prevents retry amplification during prolonged incidents.",
+      "cases": [
+        {
+          "name": "Doubles exponentially and caps at maxMs",
+          "assertCode": "const seq = [0, 1, 2, 3, 10].map((a) => exported.computeBackoffMs(a, 100, 500)); return { ok: JSON.stringify(seq) === '[100,200,400,500,500]', message: JSON.stringify(seq) };"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "api-auth-jwt-webhooks",
+  "track": "fullstack",
+  "title": "API Auth: Bearer Tokens, Webhooks & SSE",
+  "level": "Intermediate",
+  "estMinutes": 25,
+  "prerequisites": ["node-express-patterns"],
+  "outcomes": [
+    "Extract and validate Authorization: Bearer tokens",
+    "Verify incoming webhook signatures before processing payloads",
+    "Format Server-Sent Events (SSE) streams with text/event-stream"
+  ],
+  "scenario": "Modern APIs go beyond simple JSON GET/POST: they verify Bearer tokens, authenticate webhooks, and stream updates with SSE.",
+  "sources": [
+    {
+      "title": "MDN: Using Server-Sent Events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "licence": "CC BY-SA 4.0",
+      "usage": "text/event-stream framing"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Which HTTP Content-Type header must an endpoint send for Server-Sent Events (SSE)?",
+      "options": [
+        "text/event-stream",
+        "application/octet-stream",
+        "multipart/form-data"
+      ],
+      "answerIndex": 0,
+      "explain": "Browsers only parse EventSource streams when served with Content-Type: text/event-stream."
+    }
+  ],
+  "files": [
+    {
+      "name": "api-patterns.js",
+      "language": "javascript",
+      "starterPath": "files/api-patterns.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "bearer-auth-me",
+      "title": "GET /me validates Authorization: Bearer <token>",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "Export buildApiPatternsApp({ validTokens, webhookSecret }) returning a createApp() instance. On GET /me, extract Bearer token from req.headers.authorization; return 200 { user } if validTokens[token] exists, else 401 { error: 'unauthorized' }.",
+      "hints": [
+        "Check auth header starts with 'Bearer '.",
+        "Slice off the prefix with auth.slice(7).trim().",
+        "Look up validTokens[token] and return 401 if missing."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api-patterns.js",
+      "explanation": "Bearer tokens decouple stateless API authentication from server-side session cookies.",
+      "cases": [
+        {
+          "name": "Returns user for valid Bearer token and 401 otherwise",
+          "assertCode": "const app = exported.buildApiPatternsApp({ validTokens: { tok1: 'alice' }, webhookSecret: 's1' }); const okR = await app.handle({ method: 'GET', url: '/me', headers: { Authorization: 'Bearer tok1' } }); const badR = await app.handle({ method: 'GET', url: '/me', headers: { Authorization: 'Bearer wrong' } }); return { ok: okR.status === 200 && okR.body.user === 'alice' && badR.status === 401, message: JSON.stringify({ okR, badR }) };"
+        }
+      ]
+    },
+    {
+      "id": "webhook-verify",
+      "title": "POST /webhooks verifies x-webhook-signature",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "On POST /webhooks, verify req.headers['x-webhook-signature'] === webhookSecret. Return 401 { error: 'invalid_signature' } on mismatch, or 202 { received: true, event: req.body?.event } on success.",
+      "hints": [
+        "Read req.headers['x-webhook-signature'].",
+        "Compare against webhookSecret before trusting req.body.",
+        "Return 202 Accepted for asynchronously processed webhook events."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api-patterns.js",
+      "explanation": "Always verify webhook signatures before acting on payloads, and reply 202 quickly.",
+      "cases": [
+        {
+          "name": "Rejects unsigned webhooks with 401 and accepts valid ones with 202",
+          "assertCode": "const app = exported.buildApiPatternsApp({ validTokens: {}, webhookSecret: 'sec-99' }); const bad = await app.handle({ method: 'POST', url: '/webhooks', headers: { 'x-webhook-signature': 'bad' }, body: { event: 'paid' } }); const okR = await app.handle({ method: 'POST', url: '/webhooks', headers: { 'x-webhook-signature': 'sec-99' }, body: { event: 'paid' } }); return { ok: bad.status === 401 && okR.status === 202 && okR.body.received === true && okR.body.event === 'paid', message: JSON.stringify({ bad, okR }) };"
+        }
+      ]
+    },
+    {
+      "id": "sse-endpoint",
+      "title": "GET /events returns text/event-stream framed payload",
+      "type": "http-sim",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 30,
+      "brief": "On GET /events, set content-type to 'text/event-stream' and return body 'data: {\"status\":\"connected\"}\\n\\n'.",
+      "hints": [
+        "Call res.set('content-type', 'text/event-stream').",
+        "Send SSE framed string ending with double newline \\n\\n.",
+        "Return status 200 with res.status(200).send(...)."
+      ],
+      "checker": "http-sim",
+      "solutionPath": "solutions/api-patterns.js",
+      "explanation": "SSE messages use 'data: <payload>' terminated by a blank line (\\n\\n).",
+      "cases": [
+        {
+          "name": "Returns proper SSE content-type and double-newline data frame",
+          "assertCode": "const app = exported.buildApiPatternsApp({ validTokens: {}, webhookSecret: 's' }); const r = await app.handle({ method: 'GET', url: '/events' }); return { ok: r.status === 200 && r.headers['content-type'] === 'text/event-stream' && String(r.body).startsWith('data: ') && String(r.body).endsWith('\\n\\n'), message: JSON.stringify(r) };"
+        }
+      ]
+    }
+  ]
+}

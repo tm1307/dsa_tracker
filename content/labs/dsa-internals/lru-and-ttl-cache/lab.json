@@ -1,0 +1,112 @@
+{
+  "id": "lru-and-ttl-cache",
+  "track": "dsa-internals",
+  "title": "LRU, LFU & TTL Expiration Caches",
+  "level": "Intermediate",
+  "estMinutes": 35,
+  "prerequisites": [],
+  "outcomes": [
+    "Implement O(1) LRU eviction using Map insertion order",
+    "Expire stale entries lazily and eagerly in a TTL cache",
+    "Implement frequency-bucketed LFU eviction with LRU tie-breaking"
+  ],
+  "scenario": "Caching layers inside databases, CDNs, and browsers combine hash maps with ordering invariants to serve hot data in O(1).",
+  "sources": [
+    {
+      "title": "Cache Replacement Policies",
+      "url": "https://en.wikipedia.org/wiki/Cache_replacement_policies",
+      "licence": "CC BY-SA 4.0",
+      "usage": "LRU, LFU, and TTL eviction semantics"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "When two keys share the same minimum access frequency in an LFU cache, which one is evicted?",
+      "options": [
+        "The least recently used key within that frequency bucket",
+        "The alphabetically last key",
+        "A random key from the highest frequency bucket"
+      ],
+      "answerIndex": 0,
+      "explain": "Breaking LFU ties by LRU recency avoids evicting a key that was just accessed."
+    }
+  ],
+  "files": [
+    {
+      "name": "caches.js",
+      "language": "javascript",
+      "starterPath": "files/caches.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ds-lru-cache",
+      "title": "Implement createLRUCache(capacity)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createLRUCache(capacity) returning { get(key), put(key, val), size() }. Return -1 on miss, refresh recency on get/put, and evict the least-recently-used key when capacity is exceeded.",
+      "hints": [
+        "Use JS Map insertion order: delete + set moves a key to the newest end.",
+        "map.keys().next().value yields the oldest key in O(1).",
+        "Return -1 when !map.has(key) and skip put when capacity <= 0."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/caches.js",
+      "explanation": "JS Map provides O(1) lookup, update, delete, and ordered iteration for LRU caches.",
+      "cases": [
+        {
+          "name": "Returns -1 on miss and evicts oldest untouched entry",
+          "assertCode": "const c = exported.createLRUCache(2); c.put(1, 10); c.put(2, 20); const g1 = c.get(1); c.put(3, 30); return { ok: g1 === 10 && c.get(2) === -1 && c.get(3) === 30 && c.size() === 2, message: JSON.stringify({ g1, g2: c.get(2), g3: c.get(3), size: c.size() }) };"
+        }
+      ]
+    },
+    {
+      "id": "ds-ttl-cache",
+      "title": "Implement createTTLCache(nowFn)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createTTLCache(nowFn) returning { set(key, value, ttlMs), get(key), prune() }. Entries expire when nowFn() >= expiresAt. get() returns undefined on miss/expired (deleting lazily), and prune() deletes all expired keys and returns the count removed.",
+      "hints": [
+        "Store { value, expiresAt: nowFn() + ttlMs } inside a Map.",
+        "Check nowFn() >= entry.expiresAt in both get() and prune().",
+        "Delete expired keys inside get() as well as prune() to reclaim memory lazily."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/caches.js",
+      "explanation": "Combining lazy expiration on read with periodic prune() prevents memory leaks from unread keys.",
+      "cases": [
+        {
+          "name": "Expires entries accurately and counts pruned keys",
+          "assertCode": "let now = 0; const t = exported.createTTLCache(() => now); t.set('a', 1, 50); t.set('b', 2, 100); now = 60; const ga = t.get('a'); const gb = t.get('b'); t.set('c', 3, 20); now = 110; const removed = t.prune(); return { ok: ga === undefined && gb === 2 && removed === 2 && t.get('c') === undefined, message: JSON.stringify({ ga, gb, removed }) };"
+        }
+      ]
+    },
+    {
+      "id": "ds-lfu-cache",
+      "title": "Implement createLFUCache(capacity)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Hard",
+      "xp": 50,
+      "brief": "Export createLFUCache(capacity) returning { get(key), put(key, val) }. Return -1 on miss. On overflow, evict the key with the lowest access frequency, breaking ties by least-recently-used.",
+      "hints": [
+        "Maintain keyToVal (Map), keyToFreq (Map), freqToKeys (Map of freq -> Set), and minFreq.",
+        "Set preserves insertion order, so freqToKeys.get(minFreq).values().next().value gives the LRU tie-breaker in O(1).",
+        "Reset minFreq = 1 whenever inserting a brand-new key."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/caches.js",
+      "explanation": "Bucketing keys into frequency Sets gives O(1) LFU get, put, and tie-broken eviction.",
+      "cases": [
+        {
+          "name": "Evicts lowest-frequency key with LRU tie-breaking",
+          "assertCode": "const c = exported.createLFUCache(2); c.put(1, 1); c.put(2, 2); c.get(1); c.put(3, 3); const r2 = c.get(2); const r3 = c.get(3); c.put(4, 4); return { ok: r2 === -1 && r3 === 3 && c.get(1) === -1 && c.get(3) === 3 && c.get(4) === 4, message: JSON.stringify({ r2, r3, r1: c.get(1), r4: c.get(4) }) };"
+        }
+      ]
+    }
+  ]
+}

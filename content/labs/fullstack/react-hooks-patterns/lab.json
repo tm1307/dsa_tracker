@@ -1,0 +1,112 @@
+{
+  "id": "react-hooks-patterns",
+  "track": "fullstack",
+  "title": "React Internals: Hooks, Reducer & Prop Diff",
+  "level": "Intermediate",
+  "estMinutes": 30,
+  "prerequisites": ["js-core-deep-dive"],
+  "outcomes": [
+    "Understand why hooks must be called in consistent order via cursor slots",
+    "Implement predictable state updates with useReducer-style dispatch",
+    "Diff previous and next virtual DOM props to produce minimal patches"
+  ],
+  "scenario": " demystify React by building minimal versions of its core hooks runtime and prop-diffing engine.",
+  "sources": [
+    {
+      "title": "React Docs: Rules of Hooks",
+      "url": "https://react.dev/reference/rules/rules-of-hooks",
+      "licence": "CC BY 4.0",
+      "usage": "Hook slot ordering and reducer state flow"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why must React hooks never be called inside conditional if-blocks?",
+      "options": [
+        "React maps each hook call to its state slot by call order index",
+        "JavaScript forbids calling functions inside if-blocks",
+        "Hooks automatically convert to CSS variables"
+      ],
+      "answerIndex": 0,
+      "explain": "Skipping a hook shifts all subsequent hook indices, corrupting state alignment between renders."
+    }
+  ],
+  "files": [
+    {
+      "name": "react-mini.js",
+      "language": "javascript",
+      "starterPath": "files/react-mini.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "mini-usestate",
+      "title": "Implement createHookRuntime() with useState & render",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export createHookRuntime() returning { useState(init), render(component) }. Store hook values in an array indexed by cursor; reset cursor = 0 on each render(component). setState accepts a value or updater(prev) => next.",
+      "hints": [
+        "Capture const idx = cursor++ inside useState(init).",
+        "Initialize hooks[idx] only when !(idx in hooks).",
+        "In render(component), reset cursor = 0 and return component()."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/react-mini.js",
+      "explanation": "Slot-based cursor indexing explains the Rules of Hooks in 15 lines of code.",
+      "cases": [
+        {
+          "name": "Preserves multiple independent useState slots across renders",
+          "assertCode": "const rt = exported.createHookRuntime(); let inc, rename; const Comp = () => { const [count, setCount] = rt.useState(0); const [name, setName] = rt.useState('a'); inc = () => setCount((c) => c + 1); rename = setName; return { count, name }; }; const r1 = rt.render(Comp); inc(); rename('b'); const r2 = rt.render(Comp); return { ok: r1.count === 0 && r1.name === 'a' && r2.count === 1 && r2.name === 'b', message: JSON.stringify({ r1, r2 }) };"
+        }
+      ]
+    },
+    {
+      "id": "mini-reducer",
+      "title": "Implement createReducerStore(reducer, initialState)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export createReducerStore(reducer, initialState) returning { getState(), dispatch(action) } where dispatch updates state via reducer(state, action).",
+      "hints": [
+        "Keep let state = initialState in closure.",
+        "Update state = reducer(state, action) and return state from dispatch.",
+        "Ensure getState() always returns the latest state reference."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/react-mini.js",
+      "explanation": "Reducers centralize complex state transitions into pure, easily testable functions.",
+      "cases": [
+        {
+          "name": "Applies actions through pure reducer function",
+          "assertCode": "const store = exported.createReducerStore((s, a) => (a.type === 'ADD' ? s + a.n : s), 10); store.dispatch({ type: 'ADD', n: 5 }); store.dispatch({ type: 'UNKNOWN' }); return { ok: store.getState() === 15, message: 'state=' + store.getState() };"
+        }
+      ]
+    },
+    {
+      "id": "mini-diff-props",
+      "title": "Implement diffProps(prevProps, nextProps)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export diffProps(prevProps, nextProps) returning { set: {}, remove: [] } containing keys whose values changed or were added in `set`, and keys deleted from prevProps in `remove`.",
+      "hints": [
+        "Loop prevProps keys: if !(k in nextProps) push k to remove.",
+        "Loop nextProps keys: if prevProps[k] !== nextProps[k] assign set[k] = nextProps[k].",
+        "Use Object.prototype.hasOwnProperty.call(nextProps, key) for safe key checks."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/react-mini.js",
+      "explanation": "Reconciliation only touches DOM attributes that actually changed between renders.",
+      "cases": [
+        {
+          "name": "Reports added, changed, and removed props accurately",
+          "assertCode": "const patch = exported.diffProps({ id: 'a', class: 'old', title: 'hi' }, { id: 'a', class: 'new', disabled: true }); return { ok: JSON.stringify(patch.set) === '{\"class\":\"new\",\"disabled\":true}' && JSON.stringify(patch.remove) === '[\"title\"]', message: JSON.stringify(patch) };"
+        }
+      ]
+    }
+  ]
+}

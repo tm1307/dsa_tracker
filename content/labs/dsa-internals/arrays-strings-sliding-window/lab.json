@@ -1,0 +1,112 @@
+{
+  "id": "arrays-strings-sliding-window",
+  "track": "dsa-internals",
+  "title": "Arrays, Strings & Sliding Window",
+  "level": "Beginner",
+  "estMinutes": 30,
+  "prerequisites": [],
+  "outcomes": [
+    "Track variable-size string windows in O(n) using a Set or Map",
+    "Find pairs in sorted arrays with two converging pointers",
+    "Compute prefix and suffix products without using division"
+  ],
+  "scenario": "Master the core array and string patterns that show up across almost every algorithmic problem.",
+  "sources": [
+    {
+      "title": "Sliding Window Technique",
+      "url": "https://en.wikipedia.org/wiki/Sliding_window_protocol",
+      "licence": "CC BY-SA 4.0",
+      "usage": "Linear-time window expansion and contraction"
+    }
+  ],
+  "checkpoint": [
+    {
+      "q": "Why does the sliding window algorithm for longest unique substring run in O(n) time?",
+      "options": [
+        "Both left and right pointers only move forward across the string at most n times",
+        "It sorts the string first",
+        "It restarts the right pointer on every duplicate character"
+      ],
+      "answerIndex": 0,
+      "explain": "Each character enters and leaves the window at most once, keeping total work linear."
+    }
+  ],
+  "files": [
+    {
+      "name": "arrays-strings.js",
+      "language": "javascript",
+      "starterPath": "files/arrays-strings.js"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "longest-unique-substring",
+      "title": "Implement longestUniqueSubstring(s)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export longestUniqueSubstring(s) returning the length of the longest substring of s without repeating characters.",
+      "hints": [
+        "Maintain left = 0 and a Map of char -> lastSeenIndex.",
+        "When s[right] was seen at >= left, jump left = lastSeen.get(ch) + 1.",
+        "Update best = Math.max(best, right - left + 1) on every character."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/arrays-strings.js",
+      "explanation": "Jumping the left pointer past the duplicate keeps the window unique in O(n) time.",
+      "cases": [
+        {
+          "name": "Computes correct max length for repeated and empty strings",
+          "assertCode": "return { ok: exported.longestUniqueSubstring('abcabcbb') === 3 && exported.longestUniqueSubstring('bbbbb') === 1 && exported.longestUniqueSubstring('pwwkew') === 3 && exported.longestUniqueSubstring('') === 0, message: 'Sliding window mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "two-sum-sorted",
+      "title": "Implement twoSumSorted(nums, target)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Easy",
+      "xp": 25,
+      "brief": "Export twoSumSorted(nums, target) given a sorted ascending array. Return the 0-based index pair [i, j] (i < j) summing to target, or null if none exists.",
+      "hints": [
+        "Start left = 0 and right = nums.length - 1.",
+        "If sum < target increment left; if sum > target decrement right.",
+        "Return null once left >= right without finding a match."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/arrays-strings.js",
+      "explanation": "Two pointers exploit sorted order to find pairs in O(n) time and O(1) extra space.",
+      "cases": [
+        {
+          "name": "Finds pair indices or returns null",
+          "assertCode": "return { ok: JSON.stringify(exported.twoSumSorted([2, 7, 11, 15], 9)) === '[0,1]' && JSON.stringify(exported.twoSumSorted([-3, 1, 4, 9], 5)) === '[1,2]' && exported.twoSumSorted([1, 2, 3], 99) === null, message: 'Two pointer mismatch' };"
+        }
+      ]
+    },
+    {
+      "id": "product-except-self",
+      "title": "Implement productExceptSelf(nums)",
+      "type": "js",
+      "language": "javascript",
+      "difficulty": "Medium",
+      "xp": 35,
+      "brief": "Export productExceptSelf(nums) returning an array where out[i] equals the product of all elements except nums[i], without using division.",
+      "hints": [
+        "First pass left-to-right storing running prefix product into out[i].",
+        "Second pass right-to-left multiplying out[i] by the running suffix product.",
+        "Initialize the output array with 1s so prefix and suffix multiply cleanly."
+      ],
+      "checker": "js-worker",
+      "solutionPath": "solutions/arrays-strings.js",
+      "explanation": "Prefix + suffix passes handle zeros naturally in O(n) time without division.",
+      "cases": [
+        {
+          "name": "Handles standard arrays and arrays containing zero",
+          "assertCode": "const a = exported.productExceptSelf([1, 2, 3, 4]); const b = exported.productExceptSelf([-1, 1, 0, -3, 3]); return { ok: JSON.stringify(a) === '[24,12,8,6]' && b[2] === 9 && b[0] === 0 && b[1] === 0 && b[3] === 0 && b[4] === 0, message: JSON.stringify({ a, b }) };"
+        }
+      ]
+    }
+  ]
+}
