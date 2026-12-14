@@ -12,15 +12,34 @@ import { runLabTask } from './runners/index.js';
 
 let _cleanupFn = null;
 
+function assertSafeLabUrl(url) {
+  if (typeof url !== 'string' || !url.startsWith('/content/labs/') || url.includes('..')) {
+    throw new Error(`Invalid lab asset path: ${String(url)}`);
+  }
+  const resolved = new URL(url, 'https://algonova.local');
+  if (
+    resolved.origin !== 'https://algonova.local' ||
+    !resolved.pathname.startsWith('/content/labs/')
+  ) {
+    throw new Error(`Blocked non-local lab asset request: ${url}`);
+  }
+  return resolved.pathname;
+}
+
+async function fetchLabResource(url) {
+  const safePath = assertSafeLabUrl(url);
+  const res = await fetch(safePath);
+  if (!res.ok) throw new Error(`Failed loading ${safePath} (${res.status})`);
+  return res;
+}
+
 async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed loading ${url} (${res.status})`);
+  const res = await fetchLabResource(url);
   return res.json();
 }
 
 async function fetchText(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed loading ${url} (${res.status})`);
+  const res = await fetchLabResource(url);
   return res.text();
 }
 

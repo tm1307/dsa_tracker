@@ -10,13 +10,20 @@ let _pdStep = 0;
 let _pdTimer = null;
 let _pdSpeed = 1100;
 
+function _setPlayBtnState(btn, iconClass, label) {
+  if (!btn) return;
+  const icon = document.createElement('i');
+  icon.className = `ico ${iconClass}`;
+  icon.setAttribute('aria-hidden', 'true');
+  btn.replaceChildren(icon, document.createTextNode(` ${label}`));
+}
+
 function stopPatternPlayback() {
   if (_pdTimer) {
     clearInterval(_pdTimer);
     _pdTimer = null;
   }
-  const btn = document.getElementById('pdPlayBtn');
-  if (btn) btn.innerHTML = '<i class="ico ico-play" aria-hidden="true"></i> Play';
+  _setPlayBtnState(document.getElementById('pdPlayBtn'), 'ico-play', 'Play');
 }
 
 function getPatternDryRun(topic, name) {
@@ -178,8 +185,7 @@ function togglePatternPlayback() {
     _pdStep = 0;
     applyPatternStep(0);
   }
-  const btn = document.getElementById('pdPlayBtn');
-  if (btn) btn.innerHTML = '<i class="ico ico-pause" aria-hidden="true"></i> Pause';
+  _setPlayBtnState(document.getElementById('pdPlayBtn'), 'ico-pause', 'Pause');
   _pdTimer = setInterval(() => {
     if (!_pdActive) { stopPatternPlayback(); return; }
     if (_pdStep < _pdActive.steps.length - 1) {
@@ -246,29 +252,59 @@ function applyPatternStep(idx) {
   // Narration + condition/return pill
   const nar = document.getElementById('pdNarration');
   if (nar) {
-    let pill = '';
+    const narSpan = document.createElement('span');
+    const stepStrong = document.createElement('strong');
+    stepStrong.textContent = `Step ${idx + 1}:`;
+    narSpan.append(stepStrong, document.createTextNode(` ${String(step.desc ?? '')}`));
+
+    const nodes = [narSpan];
     if (step.ret) {
-      pill = `<span class="pd-cond-pill ret">${_esc(step.ret)}</span>`;
+      const pill = document.createElement('span');
+      pill.className = 'pd-cond-pill ret';
+      pill.textContent = String(step.ret);
+      nodes.push(pill);
     } else if (step.cond) {
       const cls = step.cond.result ? 'true' : 'false';
-      pill = `<span class="pd-cond-pill ${cls}">${_esc(step.cond.expr)} <i class="ico ico-arrow-right ico-sep" aria-hidden="true"></i> ${step.cond.result ? 'true' : 'false'}</span>`;
+      const pill = document.createElement('span');
+      pill.className = `pd-cond-pill ${cls}`;
+      const arrow = document.createElement('i');
+      arrow.className = 'ico ico-arrow-right ico-sep';
+      arrow.setAttribute('aria-hidden', 'true');
+      pill.append(
+        document.createTextNode(`${String(step.cond.expr ?? '')} `),
+        arrow,
+        document.createTextNode(` ${step.cond.result ? 'true' : 'false'}`)
+      );
+      nodes.push(pill);
     }
-    nar.innerHTML = `<span><strong>Step ${idx + 1}:</strong> ${_esc(step.desc)}</span>${pill}`;
+    nar.replaceChildren(...nodes);
   }
 
   // Variables bar
   const varsEl = document.getElementById('pdVarsBar');
   if (varsEl) {
-    varsEl.innerHTML = Object.entries(step.vars || {}).map(([k, v]) => {
+    const pills = Object.entries(step.vars || {}).map(([k, v]) => {
       const changed = idx > 0 && String(prevVars[k]) !== String(v);
-      return `<span class="pd-var-pill ${changed ? 'changed' : ''}"><span class="pd-var-k">${_esc(k)}:</span><span class="pd-var-v">${_esc(v)}</span></span>`;
-    }).join('');
+      const pill = document.createElement('span');
+      pill.className = `pd-var-pill${changed ? ' changed' : ''}`;
+      const keySpan = document.createElement('span');
+      keySpan.className = 'pd-var-k';
+      keySpan.textContent = `${k}:`;
+      const valSpan = document.createElement('span');
+      valSpan.className = 'pd-var-v';
+      valSpan.textContent = String(v ?? '');
+      pill.append(keySpan, valSpan);
+      return pill;
+    });
+    varsEl.replaceChildren(...pills);
   }
 
   // Visual Canvas
   const canvas = document.getElementById('pdVizCanvas');
   if (canvas) {
-    canvas.innerHTML = renderVizState(_pdActive.vizType, step.state || {});
+    const vizHtml = renderVizState(_pdActive.vizType, step.state || {});
+    const parsed = new DOMParser().parseFromString(vizHtml, 'text/html');
+    canvas.replaceChildren(...parsed.body.childNodes);
   }
 
   // Trace table active row
